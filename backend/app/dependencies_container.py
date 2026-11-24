@@ -14,9 +14,15 @@ from app.access.core.ports.spi.db.repositories.organization_access_port import (
     OrganizationAccessPort,
 )
 from app.access.core.ports.user_port import UserPort
+from app.activity.adapter.outbound.relational_db.repositories.activity_log_repository import (
+    ActivityLogRepository,
+)
 from app.activity.adapter.outbound.relational_db.repositories.notification_repository import (
     NotificationRepository,
 )
+from app.activity.core.application.list_activity_use_case import ListActivityUseCase
+from app.activity.core.ports.api.list_activity_port import ListActivityPort
+from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
 from app.activity.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -68,6 +74,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     NotificationPort: NotificationRepository,
     OrganizationAccessPort: OrganizationAccessRepository,
     TaskPort: TaskRepository,
+    ActivityLogPort: ActivityLogRepository,
 }
 
 
@@ -78,6 +85,7 @@ class DependenciesContainer:
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
     list_organization_tasks: ListOrganizationTasksPort
+    list_activity: ListActivityPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -108,6 +116,10 @@ class DependenciesContainer:
         self.list_organization_tasks = ListOrganizationTasksUseCase(
             organization_repository=self.repositories[OrganizationPort],
             task_query_repository=self.repositories[TaskPort],
+            authorizer=self.authorizer,
+        )
+        self.list_activity = ListActivityUseCase(
+            repository=self.repositories[ActivityLogPort],
             authorizer=self.authorizer,
         )
 
