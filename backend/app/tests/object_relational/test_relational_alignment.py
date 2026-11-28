@@ -15,17 +15,24 @@ ENUMS = {obj.name: obj for obj in SCHEMA_OBJECTS if isinstance(obj, EnumType)}
 
 # ENUM -> (relational model file, TextChoices class). The api models are not installed,
 # so the values are read from the source instead of importing the module.
+# TODO Do poprawy ścieżki
 RELATIONAL_CHOICES = {
     "member_status_t": (
         "app/organization/adapter/outbound/relational_db/models/organization_member.py",
         "MemberStatus",
     ),
     "project_status_t": ("api/models/project.py", "ProjectStatus"),
-    "status_category_t": ("api/models/task_status.py", "StatusCategory"),
+    "status_category_t": (
+        "app/project/adapter/outbound/relational_db/models/task_status.py",
+        "StatusCategory",
+    ),
     "milestone_status_t": ("api/models/milestone.py", "MilestoneStatus"),
     "funding_type_t": ("api/models/funding.py", "FundingType"),
     "expense_type_t": ("api/models/expense.py", "ExpenseType"),
-    "entity_type_t": ("app/activity/adapter/outbound/relational_db/models/activity_log.py", "EntityType"),
+    "entity_type_t": (
+        "app/activity/adapter/outbound/relational_db/models/activity_log.py",
+        "EntityType",
+    ),
     "activity_action_t": (
         "app/activity/adapter/outbound/relational_db/models/activity_log.py",
         "ActivityAction",
