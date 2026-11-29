@@ -69,9 +69,7 @@ class Task(models.Model):
     )
     start_date = models.DateField(null=True, blank=True)
     due_date = models.DateField(null=True, blank=True)
-    est_hours = models.DecimalField(
-        max_digits=6, decimal_places=2, null=True, blank=True
-    )
+    est_hours = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -88,9 +86,7 @@ class Task(models.Model):
             # ),
             models.CheckConstraint(
                 condition=(
-                    Q(start_date__isnull=True)
-                    | Q(due_date__isnull=True)
-                    | Q(due_date__gte=F("start_date"))
+                    Q(start_date__isnull=True) | Q(due_date__isnull=True) | Q(due_date__gte=F("start_date"))
                 ),
                 name="task_dates_ok",
             ),
@@ -105,9 +101,7 @@ class Task(models.Model):
             ),
         ]
         indexes = [
-            models.Index(
-                fields=["project", "status", "-priority"], name="task_project_status_ix"
-            ),
+            models.Index(fields=["project", "status", "-priority"], name="task_project_status_ix"),
             models.Index(fields=["due_date"], name="task_due_ix"),
         ]
 

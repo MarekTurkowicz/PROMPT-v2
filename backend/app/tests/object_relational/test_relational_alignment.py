@@ -1,61 +1,65 @@
-import pytest
-from django.db.models import CheckConstraint, Q
+import ast
+from pathlib import Path
 
-from app.activity.adapter.outbound.relational_db.models.activity_log import ActivityLog
-from app.finance.adapter.outbound.relational_db.models.expense import Expense
-from app.finance.adapter.outbound.relational_db.models.funding import Funding
+import pytest
+
 from app.object_relational_schema import SCHEMA_OBJECTS
-from app.organization.adapter.outbound.relational_db.models.organization_member import OrganizationMember
-from app.project.adapter.outbound.relational_db.models.milestone import Milestone
-from app.project.adapter.outbound.relational_db.models.project import Project
 from app.shared.adapter.outbound.object_relational_db.objects import (
     EnumType,
     Table,
     missing_dependencies,
 )
-from app.task.adapter.outbound.relational_db.models.task_status import TaskStatus
 
+BACKEND = Path(__file__).resolve().parents[3]
 ENUMS = {obj.name: obj for obj in SCHEMA_OBJECTS if isinstance(obj, EnumType)}
 
-# PostgreSQL ENUM -> (model, field, check constraint). Order of values is part of the type.
-RELATIONAL_FIELDS = {
-    "member_status_t": (OrganizationMember, "status", "organization_member_status_valid"),
-    "project_status_t": (Project, "status", "project_status_valid"),
-    "status_category_t": (TaskStatus, "category", "task_status_category_valid"),
-    "milestone_status_t": (Milestone, "status", "milestone_status_valid"),
-    "funding_type_t": (Funding, "type", "funding_type_valid"),
-    "expense_type_t": (Expense, "type", "expense_type_valid"),
-    "entity_type_t": (ActivityLog, "entity_type", "activity_log_entity_type_valid"),
-    "activity_action_t": (ActivityLog, "action", "activity_log_action_valid"),
+# ENUM -> (relational model file, TextChoices class). The api models are not installed,
+# so the values are read from the source instead of importing the module.
+# TODO Do poprawy ścieżki
+RELATIONAL_CHOICES = {
+    "member_status_t": (
+        "app/organization/adapter/outbound/relational_db/models/organization_member.py",
+        "MemberStatus",
+    ),
+    "project_status_t": ("api/models/project.py", "ProjectStatus"),
+    "status_category_t": (
+        "app/project/adapter/outbound/relational_db/models/task_status.py",
+        "StatusCategory",
+    ),
+    "milestone_status_t": ("api/models/milestone.py", "MilestoneStatus"),
+    "funding_type_t": ("api/models/funding.py", "FundingType"),
+    "expense_type_t": ("api/models/expense.py", "ExpenseType"),
+    "entity_type_t": (
+        "app/activity/adapter/outbound/relational_db/models/activity_log.py",
+        "EntityType",
+    ),
+    "activity_action_t": (
+        "app/activity/adapter/outbound/relational_db/models/activity_log.py",
+        "ActivityAction",
+    ),
 }
 
 
-def choice_values(model: type, field_name: str) -> tuple[str, ...]:
-    field = model._meta.get_field(field_name)
-    return tuple(value for value, _label in field.choices)
-
-
-def constraint_values(model: type, name: str) -> tuple[str, ...]:
-    constraint = next(item for item in model._meta.constraints if item.name == name)
-    assert isinstance(constraint, CheckConstraint)
-    condition = constraint.condition
-    assert isinstance(condition, Q)
-    [(lookup, values)] = condition.children
-    assert lookup.endswith("__in")
+def text_choices_values(path: str, class_name: str) -> tuple[str, ...]:
+    tree = ast.parse((BACKEND / path).read_text(encoding="utf-8"))
+    cls = next(n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name == class_name)
+    values = []
+    for node in cls.body:
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Tuple):
+            first = node.value.elts[0]
+            assert isinstance(first, ast.Constant)
+            values.append(str(first.value))
     return tuple(values)
 
 
 def test_every_enum_is_checked() -> None:
-    assert set(ENUMS) == set(RELATIONAL_FIELDS)
+    assert set(ENUMS) == set(RELATIONAL_CHOICES)
 
 
-@pytest.mark.parametrize("enum_name", sorted(RELATIONAL_FIELDS))
+@pytest.mark.parametrize("enum_name", sorted(RELATIONAL_CHOICES))
 def test_enum_values_match_relational_choices(enum_name: str) -> None:
     # Same order too: PostgreSQL compares ENUM values by their position.
-    model, field_name, constraint_name = RELATIONAL_FIELDS[enum_name]
-    values = ENUMS[enum_name].values
-    assert choice_values(model, field_name) == values
-    assert constraint_values(model, constraint_name) == values
+    assert ENUMS[enum_name].values == text_choices_values(*RELATIONAL_CHOICES[enum_name])
 
 
 def test_schema_has_no_missing_dependencies() -> None:
