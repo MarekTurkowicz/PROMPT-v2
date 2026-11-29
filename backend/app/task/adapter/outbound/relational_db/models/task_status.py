@@ -1,12 +1,8 @@
 from django.db import models
 from django.db.models import Q
 
-
-class StatusCategory(models.TextChoices):
-    TODO = "todo", "To do"
-    IN_PROGRESS = "in_progress", "In progress"
-    DONE = "done", "Done"
-    CANCELLED = "cancelled", "Cancelled"
+from app.project.core.domain.enums.status_category import StatusCategory
+from app.shared.adapter.outbound.relational_db.enums import enum_choices, enum_values
 
 
 class TaskStatus(models.Model):
@@ -30,7 +26,7 @@ class TaskStatus(models.Model):
         related_name="task_statuses",
     )
 
-    category = models.CharField(max_length=12, choices=StatusCategory.choices)
+    category = models.CharField(max_length=12, choices=enum_choices(Category))
     name = models.CharField(max_length=60)
     color = models.CharField(max_length=7, default="#94a3b8")
     position = models.PositiveSmallIntegerField(default=0)
@@ -43,7 +39,7 @@ class TaskStatus(models.Model):
         ordering = ["position", "name", "id"]
         constraints = [
             models.CheckConstraint(
-                condition=Q(category__in=StatusCategory.values),
+                condition=Q(category__in=enum_values(StatusCategory)),
                 name="task_status_category_valid",
             ),
             models.CheckConstraint(

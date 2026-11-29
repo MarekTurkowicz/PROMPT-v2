@@ -2,13 +2,8 @@ from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import F, Q
 
-
-class ProjectStatus(models.TextChoices):
-    PLANNED = "planned", "Planned"
-    ACTIVE = "active", "Active"
-    CLOSED = "closed", "Closed"
-    CANCELLED = "cancelled", "Cancelled"
-    ARCHIVED = "archived", "Archived"
+from app.project.core.domain.enums.project_status import ProjectStatus
+from app.shared.adapter.outbound.relational_db.enums import enum_choices, enum_values
 
 
 class Project(models.Model):
@@ -34,7 +29,7 @@ class Project(models.Model):
 
     name = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    status = models.CharField(max_length=12, choices=ProjectStatus.choices, default=Status.PLANNED)
+    status = models.CharField(max_length=12, choices=enum_choices(Status), default=Status.PLANNED)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     hidden_status_ids = ArrayField(models.BigIntegerField(), default=list, blank=True)
@@ -47,7 +42,10 @@ class Project(models.Model):
         db_table = "project"
         ordering = ["name", "id"]
         constraints = [
-            models.CheckConstraint(condition=Q(status__in=ProjectStatus.values), name="project_status_valid"),
+            models.CheckConstraint(
+                condition=Q(status__in=enum_values(ProjectStatus)),
+                name="project_status_valid",
+            ),
             models.CheckConstraint(
                 condition=(
                     Q(start_date__isnull=True) | Q(end_date__isnull=True) | Q(end_date__gte=F("start_date"))

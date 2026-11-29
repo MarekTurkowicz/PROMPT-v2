@@ -2,12 +2,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
-
-class MemberStatus(models.TextChoices):
-    INVITED = "invited", "Invited"
-    ACTIVE = "active", "Active"
-    SUSPENDED = "suspended", "Suspended"
-    LEFT = "left", "Left"
+from app.organization.core.domain.enums.member_status import MemberStatus
+from app.shared.adapter.outbound.relational_db.enums import enum_choices, enum_values
 
 
 class OrganizationMember(models.Model):
@@ -34,7 +30,7 @@ class OrganizationMember(models.Model):
     phone = models.CharField(max_length=32, null=True, blank=True)
     job_title = models.CharField(max_length=120, null=True, blank=True)
     avatar_url = models.URLField(max_length=500, null=True, blank=True)
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.INVITED)
+    status = models.CharField(max_length=12, choices=enum_choices(Status), default=Status.INVITED)
     joined_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -44,7 +40,7 @@ class OrganizationMember(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["organization", "user"], name="organization_member_unique"),
             models.CheckConstraint(
-                condition=Q(status__in=MemberStatus.values),
+                condition=Q(status__in=enum_values(MemberStatus)),
                 name="organization_member_status_valid",
             ),
         ]

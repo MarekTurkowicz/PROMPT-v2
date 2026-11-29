@@ -1,11 +1,8 @@
 from django.db import models
 from django.db.models import Q
 
-
-class MilestoneStatus(models.TextChoices):
-    PLANNED = "planned", "Planned"
-    ACTIVE = "active", "Active"
-    DONE = "done", "Done"
+from app.project.core.domain.enums.milestone_status import MilestoneStatus
+from app.shared.adapter.outbound.relational_db.enums import enum_choices, enum_values
 
 
 class Milestone(models.Model):
@@ -23,7 +20,7 @@ class Milestone(models.Model):
     )
 
     name = models.CharField(max_length=200)
-    status = models.CharField(max_length=12, choices=MilestoneStatus.choices, default=Status.PLANNED)
+    status = models.CharField(max_length=12, choices=enum_choices(Status), default=Status.PLANNED)
     due_date = models.DateField(null=True, blank=True)
     position = models.PositiveSmallIntegerField(default=0)
 
@@ -36,7 +33,7 @@ class Milestone(models.Model):
         ordering = ["position", "id"]
         constraints = [
             models.CheckConstraint(
-                condition=Q(status__in=MilestoneStatus.values),
+                condition=Q(status__in=enum_values(MilestoneStatus)),
                 name="milestone_status_valid",
             ),
         ]

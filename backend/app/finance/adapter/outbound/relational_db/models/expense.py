@@ -1,15 +1,9 @@
 from django.db import models
 from django.db.models import Q
 
+from app.finance.core.domain.enums.expense_type import ExpenseType
+from app.shared.adapter.outbound.relational_db.enums import enum_choices, enum_values
 from app.shared.core.domain.constants import CURRENCY_PATTERN
-
-
-class ExpenseType(models.TextChoices):
-    TRAVEL = "travel", "Travel"
-    COURSES = "courses", "Courses"
-    EXTERNAL_SERVICES = "external_services", "External Services"
-    EQUIPMENT = "equipment", "Equipment"
-    OTHER = "other", "Other"
 
 
 class Expense(models.Model):
@@ -43,7 +37,7 @@ class Expense(models.Model):
         related_name="expenses",
     )
 
-    type = models.CharField(max_length=40, choices=ExpenseType.choices)
+    type = models.CharField(max_length=40, choices=enum_choices(Type))
     amount = models.DecimalField(max_digits=14, decimal_places=2)
     currency = models.CharField(max_length=3, default="PLN")
     spent_on_date = models.DateField()
@@ -69,7 +63,7 @@ class Expense(models.Model):
                 ),
                 name="expense_one_of_project_project_funding",
             ),
-            models.CheckConstraint(condition=Q(type__in=ExpenseType.values), name="expense_type_valid"),
+            models.CheckConstraint(condition=Q(type__in=enum_values(ExpenseType)), name="expense_type_valid"),
             models.CheckConstraint(condition=Q(amount__gt=0), name="expense_amount_positive"),
             models.CheckConstraint(
                 condition=Q(currency__regex=CURRENCY_PATTERN),
