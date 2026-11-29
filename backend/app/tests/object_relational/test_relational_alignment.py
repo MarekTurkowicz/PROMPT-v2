@@ -23,7 +23,7 @@ RELATIONAL_CHOICES = {
     ),
     "project_status_t": ("api/models/project.py", "ProjectStatus"),
     "status_category_t": (
-        "app/project/adapter/outbound/relational_db/models/task_status.py",
+        "app/task/adapter/outbound/relational_db/models/task_status.py",
         "StatusCategory",
     ),
     "milestone_status_t": ("api/models/milestone.py", "MilestoneStatus"),
