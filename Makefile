@@ -2,11 +2,11 @@ UV := uv --project backend
 NPM := npm --prefix frontend
 
 .DEFAULT_GOAL := help
-.PHONY: help install up down logs migrate makemigrations shell mypy lint test-backend \
-	test-frontend frontend-lint typecheck e2e check
+.PHONY: help install up down logs migrate makemigrations makemigrations-local shell mypy lint test-backend \
+	test-frontend frontend-lint typecheck e2e check pytest
 
 help: ## Show available commands
-	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "} {printf "  \033[36m%-22s\033[0m %s\n", $$1, $$2}'
 
 install: ## Install backend (uv) and frontend (npm) dependencies
 	$(UV) sync
@@ -26,6 +26,9 @@ migrate: ## Apply Django migrations in the backend container
 
 makemigrations: ## Create Django migrations in the backend container
 	docker compose exec backend python manage.py makemigrations
+
+makemigrations-local: ## Create Django migrations with uv
+	$(UV) run python backend/manage.py makemigrations
 
 shell: ## Open a Django shell in the backend container
 	docker compose exec backend python manage.py shell
@@ -52,3 +55,6 @@ e2e: ## Run Playwright end-to-end tests in Docker
 	docker compose --profile test run --rm playwright
 
 check: lint mypy frontend-lint typecheck test-frontend ## Run all checks that do not need Docker
+
+pytest: ## Run backend tests with uv
+	$(UV) run pytest backend/app

@@ -1,55 +1,35 @@
-import ast
-from pathlib import Path
+from enum import StrEnum
 
 import pytest
 
+from app.activity.core.domain.enums.activity_action import ActivityAction
+from app.activity.core.domain.enums.entity_type import EntityType
+from app.finance.core.domain.enums.expense_type import ExpenseType
+from app.finance.core.domain.enums.funding_type import FundingType
 from app.object_relational_schema import SCHEMA_OBJECTS
+from app.organization.core.domain.enums.member_status import MemberStatus
+from app.project.core.domain.enums.milestone_status import MilestoneStatus
+from app.project.core.domain.enums.project_status import ProjectStatus
+from app.project.core.domain.enums.status_category import StatusCategory
 from app.shared.adapter.outbound.object_relational_db.objects import (
     EnumType,
     Table,
     missing_dependencies,
 )
 
-BACKEND = Path(__file__).resolve().parents[3]
 ENUMS = {obj.name: obj for obj in SCHEMA_OBJECTS if isinstance(obj, EnumType)}
 
-# ENUM -> (relational model file, TextChoices class). The api models are not installed,
-# so the values are read from the source instead of importing the module.
-# TODO Do poprawy ścieżki
-RELATIONAL_CHOICES = {
-    "member_status_t": (
-        "app/organization/adapter/outbound/relational_db/models/organization_member.py",
-        "MemberStatus",
-    ),
-    "project_status_t": ("api/models/project.py", "ProjectStatus"),
-    "status_category_t": (
-        "app/task/adapter/outbound/relational_db/models/task_status.py",
-        "StatusCategory",
-    ),
-    "milestone_status_t": ("api/models/milestone.py", "MilestoneStatus"),
-    "funding_type_t": ("api/models/funding.py", "FundingType"),
-    "expense_type_t": ("api/models/expense.py", "ExpenseType"),
-    "entity_type_t": (
-        "app/activity/adapter/outbound/relational_db/models/activity_log.py",
-        "EntityType",
-    ),
-    "activity_action_t": (
-        "app/activity/adapter/outbound/relational_db/models/activity_log.py",
-        "ActivityAction",
-    ),
+# PostgreSQL ENUM -> domain enum used by the relational models.
+RELATIONAL_CHOICES: dict[str, type[StrEnum]] = {
+    "member_status_t": MemberStatus,
+    "project_status_t": ProjectStatus,
+    "status_category_t": StatusCategory,
+    "milestone_status_t": MilestoneStatus,
+    "funding_type_t": FundingType,
+    "expense_type_t": ExpenseType,
+    "entity_type_t": EntityType,
+    "activity_action_t": ActivityAction,
 }
-
-
-def text_choices_values(path: str, class_name: str) -> tuple[str, ...]:
-    tree = ast.parse((BACKEND / path).read_text(encoding="utf-8"))
-    cls = next(n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name == class_name)
-    values = []
-    for node in cls.body:
-        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Tuple):
-            first = node.value.elts[0]
-            assert isinstance(first, ast.Constant)
-            values.append(str(first.value))
-    return tuple(values)
 
 
 def test_every_enum_is_checked() -> None:
@@ -59,7 +39,8 @@ def test_every_enum_is_checked() -> None:
 @pytest.mark.parametrize("enum_name", sorted(RELATIONAL_CHOICES))
 def test_enum_values_match_relational_choices(enum_name: str) -> None:
     # Same order too: PostgreSQL compares ENUM values by their position.
-    assert ENUMS[enum_name].values == text_choices_values(*RELATIONAL_CHOICES[enum_name])
+    choices = RELATIONAL_CHOICES[enum_name]
+    assert ENUMS[enum_name].values == tuple(member.value for member in choices)
 
 
 def test_schema_has_no_missing_dependencies() -> None:
