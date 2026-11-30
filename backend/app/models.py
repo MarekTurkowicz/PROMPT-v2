@@ -3,6 +3,12 @@ from app.access.adapter.outbound.relational_db.models.role_assignment import (
     RoleAssignment,
 )
 from app.access.adapter.outbound.relational_db.models.user import User
+from app.finance.adapter.outbound.relational_db.models.expense import Expense
+from app.finance.adapter.outbound.relational_db.models.funding import Funding
+from app.finance.adapter.outbound.relational_db.models.project_funding import (
+    ProjectFunding,
+)
+from app.finance.adapter.outbound.relational_db.models.task_template import TaskTemplate
 from app.organization.adapter.outbound.relational_db.models.member_group import (
     MemberGroup,
 )
@@ -15,7 +21,10 @@ from app.organization.adapter.outbound.relational_db.models.organization import 
 from app.organization.adapter.outbound.relational_db.models.organization_member import (
     OrganizationMember,
 )
+from app.project.adapter.outbound.relational_db.models.milestone import Milestone
 from app.project.adapter.outbound.relational_db.models.project import Project
+from app.task.adapter.outbound.relational_db.models.task import Task
+from app.task.adapter.outbound.relational_db.models.task_status import TaskStatus
 
 __all__ = [
     "MemberGroup",
@@ -25,5 +34,12 @@ __all__ = [
     "Project",
     "Role",
     "RoleAssignment",
+    "Task",
+    "TaskStatus",
     "User",
+    "ProjectFunding",
+    "Milestone",
+    "TaskTemplate",
+    "Funding",
+    "Expense",
 ]
