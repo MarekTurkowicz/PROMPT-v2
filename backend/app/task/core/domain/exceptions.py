@@ -34,3 +34,17 @@ class InvalidPriorityError(InvalidValueError):
 
     def __init__(self, value: object, msg: str) -> None:
         super().__init__("priority", value, msg)
+
+
+class InvalidTaskTitleError(InvalidValueError):
+    code = "task.invalid_title"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("title", value, msg)
+
+
+class InvalidTaskDatesError(InvalidValueError):
+    code = "task.invalid_dates"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("dates", value, msg)
