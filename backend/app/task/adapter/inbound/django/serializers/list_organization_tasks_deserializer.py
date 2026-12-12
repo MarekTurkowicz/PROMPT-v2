@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from app.task.core.domain.constants import (
     DEFAULT_TASK_LIST_LIMIT_VALUE,
+    TASK_LIST_LIMIT_MAX,
     TASK_LIST_LIMIT_MIN,
     TASK_LIST_OFFSET_MIN,
 )
@@ -16,6 +17,7 @@ class ListOrganizationTasksDeserializer(serializers.Serializer[ListOrganizationT
     limit = serializers.IntegerField(
         required=False,
         min_value=TASK_LIST_LIMIT_MIN,
+        max_value=TASK_LIST_LIMIT_MAX,
         default=DEFAULT_TASK_LIST_LIMIT_VALUE,
     )
     offset = serializers.IntegerField(

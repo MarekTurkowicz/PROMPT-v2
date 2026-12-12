@@ -20,12 +20,13 @@ class OrganizationTasksView(APIView):
     def get(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
         serializer = ListOrganizationTasksDeserializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
+        query = serializer.create_query(organization_id)
         page = self.list_organization_tasks.execute(
             get_actor(request),
-            serializer.create_query(organization_id),
+            query,
         )
         return Response(
-            _page_payload(page, offset=serializer.offset, limit=serializer.limit),
+            _page_payload(page, offset=query.offset, limit=query.limit),
             status=status.HTTP_201_CREATED,
         )
 
