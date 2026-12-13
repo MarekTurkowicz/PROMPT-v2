@@ -1,0 +1,48 @@
+from datetime import UTC, datetime
+
+from app.access.core.application.authorizer import Authorizer
+from app.access.core.application.requires_permission import requires_permission
+from app.access.core.domain.enums.permission_enum import PermissionEnum
+from app.organization.core.domain.exceptions import OrganizationNotFoundError
+from app.organization.core.ports.spi.db.repositories.organization_port import (
+    OrganizationPort,
+)
+from app.shared.core.ports.api.actor import Actor
+from app.task.core.domain.task_list import TaskListPage
+from app.task.core.ports.api.list_organization_tasks_port import (
+    ListOrganizationTasksPort,
+)
+from app.task.core.ports.api.queries.list_organization_tasks_query import (
+    ListOrganizationTasksQuery,
+)
+from app.task.core.ports.spi.db.repositories.task_port import TaskPort
+
+
+class ListOrganizationTasksUseCase(ListOrganizationTasksPort):
+    def __init__(
+        self,
+        organization_repository: OrganizationPort,
+        task_query_repository: TaskPort,
+        authorizer: Authorizer,
+    ) -> None:
+        self._organization_repository = organization_repository
+        self._task_query_repository = task_query_repository
+        self._authorizer = authorizer
+
+    @requires_permission(PermissionEnum.GET_TASKS)
+    def execute(self, actor: Actor, query: ListOrganizationTasksQuery) -> TaskListPage:
+        organization = self._organization_repository.get_by_id(query.organization_id)
+        if organization is None:
+            raise OrganizationNotFoundError(query.organization_id)
+
+        today = organization.settings.local_date(datetime.now(UTC))
+
+        page = self._task_query_repository.get_task_page_for_organization(
+            organization_id=query.organization_id,
+            today=today,
+            project_id=query.project_id,
+            only_overdue=query.overdue is True,
+            limit=query.limit,
+            offset=query.offset,
+        )
+        return page

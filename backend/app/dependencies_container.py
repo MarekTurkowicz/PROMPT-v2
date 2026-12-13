@@ -50,6 +50,16 @@ from app.organization.core.ports.spi.db.repositories.organization_member_port im
 from app.organization.core.ports.spi.db.repositories.organization_port import (
     OrganizationPort,
 )
+from app.task.adapter.outbound.relational_db.repositories.task_repository import (
+    TaskRepository,
+)
+from app.task.core.application.list_organization_tasks_use_case import (
+    ListOrganizationTasksUseCase,
+)
+from app.task.core.ports.api.list_organization_tasks_port import (
+    ListOrganizationTasksPort,
+)
+from app.task.core.ports.spi.db.repositories.task_port import TaskPort
 
 RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     OrganizationPort: OrganizationRepository,
@@ -57,6 +67,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     UserPort: UserRepository,
     NotificationPort: NotificationRepository,
     OrganizationAccessPort: OrganizationAccessRepository,
+    TaskPort: TaskRepository,
 }
 
 
@@ -66,6 +77,7 @@ class DependenciesContainer:
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
+    list_organization_tasks: ListOrganizationTasksPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -91,6 +103,11 @@ class DependenciesContainer:
             member_repository=self.repositories[OrganizationMemberPort],
             user_repository=self.repositories[UserPort],
             notification_repository=self.repositories[NotificationPort],
+            authorizer=self.authorizer,
+        )
+        self.list_organization_tasks = ListOrganizationTasksUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            task_query_repository=self.repositories[TaskPort],
             authorizer=self.authorizer,
         )
 
