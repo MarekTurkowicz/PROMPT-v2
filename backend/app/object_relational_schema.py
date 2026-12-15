@@ -39,6 +39,7 @@ from app.finance.adapter.outbound.object_relational_db.models.task_template impo
 )
 from app.notification.adapter.outbound.object_relational_db.models.notification import (
     NOTIFICATION,
+    NOTIFICATION_REASON,
 )
 from app.organization.adapter.outbound.object_relational_db.models.member_group import (
     MEMBER_GROUP,
@@ -150,6 +151,7 @@ SCHEMA_OBJECTS: tuple[SchemaObject, ...] = (
     ACTIVITY_LOG_GUARD,
     ACTIVITY_LOG_APPEND_ONLY,
     ACTIVITY_LOG_NO_TRUNCATE,
+    NOTIFICATION_REASON,
     NOTIFICATION,
 )
 

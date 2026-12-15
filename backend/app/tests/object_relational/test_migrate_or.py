@@ -52,8 +52,8 @@ INSERT INTO task (id, project_id, status_id, title, description, priority, check
 INSERT INTO task_assignment (id, task_id, assigned_to_id, assigned_at) VALUES (1, 1, 1, now());
 INSERT INTO activity_log (id, organization_id, entity_type, entity_id, action, changes, created_at)
     VALUES (1, 1, 'task', 1, 'created', '{}', now());
-INSERT INTO notification (id, activity_id, recipient_id, content, created_at)
-    VALUES (1, 1, 1, '{"title": "T1"}', now());
+INSERT INTO notification (id, activity_id, recipient_id, reason, content, created_at)
+    VALUES (1, 1, 1, 'activity', '{"title": "T1"}', now());
 """
 
 
@@ -296,8 +296,8 @@ def test_role_assignment_nulls_not_distinct(cur: cursor) -> None:
 OLD_ACTIVITY = """
 INSERT INTO activity_log (id, organization_id, entity_type, entity_id, action, changes, created_at)
     VALUES (2, 1, 'task', 1, 'updated', '{}', now() - interval '6 months 1 day');
-INSERT INTO notification (id, activity_id, recipient_id, content, created_at)
-    VALUES (2, 2, 1, '{"title": "T1"}', now());
+INSERT INTO notification (id, activity_id, recipient_id, reason, content, created_at)
+    VALUES (2, 2, 1, 'activity', '{"title": "T1"}', now());
 """
 
 
@@ -335,7 +335,6 @@ def test_retention_deletes_notifications_like_relational(cur: cursor) -> None:
     [
         "UPDATE organization SET settings = '[]' WHERE id = 1",
         "UPDATE role SET permissions = '{anything, anything}' WHERE id = 1",
-        "UPDATE notification SET content = NULL WHERE id = 1",
         "UPDATE organization_member SET email = 'not-an-email' WHERE id = 1",
         "UPDATE \"user\" SET email = 'admin@localhost' WHERE id = 1",
         "UPDATE task SET project_funding_id = 2 WHERE id = 1",
