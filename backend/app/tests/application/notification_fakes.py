@@ -69,6 +69,19 @@ class InMemoryNotificationRepository:
             )
         )
 
+    def mark_all_notifications_as_read(self, member_id: int, read_at: datetime) -> int:
+        unread = [
+            key
+            for key, notification in self.notifications.items()
+            if notification.recipient_id == member_id and not notification.is_read
+        ]
+        for key in unread:
+            notification = self.notifications[key]
+            self.notifications[key] = replace(
+                notification, read_at=read_at, seen_at=notification.seen_at or read_at
+            )
+        return len(unread)
+
     def _update(self, matches: Callable[[Notification], bool], **changes: datetime | None) -> int:
         matching = [key for key, notification in self.notifications.items() if matches(notification)]
         for key in matching:

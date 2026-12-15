@@ -110,3 +110,12 @@ def test_unreading_another_member_notification_gives_not_found(inbox: Inbox) -> 
 
     assert inbox.post(f"{inbox.foreign.pk}/unread/") == 404
     assert inbox.states()["foreign"] == (True, True)
+
+
+def test_reading_all_marks_the_member_notifications_read_and_seen(inbox: Inbox) -> None:
+    earlier = timezone.now() - timedelta(days=1)
+    Notification.objects.filter(pk=inbox.first.pk).update(seen_at=earlier)
+
+    assert inbox.post("read-all/") == 204
+    assert inbox.states() == {"first": (True, True), "second": (True, True), "foreign": (False, False)}
+    assert Notification.objects.get(pk=inbox.first.pk).seen_at == earlier
