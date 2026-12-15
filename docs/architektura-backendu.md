@@ -228,7 +228,7 @@ Obey these rules:
 - `core/application` can import only from `core/domain`, `core/ports` and `shared/core`.
 - `adapter/*` can import from `core`. The core must not import from `adapter`.
 - A module can use the outbound port of a different module.
-  Example: `AddOrganizationMemberUseCase` uses `UserPort` from the module `access`.
+  Example: `SendOrganizationInvitationUseCase` uses `UserPort` from the module `access`.
 - A use case of a module can import `Authorizer` and `requires_permission` from `access/core/application`
   and `PermissionEnum` from `access/core/domain`. This is the only permitted import from the application layer of a different module.
 - Only `dependencies_container.py` connects the ports to the adapters.
@@ -360,7 +360,7 @@ Each use case checks the permission of the actor.
   |---|---|---|
   | `ORG_CREATE` | `org.create` | `CreateOrganizationUseCase` |
   | `ORG_SETTINGS` | `org.settings` | `UpdateOrganizationSettingsUseCase` |
-  | `MEMBER_MANAGE` | `member.manage` | `AddOrganizationMemberUseCase` |
+  | `MEMBER_MANAGE` | `member.manage` | `SendOrganizationInvitationUseCase` |
 
 - A role (`role.permissions`) holds permission codes. The `name` of the role identifies the role.
 - The decorator `requires_permission(permission)` (`access/core/application/requires_permission.py`) wraps `execute(actor, command)`.
@@ -429,7 +429,7 @@ The `Authorizer` does these checks in this sequence:
 |---|---|---|
 | 1 | The directory `app/migrations` has no migration. `app/models.py` does not export `ActivityLog` and `Notification`. | Run `python manage.py makemigrations app` before the first start. Django does not make the tables `activity_log` and `notification`. |
 | 2 | The use cases do not use transactions. | A process with many steps can save part of the data after an error. |
-| 3 | `NotificationPort` has no methods. | `AddOrganizationMemberUseCase` does not send an invitation. |
+| 3 | `NotificationPort` has no methods. | `SendOrganizationInvitationUseCase` does not send an invitation. |
 | 4 | `DependenciesContainer.repositories` has the type `dict[type, Any]`. | `mypy` cannot check the types of the repositories. |
 | 5 | The directories `object_relational_db` and `nonrelational_db` are empty. | Only the relational variant is available. |
 | 6 | The permissions of `is_staff` are not decided. | `is_staff` gives no application permissions. |

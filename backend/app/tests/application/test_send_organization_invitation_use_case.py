@@ -12,15 +12,15 @@ from app.notification.core.domain.entities.notification import Notification
 from app.notification.core.ports.api.commands.send_notification_command import (
     SendNotificationCommand,
 )
-from app.organization.core.application.add_organization_member_use_case import (
-    AddOrganizationMemberUseCase,
+from app.organization.core.application.send_organization_invitation_use_case import (
+    SendOrganizationInvitationUseCase,
 )
 from app.organization.core.domain.entities.organization import Organization
 from app.organization.core.domain.entities.organization_member import OrganizationMember
 from app.organization.core.domain.enums.member_status import MemberStatus
 from app.organization.core.domain.value_objects.organization_settings import OrganizationSettings
-from app.organization.core.ports.api.commands.add_organization_member_command import (
-    AddOrganizationMemberCommand,
+from app.organization.core.ports.api.commands.send_organization_invitation_command import (
+    SendOrganizationInvitationCommand,
 )
 from app.shared.core.ports.api.actor import Actor
 
@@ -103,7 +103,7 @@ class FakeSendNotification:
 class FakeAccessRepository:
     def get_organization_access(self, user_id: int, organization_id: int) -> OrganizationAccess:
         return OrganizationAccess(
-            is_active_member=True, permissions=frozenset({PermissionEnum.ADD_ORGANIZATION_MEMBER})
+            is_active_member=True, permissions=frozenset({PermissionEnum.SEND_ORGANIZATION_INVITATION})
         )
 
 
@@ -112,7 +112,7 @@ def invite(
 ) -> tuple[OrganizationMember, FakeActivityLogRepository, FakeSendNotification]:
     log = FakeActivityLogRepository()
     notifications = FakeSendNotification()
-    use_case = AddOrganizationMemberUseCase(
+    use_case = SendOrganizationInvitationUseCase(
         organization_repository=FakeOrganizationRepository(),
         member_repository=FakeMemberRepository(members),
         user_repository=FakeUserRepository(),
@@ -120,7 +120,7 @@ def invite(
         send_notification=notifications,
         authorizer=Authorizer(FakeAccessRepository()),
     )
-    member = use_case.execute(actor, AddOrganizationMemberCommand(ORGANIZATION_ID, INVITED_USER_ID))
+    member = use_case.execute(actor, SendOrganizationInvitationCommand(ORGANIZATION_ID, INVITED_USER_ID))
     return member, log, notifications
 
 

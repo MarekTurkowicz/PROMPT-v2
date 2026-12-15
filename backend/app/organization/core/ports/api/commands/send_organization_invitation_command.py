@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
-class AddOrganizationMemberCommand:
+class SendOrganizationInvitationCommand:
     organization_id: int
     user_id: int
     email: str | None = None

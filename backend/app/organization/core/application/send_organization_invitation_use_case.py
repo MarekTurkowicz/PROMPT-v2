@@ -20,11 +20,11 @@ from app.organization.core.domain.exceptions import (
     OrganizationNotFoundError,
     UserNotFoundError,
 )
-from app.organization.core.ports.api.add_organization_member_port import (
-    AddOrganizationMemberPort,
+from app.organization.core.ports.api.commands.send_organization_invitation_command import (
+    SendOrganizationInvitationCommand,
 )
-from app.organization.core.ports.api.commands.add_organization_member_command import (
-    AddOrganizationMemberCommand,
+from app.organization.core.ports.api.send_organization_invitation_port import (
+    SendOrganizationInvitationPort,
 )
 from app.organization.core.ports.spi.db.repositories.organization_member_port import (
     OrganizationMemberPort,
@@ -35,7 +35,7 @@ from app.organization.core.ports.spi.db.repositories.organization_port import (
 from app.shared.core.ports.api.actor import Actor
 
 
-class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
+class SendOrganizationInvitationUseCase(SendOrganizationInvitationPort):
     def __init__(
         self,
         organization_repository: OrganizationPort,
@@ -52,8 +52,8 @@ class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
         self._send_notification = send_notification
         self._authorizer = authorizer
 
-    @requires_permission(PermissionEnum.ADD_ORGANIZATION_MEMBER)
-    def execute(self, actor: Actor, command: AddOrganizationMemberCommand) -> OrganizationMember:
+    @requires_permission(PermissionEnum.SEND_ORGANIZATION_INVITATION)
+    def execute(self, actor: Actor, command: SendOrganizationInvitationCommand) -> OrganizationMember:
         organization = self._organization_repository.get_by_id(command.organization_id)
         if organization is None:
             raise OrganizationNotFoundError(command.organization_id)

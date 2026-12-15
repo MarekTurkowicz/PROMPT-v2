@@ -521,7 +521,7 @@ zapisuje model Django przez `OrganizationMapper` → widok zwraca 201.
 
 - **Reguła zależności:** `core/` żadnego modułu nie importuje z zewnątrz (brak Django, DRF, psycopg, PyMongo ani
   `adapter/`). Zależności wskazują tylko do środka. Moduł może używać portu innego modułu (np.
-  `AddOrganizationMemberUseCase` używa `UserPort` z `access`), ale nie jego adapterów. Regułę pilnuje automatycznie
+  `SendOrganizationInvitationUseCase` używa `UserPort` z `access`), ale nie jego adapterów. Regułę pilnuje automatycznie
   `import-linter` w CI (nowa zależność deweloperska: kontrakt importów sprawdzany przy każdym PR).
 - **Encje domeny** to czysty Python (`@dataclass(frozen=True, slots=True)`), identyfikatory `int`. Niezmienniki
   sprawdzają w `__post_init__` encje i obiekty wartości (np. suma kontrolna NIP w `OrganizationTaxId`, co najmniej 3
@@ -563,7 +563,7 @@ zapisuje model Django przez `OrganizationMapper` → widok zwraca 201.
 ### 6.3 Porty
 
 **`core/ports/api` – przypadki użycia** (wejście do aplikacji): jeden port (`Protocol` z metodą `execute(command)`) na
-przypadek użycia, np. `CreateOrganizationPort`, `UpdateOrganizationSettingsPort`, `AddOrganizationMemberPort`. Obejmują
+przypadek użycia, np. `CreateOrganizationPort`, `UpdateOrganizationSettingsPort`, `SendOrganizationInvitationPort`. Obejmują
 procesy P1–P12 z rozdz. 8 oraz zapytania widoków: przegląd projektu i organizacji, oś czasu, Kanban, lista zadań z
 filtrami, graf zespołu, porównanie osób, raporty czasu i budżetu, historia, raport PDF i eksport CSV.
 
@@ -705,7 +705,7 @@ jednej transakcji (`UnitOfWork`). Kryteria akceptacji są testami kontraktowymi 
 adapterów** (rozdz. 13).
 
 Stan: P2 częściowo – `CreateOrganizationUseCase` tworzy organizację z ustawieniami i walidacją NIP, bez statusów, ról,
-grup i członkostwa twórcy; P3 częściowo – `AddOrganizationMemberUseCase` tworzy członkostwo `invited`, bez
+grup i członkostwa twórcy; P3 częściowo – `SendOrganizationInvitationUseCase` tworzy członkostwo `invited`, bez
 powiadomienia; pozostałe procesy do zrobienia.
 
 | #   | Proces                                            | Kryteria akceptacji (skrót)                                                                                                                                                                                            |

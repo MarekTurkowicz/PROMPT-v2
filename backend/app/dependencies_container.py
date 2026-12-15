@@ -38,20 +38,20 @@ from app.organization.adapter.outbound.relational_db.repositories.organization_m
 from app.organization.adapter.outbound.relational_db.repositories.organization_repository import (
     OrganizationRepository,
 )
-from app.organization.core.application.add_organization_member_use_case import (
-    AddOrganizationMemberUseCase,
-)
 from app.organization.core.application.create_organization_use_case import (
     CreateOrganizationUseCase,
+)
+from app.organization.core.application.send_organization_invitation_use_case import (
+    SendOrganizationInvitationUseCase,
 )
 from app.organization.core.application.update_organization_settings_use_case import (
     UpdateOrganizationSettingsUseCase,
 )
-from app.organization.core.ports.api.add_organization_member_port import (
-    AddOrganizationMemberPort,
-)
 from app.organization.core.ports.api.create_organization_port import (
     CreateOrganizationPort,
+)
+from app.organization.core.ports.api.send_organization_invitation_port import (
+    SendOrganizationInvitationPort,
 )
 from app.organization.core.ports.api.update_organization_settings_port import (
     UpdateOrganizationSettingsPort,
@@ -93,7 +93,7 @@ class DependenciesContainer:
     send_notification: SendNotificationPort
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
-    add_organization_member: AddOrganizationMemberPort
+    send_organization_invitation: SendOrganizationInvitationPort
     list_organization_tasks: ListOrganizationTasksPort
     get_activity_list: GetActivityListPort
     delete_old_activity_logs: DeleteOldActivityLogsPort
@@ -120,7 +120,7 @@ class DependenciesContainer:
             repository=self.repositories[OrganizationPort],
             authorizer=self.authorizer,
         )
-        self.add_organization_member = AddOrganizationMemberUseCase(
+        self.send_organization_invitation = SendOrganizationInvitationUseCase(
             organization_repository=self.repositories[OrganizationPort],
             member_repository=self.repositories[OrganizationMemberPort],
             user_repository=self.repositories[UserPort],
