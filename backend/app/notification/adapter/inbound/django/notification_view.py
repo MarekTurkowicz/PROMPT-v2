@@ -36,6 +36,7 @@ class NotificationView(APIView):
                 "items": [
                     {
                         "id": item.notification.id,
+                        "template": item.template,
                         "entity_type": item.activity_log_entry.entity_type.value,
                         "entity_id": item.activity_log_entry.entity_id,
                         "action": item.activity_log_entry.action.value,
