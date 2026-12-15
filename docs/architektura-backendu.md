@@ -110,7 +110,8 @@ The dotted lines show adapters that are not available at this time.
 | `organization` | Organization, members, member groups | `Organization`, `OrganizationMember`, `MemberGroup`, `MemberGroupMember` | 3 use cases and REST endpoints are available. The use cases check permissions. |
 | `access` | User accounts, roles, role assignments, login, permissions | `User`, `Role`, `RoleAssignment` | Models, the ports `UserPort` and `OrganizationAccessPort`, `PermissionEnum`, `Authorizer`, the decorator `requires_permission` and the login endpoints are available. There are no use cases. |
 | `project` | Projects | `Project` | Only the Django model is available. There are no ports and no use cases. |
-| `activity` | Activity log, notifications | `ActivityLog`, `Notification` | Models are available. The port `NotificationPort` is empty. |
+| `activity` | Activity log | `ActivityLog` | The list of log entries with filters (REST endpoint) and the retention command. |
+| `notification` | Notifications about log entries | `Notification` | `CreateNotificationUseCase` (called by other use cases), the inbox of the logged-in member: list, unseen count, mark chosen or all (REST endpoints). |
 | `shared` | Common parts for all modules | none | Errors, base ports, base mapper, `UNSET` value, `Actor`, session authentication, system check. |
 
 The other 12 models are only in `api/models/`.
@@ -172,6 +173,9 @@ app/<module>/
 - A use case gets its outbound ports and the `Authorizer` through the constructor.
   The use case must keep the `Authorizer` in the attribute `self._authorizer`.
 - The method `execute` has the decorator `@requires_permission(PermissionEnum.<VALUE>)` (refer to section 10.2).
+  Exception: the use cases in `USE_CASES_WITHOUT_PERMISSION` (`dependencies_container.py`) have no permission.
+  These are `create_notification` (other use cases call it after their own permission check)
+  and the inbox use cases (a member changes only their own notifications, so a login is enough).
 - A use case does these steps:
   1. The decorator checks the permission of the actor. If the check fails, the body of `execute` does not start.
   2. It reads the data through the outbound ports.
@@ -231,6 +235,10 @@ Obey these rules:
   Example: `SendOrganizationInvitationUseCase` uses `UserPort` from the module `access`.
 - A use case of a module can import `Authorizer` and `requires_permission` from `access/core/application`
   and `PermissionEnum` from `access/core/domain`. This is the only permitted import from the application layer of a different module.
+- A use case can call `CreateNotificationPort` from the module `notification` to notify a member about its log entry.
+  Example: `SendOrganizationInvitationUseCase` saves the member, writes the log entry `INVITED`
+  and calls `create_notification.execute(entry, member_id, {"organization_name": ...})`.
+  This is the only inbound port of a different module that a use case can call.
 - Only `dependencies_container.py` connects the ports to the adapters.
 
 ## 7. Request flow
@@ -286,7 +294,8 @@ The file `app/dependencies_container.py` connects the ports to the adapters:
 1. The dictionary `RELATIONAL_DB_REPOSITORIES` gives one repository class for each outbound port.
 2. `DependenciesContainer._create_repositories()` makes one instance of each repository.
 3. `DependenciesContainer._build()` makes one `Authorizer` and the use cases. It gives the repositories and the `Authorizer` to the use cases.
-4. `DependenciesContainer._verify_authorization()` examines each attribute of the container that has the method `execute`.
+4. `DependenciesContainer._verify_authorization()` examines each attribute of the container that has the method `execute`,
+   except the names in `USE_CASES_WITHOUT_PERMISSION`.
    If `execute` does not have the decorator `requires_permission`, or the use case does not keep an `Authorizer` in `self._authorizer`,
    the container raises `ImproperlyConfigured` and Django does not start.
 5. `ApplicationConfig.ready()` (`app/apps.py`) makes the container when Django starts.
@@ -427,9 +436,9 @@ The `Authorizer` does these checks in this sequence:
 
 | # | Gap | Effect |
 |---|---|---|
-| 1 | The directory `app/migrations` has no migration. `app/models.py` does not export `ActivityLog` and `Notification`. | Run `python manage.py makemigrations app` before the first start. Django does not make the tables `activity_log` and `notification`. |
-| 2 | The use cases do not use transactions. | A process with many steps can save part of the data after an error. |
-| 3 | `NotificationPort` has no methods. | `SendOrganizationInvitationUseCase` does not send an invitation. |
+| 1 | The directory `app/migrations` has no migration in git. | Run `python manage.py makemigrations app` before the first start. |
+| 2 | The use cases do not use transactions (#161). | A process with many steps can save part of the data after an error. Example: the member is invited, but the notification is not saved. |
+| 3 | The frontend has no notification templates (`locales/<lang>/notifications.json`, key `entity_type.action`). | The API returns the template key and the params, but no text is shown. |
 | 4 | `DependenciesContainer.repositories` has the type `dict[type, Any]`. | `mypy` cannot check the types of the repositories. |
 | 5 | The directories `object_relational_db` and `nonrelational_db` are empty. | Only the relational variant is available. |
 | 6 | The permissions of `is_staff` are not decided. | `is_staff` gives no application permissions. |

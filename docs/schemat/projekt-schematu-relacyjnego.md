@@ -48,7 +48,7 @@ Schemat obejmuje 22 relacji. Implementacja: `promt-schemat.sql` (przetestowana n
 - **ATTACHMENT**(<u>id</u>, #task_id, #comment_id, #expense_id, #uploaded_by_id, file, original_name, mime_type, size_bytes, created_at)
 - **EXPENSE**(<u>id</u>, #project_id, #project_funding_id, #task_id, type, amount, currency, spent_on_date, document_number, description, #created_by_id, created_at)
 - **ACTIVITY_LOG**(<u>id</u>, #organization_id, #actor_id, entity_type, entity_id, action, changes, created_at)
-- **NOTIFICATION**(<u>id</u>, #activity_id, #recipient_id, content, read_at)
+- **NOTIFICATION**(<u>id</u>, #activity_id, #recipient_id, content, seen_at, read_at)
 
 ## 3. Związki między relacjami
 
@@ -982,17 +982,18 @@ Historia zdarzeń: kto, co, na czym. Każda zmiana zadania (np. nowy status) zap
 
 ### 22. notification
 
-Skrzynka osoby: jedno zdarzenie z historii → po jednym wierszu dla każdego odbiorcy (osoby przypisane do zadania albo członkowie grupy zadania). Wiersz na osobę jest potrzebny, bo każdy czyta osobno (read_at). content trzyma gotową treść wiadomości (tytuł, tekst, link), żeby skrzynka nie musiała jej składać z logu.
+Skrzynka osoby: jedno zdarzenie z historii → po jednym wierszu dla każdego odbiorcy (osoby przypisane do zadania albo członkowie grupy zadania). Wiersz na osobę jest potrzebny, bo każdy osobno widzi (seen_at – gaśnie dzwonek) i czyta (read_at). Szablon wiadomości wynika z wpisu w historii (entity_type.action); content trzyma tylko dane do szablonu (np. nazwa organizacji), a tekst w wybranym języku składa frontend.
 
-**NOTIFICATION**(<u>id</u>, #activity_id, #recipient_id, content, read_at)
+**NOTIFICATION**(<u>id</u>, #activity_id, #recipient_id, content, seen_at, read_at)
 
 | Atrybut | Typ | Dziedzina | NULL | Klucz | Opis |
 |---|---|---|---|---|---|
 | id | `bigint` | liczba całkowita 64-bit (identyfikator) | nie | PK |  |
 | activity_id | `bigint` | liczba całkowita 64-bit (identyfikator) | nie | FK → activity_log |  |
 | recipient_id | `bigint` | liczba całkowita 64-bit (identyfikator) | nie | FK → organization_member |  |
-| content | `jsonb` | dokument JSON (binarny) | nie |  | treść: tytuł, tekst, link |
-| read_at | `timestamptz` | data i czas ze strefą | tak |  |  |
+| content | `jsonb` | dokument JSON (binarny) | nie |  | dane do szablonu wiadomości |
+| seen_at | `timestamptz` | data i czas ze strefą | tak |  | odbiorca otworzył listę (gaśnie dzwonek) |
+| read_at | `timestamptz` | data i czas ze strefą | tak |  | odbiorca oznaczył jako przeczytane |
 
 **Klucze obce**
 
@@ -1007,11 +1008,12 @@ Skrzynka osoby: jedno zdarzenie z historii → po jednym wierszu dla każdego od
 
 **Zależności funkcyjne**
 
-- {id} → {activity_id, recipient_id, content, read_at}
+- {id} → {activity_id, recipient_id, content, seen_at, read_at}
 - {activity_id, recipient_id} → {id}  (klucz kandydujący)
 
 **Postać normalna:** BCNF – jedynym wyznacznikiem są klucze (kandydujące). Kolumny content to typy złożone PostgreSQL (tablica / jsonb) – świadome elementy obiektowo-relacyjne; w wariancie czysto relacyjnym byłyby osobną relacją.
 
 **Indeksy**
 
+- `CREATE INDEX notification_unseen_ix ON notification (recipient_id) WHERE seen_at IS NULL`
 - `CREATE INDEX notification_unread_ix ON notification (recipient_id) WHERE read_at IS NULL`
