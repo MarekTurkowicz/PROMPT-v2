@@ -14,6 +14,7 @@ from app.notification.core.ports.api.mark_all_notifications_as_seen_port import 
 from app.notification.core.ports.api.mark_all_notifications_as_unseen_port import (
     MarkAllNotificationsAsUnseenPort,
 )
+from app.notification.core.ports.api.mark_notification_as_read_port import MarkNotificationAsReadPort
 from app.notification.core.ports.api.queries.get_unseen_notification_count_query import (
     GetUnseenNotificationCountQuery,
 )
@@ -74,4 +75,14 @@ class MarkAllNotificationsAsUnseenView(APIView):
 
     def post(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
         self.mark_all_notifications_as_unseen.execute(get_actor(request), organization_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MarkNotificationAsReadView(APIView):
+    mark_notification_as_read: MarkNotificationAsReadPort = None  # type: ignore[assignment]  # set via as_view()
+
+    def post(
+        self, request: Request, organization_id: int, notification_id: int, *args: object, **kwargs: object
+    ) -> Response:
+        self.mark_notification_as_read.execute(get_actor(request), organization_id, notification_id)
         return Response(status=status.HTTP_204_NO_CONTENT)

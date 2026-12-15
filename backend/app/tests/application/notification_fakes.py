@@ -50,6 +50,15 @@ class InMemoryNotificationRepository:
             seen_at=None,
         )
 
+    def mark_notification_as_read(self, member_id: int, notification_id: int, read_at: datetime) -> bool:
+        notification = self.notifications.get(notification_id)
+        if notification is None or notification.recipient_id != member_id:
+            return False
+        self.notifications[notification_id] = replace(
+            notification, read_at=notification.read_at or read_at, seen_at=notification.seen_at or read_at
+        )
+        return True
+
     def _update(self, matches: Callable[[Notification], bool], **changes: datetime | None) -> int:
         matching = [key for key, notification in self.notifications.items() if matches(notification)]
         for key in matching:

@@ -1,5 +1,8 @@
 from datetime import datetime
 
+from django.db.models import Value
+from django.db.models.functions import Coalesce
+
 from app.activity.adapter.outbound.relational_db.mappers.activity_log_mapper import ActivityLogMapper
 from app.notification.adapter.outbound.relational_db.mappers.notification_mapper import (
     NotificationMapper,
@@ -51,3 +54,9 @@ class NotificationRepository(NotificationPort):
         return NotificationModel.objects.filter(
             recipient_id=member_id, seen_at__isnull=False, read_at__isnull=True
         ).update(seen_at=None)
+
+    def mark_notification_as_read(self, member_id: int, notification_id: int, read_at: datetime) -> bool:
+        updated = NotificationModel.objects.filter(pk=notification_id, recipient_id=member_id).update(
+            read_at=Coalesce("read_at", Value(read_at)), seen_at=Coalesce("seen_at", Value(read_at))
+        )
+        return updated == 1
