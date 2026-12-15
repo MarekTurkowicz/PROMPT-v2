@@ -35,7 +35,7 @@ def client() -> APIClient:
 
 
 def url(organization_id: int) -> str:
-    return f"/api/organization/{organization_id}/activity/"
+    return f"/api/activity/organizations/{organization_id}/logs/"
 
 
 def test_lists_the_organization_log_newest_first(client: APIClient, organization_id: int) -> None:

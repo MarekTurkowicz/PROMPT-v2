@@ -7,8 +7,8 @@ container = get_container()
 
 urlpatterns = [
     path(
-        "",
+        "organizations/<int:organization_id>/logs/",
         ActivityView.as_view(get_activity_list=container.get_activity_list),
-        name="list-activity",
+        name="get-activity-list",
     ),
 ]
