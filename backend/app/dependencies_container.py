@@ -33,8 +33,8 @@ from app.activity.core.ports.spi.db.repositories.activity_log_port import (
 from app.notification.adapter.outbound.relational_db.repositories.notification_repository import (
     NotificationRepository,
 )
-from app.notification.core.application.send_notification_use_case import SendNotificationUseCase
-from app.notification.core.ports.api.send_notification_port import SendNotificationPort
+from app.notification.core.application.create_notification_use_case import CreateNotificationUseCase
+from app.notification.core.ports.api.create_notification_port import CreateNotificationPort
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -103,13 +103,13 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
 }
 
 # Called only by other use cases after their own permission check.
-USE_CASES_WITHOUT_PERMISSION = frozenset({"send_notification"})
+USE_CASES_WITHOUT_PERMISSION = frozenset({"create_notification"})
 
 
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
 class DependenciesContainer:
     authorizer: Authorizer
-    send_notification: SendNotificationPort
+    create_notification: CreateNotificationPort
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
@@ -130,7 +130,7 @@ class DependenciesContainer:
 
     def _build(self) -> None:
         self.authorizer = Authorizer(access_repository=self.repositories[OrganizationAccessPort])
-        self.send_notification = SendNotificationUseCase(
+        self.create_notification = CreateNotificationUseCase(
             notification_repository=self.repositories[NotificationPort],
         )
         self.create_organization = CreateOrganizationUseCase(
@@ -146,7 +146,7 @@ class DependenciesContainer:
             member_repository=self.repositories[OrganizationMemberPort],
             user_repository=self.repositories[UserPort],
             activity_log_repository=self.repositories[ActivityLogPort],
-            send_notification=self.send_notification,
+            create_notification=self.create_notification,
             authorizer=self.authorizer,
         )
         self.get_organization_task_list = GetOrganizationTaskGetUseCase(
