@@ -65,3 +65,12 @@ def test_seen_time_is_kept_when_marked_again(inbox: Inbox) -> None:
     inbox.post("seen-all/")
 
     assert Notification.objects.get(pk=inbox.first.pk).seen_at == earlier
+
+
+def test_undoing_seen_brings_back_only_unread_notifications(inbox: Inbox) -> None:
+    now = timezone.now()
+    Notification.objects.filter(pk__in=[inbox.first.pk, inbox.foreign.pk]).update(seen_at=now)
+    Notification.objects.filter(pk=inbox.second.pk).update(seen_at=now, read_at=now)
+
+    assert inbox.post("unseen-all/") == 204
+    assert inbox.states() == {"first": (False, False), "second": (True, True), "foreign": (True, False)}

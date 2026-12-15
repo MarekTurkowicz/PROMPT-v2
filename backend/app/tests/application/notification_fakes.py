@@ -42,6 +42,14 @@ class InMemoryNotificationRepository:
             seen_at=seen_at,
         )
 
+    def mark_all_notifications_as_unseen(self, member_id: int) -> int:
+        return self._update(
+            lambda notification: (
+                notification.recipient_id == member_id and notification.is_seen and not notification.is_read
+            ),
+            seen_at=None,
+        )
+
     def _update(self, matches: Callable[[Notification], bool], **changes: datetime | None) -> int:
         matching = [key for key, notification in self.notifications.items() if matches(notification)]
         for key in matching:

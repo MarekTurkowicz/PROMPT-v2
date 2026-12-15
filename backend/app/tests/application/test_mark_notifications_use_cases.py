@@ -1,7 +1,12 @@
+from datetime import UTC, datetime
+
 import pytest
 
 from app.notification.core.application.mark_all_notifications_as_seen_use_case import (
     MarkAllNotificationsAsSeenUseCase,
+)
+from app.notification.core.application.mark_all_notifications_as_unseen_use_case import (
+    MarkAllNotificationsAsUnseenUseCase,
 )
 from app.notification.core.domain.entities.notification import Notification
 from app.notification.core.domain.exceptions import NotOrganizationMemberError
@@ -45,3 +50,18 @@ def test_a_user_outside_the_organization_cannot_mark(repository: InMemoryNotific
         MarkAllNotificationsAsSeenUseCase(repository, FakeMemberRepository({})).execute(
             ACTOR, ORGANIZATION_ID
         )
+
+
+def test_undoing_seen_keeps_read_notifications_seen() -> None:
+    now = datetime(2026, 12, 15, tzinfo=UTC)
+    repository = InMemoryNotificationRepository(
+        [
+            Notification(1, 100, MEMBER_ID, seen_at=now),
+            Notification(2, 101, MEMBER_ID, seen_at=now, read_at=now),
+            Notification(3, 100, OTHER_MEMBER_ID, seen_at=now),
+        ]
+    )
+
+    MarkAllNotificationsAsUnseenUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID)
+
+    assert states(repository) == {1: (False, False), 2: (True, True), 3: (True, False)}

@@ -43,12 +43,18 @@ from app.notification.core.application.get_unseen_notification_count_use_case im
 from app.notification.core.application.mark_all_notifications_as_seen_use_case import (
     MarkAllNotificationsAsSeenUseCase,
 )
+from app.notification.core.application.mark_all_notifications_as_unseen_use_case import (
+    MarkAllNotificationsAsUnseenUseCase,
+)
 from app.notification.core.ports.api.create_notification_port import CreateNotificationPort
 from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
 from app.notification.core.ports.api.get_unseen_notification_count_port import (
     GetUnseenNotificationCountPort,
 )
 from app.notification.core.ports.api.mark_all_notifications_as_seen_port import MarkAllNotificationsAsSeenPort
+from app.notification.core.ports.api.mark_all_notifications_as_unseen_port import (
+    MarkAllNotificationsAsUnseenPort,
+)
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -124,6 +130,7 @@ USE_CASES_WITHOUT_PERMISSION = frozenset(
         "get_notification_list",
         "get_unseen_notification_count",
         "mark_all_notifications_as_seen",
+        "mark_all_notifications_as_unseen",
     }
 )
 
@@ -134,6 +141,7 @@ class DependenciesContainer:
     create_notification: CreateNotificationPort
     get_notification_list: GetNotificationListPort
     get_unseen_notification_count: GetUnseenNotificationCountPort
+    mark_all_notifications_as_unseen: MarkAllNotificationsAsUnseenPort
     mark_all_notifications_as_seen: MarkAllNotificationsAsSeenPort
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
@@ -188,6 +196,10 @@ class DependenciesContainer:
             member_repository=self.repositories[OrganizationMemberPort],
         )
         self.mark_all_notifications_as_seen = MarkAllNotificationsAsSeenUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
+        self.mark_all_notifications_as_unseen = MarkAllNotificationsAsUnseenUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
         )
