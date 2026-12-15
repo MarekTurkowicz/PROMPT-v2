@@ -2,7 +2,6 @@ from collections.abc import Iterable, Mapping
 
 from app.activity.core.domain.entities.activity_log import ActivityLog
 from app.notification.core.domain.entities.notification import Notification
-from app.notification.core.domain.enums.notification_reason_enum import NotificationReasonEnum
 from app.notification.core.ports.spi.db.repositories.notification_port import NotificationPort
 
 
@@ -14,7 +13,6 @@ class NotificationService:
         self,
         entry: ActivityLog,
         recipient_ids: Iterable[int],
-        reason: NotificationReasonEnum,
         content: Mapping[str, str],
     ) -> list[Notification]:
         if entry.id is None:
@@ -31,7 +29,6 @@ class NotificationService:
                     id=None,
                     activity_log_entry_id=entry.id,
                     recipient_id=recipient_id,
-                    reason=reason,
                     content=content,
                 )
                 for recipient_id in recipients

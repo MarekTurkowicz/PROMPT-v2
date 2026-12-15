@@ -7,7 +7,6 @@ from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
 from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
 from app.notification.core.application.notification_service import NotificationService
-from app.notification.core.domain.enums.notification_reason_enum import NotificationReasonEnum
 from app.notification.core.domain.notification_content import organization_invite_content
 from app.organization.core.domain.entities.organization_member import (
     OrganizationMember,
@@ -89,7 +88,6 @@ class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
         self._notification_service.send_notifications(
             entry,
             [created_member.id],
-            NotificationReasonEnum.ACTIVITY,
             organization_invite_content(organization.name),
         )
         return created_member
