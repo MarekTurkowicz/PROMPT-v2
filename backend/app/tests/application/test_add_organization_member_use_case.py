@@ -11,7 +11,6 @@ from app.activity.core.domain.enums.entity_type import EntityType
 from app.activity.core.ports.api.queries.get_activity_list_query import GetActivityListQuery
 from app.notification.core.application.notification_service import NotificationService
 from app.notification.core.domain.entities.notification import Notification
-from app.notification.core.domain.enums.notification_reason_enum import NotificationReasonEnum
 from app.organization.core.application.add_organization_member_use_case import (
     AddOrganizationMemberUseCase,
 )
@@ -144,11 +143,7 @@ def test_only_the_invited_member_is_notified_without_the_inviter_name() -> None:
     )
 
     [notification] = notifications.notifications
-    assert (notification.recipient_id, notification.activity_log_entry_id, notification.reason) == (
-        INVITED_MEMBER_ID,
-        100,
-        NotificationReasonEnum.ACTIVITY,
-    )
+    assert (notification.recipient_id, notification.activity_log_entry_id) == (INVITED_MEMBER_ID, 100)
     assert notification.content == {
         "title": "Zaproszenie do organizacji",
         "body": "Zaproszono cię do organizacji Acme.",

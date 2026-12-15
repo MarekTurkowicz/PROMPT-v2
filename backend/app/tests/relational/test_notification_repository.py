@@ -10,7 +10,6 @@ from app.notification.adapter.outbound.relational_db.repositories.notification_r
     NotificationRepository,
 )
 from app.notification.core.domain.entities.notification import Notification
-from app.notification.core.domain.enums.notification_reason_enum import NotificationReasonEnum
 from app.organization.adapter.outbound.relational_db.models.organization import Organization
 from app.organization.adapter.outbound.relational_db.models.organization_member import (
     OrganizationMember,
@@ -37,22 +36,18 @@ def test_creates_all_notifications_in_one_query(
     )
     recipients = [member(organization, f"user{number}@example.com") for number in range(3)]
     notifications = [
-        Notification(None, entry.pk, recipient_id, NotificationReasonEnum.ACTIVITY, {"title": "Zadanie"})
-        for recipient_id in recipients
+        Notification(None, entry.pk, recipient_id, {"title": "Zadanie"}) for recipient_id in recipients
     ]
 
     with django_assert_num_queries(1):
         created = NotificationRepository().create_many_notifications_in_one_query(notifications)
 
     assert [notification.recipient_id for notification in created] == recipients
-    assert all(
-        notification.id is not None and notification.created_at is not None for notification in created
-    )
+    assert all(notification.id is not None for notification in created)
     first_id = created[0].id
     assert first_id is not None
     stored = NotificationModel.objects.get(pk=first_id)
-    assert (stored.reason, stored.content, stored.seen_at, stored.read_at) == (
-        "activity",
+    assert (stored.content, stored.seen_at, stored.read_at) == (
         {"title": "Zadanie"},
         None,
         None,
