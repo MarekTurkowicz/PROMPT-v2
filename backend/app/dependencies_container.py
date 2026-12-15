@@ -17,9 +17,6 @@ from app.access.core.ports.user_port import UserPort
 from app.activity.adapter.outbound.relational_db.repositories.activity_log_repository import (
     ActivityLogRepository,
 )
-from app.activity.adapter.outbound.relational_db.repositories.notification_repository import (
-    NotificationRepository,
-)
 from app.activity.core.application.delete_old_activity_logs_use_case import (
     DeleteOldActivityLogsUseCase,
 )
@@ -27,7 +24,26 @@ from app.activity.core.application.get_activity_list_use_case import GetActivity
 from app.activity.core.ports.api.delete_old_activity_logs_port import DeleteOldActivityLogsPort
 from app.activity.core.ports.api.get_activity_list_port import GetActivityListPort
 from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
-from app.activity.core.ports.spi.db.repositories.notification_port import (
+from app.notification.adapter.outbound.relational_db.repositories.notification_repository import (
+    NotificationRepository,
+)
+from app.notification.core.application.create_notification_use_case import CreateNotificationUseCase
+from app.notification.core.application.get_notification_list_use_case import (
+    GetNotificationListUseCase,
+)
+from app.notification.core.application.get_unseen_notification_count_use_case import (
+    GetUnseenNotificationCountUseCase,
+)
+from app.notification.core.application.mark_all_notifications_use_case import MarkAllNotificationsUseCase
+from app.notification.core.application.mark_notifications_use_case import MarkNotificationsUseCase
+from app.notification.core.ports.api.create_notification_port import CreateNotificationPort
+from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
+from app.notification.core.ports.api.get_unseen_notification_count_port import (
+    GetUnseenNotificationCountPort,
+)
+from app.notification.core.ports.api.mark_all_notifications_port import MarkAllNotificationsPort
+from app.notification.core.ports.api.mark_notifications_port import MarkNotificationsPort
+from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (
@@ -36,20 +52,20 @@ from app.organization.adapter.outbound.relational_db.repositories.organization_m
 from app.organization.adapter.outbound.relational_db.repositories.organization_repository import (
     OrganizationRepository,
 )
-from app.organization.core.application.add_organization_member_use_case import (
-    AddOrganizationMemberUseCase,
-)
 from app.organization.core.application.create_organization_use_case import (
     CreateOrganizationUseCase,
+)
+from app.organization.core.application.send_organization_invitation_use_case import (
+    SendOrganizationInvitationUseCase,
 )
 from app.organization.core.application.update_organization_settings_use_case import (
     UpdateOrganizationSettingsUseCase,
 )
-from app.organization.core.ports.api.add_organization_member_port import (
-    AddOrganizationMemberPort,
-)
 from app.organization.core.ports.api.create_organization_port import (
     CreateOrganizationPort,
+)
+from app.organization.core.ports.api.send_organization_invitation_port import (
+    SendOrganizationInvitationPort,
 )
 from app.organization.core.ports.api.update_organization_settings_port import (
     UpdateOrganizationSettingsPort,
@@ -81,13 +97,30 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     ActivityLogPort: ActivityLogRepository,
 }
 
+# create_notification is called by other use cases after their own permission check;
+# the inbox use cases work only on the logged-in member's own notifications.
+USE_CASES_WITHOUT_PERMISSION = frozenset(
+    {
+        "create_notification",
+        "get_notification_list",
+        "get_unseen_notification_count",
+        "mark_notifications",
+        "mark_all_notifications",
+    }
+)
+
 
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
 class DependenciesContainer:
     authorizer: Authorizer
+    create_notification: CreateNotificationPort
+    get_notification_list: GetNotificationListPort
+    get_unseen_notification_count: GetUnseenNotificationCountPort
+    mark_notifications: MarkNotificationsPort
+    mark_all_notifications: MarkAllNotificationsPort
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
-    add_organization_member: AddOrganizationMemberPort
+    send_organization_invitation: SendOrganizationInvitationPort
     list_organization_tasks: ListOrganizationTasksPort
     get_activity_list: GetActivityListPort
     delete_old_activity_logs: DeleteOldActivityLogsPort
@@ -103,6 +136,9 @@ class DependenciesContainer:
 
     def _build(self) -> None:
         self.authorizer = Authorizer(access_repository=self.repositories[OrganizationAccessPort])
+        self.create_notification = CreateNotificationUseCase(
+            notification_repository=self.repositories[NotificationPort],
+        )
         self.create_organization = CreateOrganizationUseCase(
             repository=self.repositories[OrganizationPort],
             authorizer=self.authorizer,
@@ -111,17 +147,34 @@ class DependenciesContainer:
             repository=self.repositories[OrganizationPort],
             authorizer=self.authorizer,
         )
-        self.add_organization_member = AddOrganizationMemberUseCase(
+        self.send_organization_invitation = SendOrganizationInvitationUseCase(
             organization_repository=self.repositories[OrganizationPort],
             member_repository=self.repositories[OrganizationMemberPort],
             user_repository=self.repositories[UserPort],
-            notification_repository=self.repositories[NotificationPort],
+            activity_log_repository=self.repositories[ActivityLogPort],
+            create_notification=self.create_notification,
             authorizer=self.authorizer,
         )
         self.list_organization_tasks = ListOrganizationTasksUseCase(
             organization_repository=self.repositories[OrganizationPort],
             task_query_repository=self.repositories[TaskPort],
             authorizer=self.authorizer,
+        )
+        self.get_notification_list = GetNotificationListUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
+        self.get_unseen_notification_count = GetUnseenNotificationCountUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
+        self.mark_notifications = MarkNotificationsUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
+        self.mark_all_notifications = MarkAllNotificationsUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
         )
         self.get_activity_list = GetActivityListUseCase(
             repository=self.repositories[ActivityLogPort],
@@ -134,6 +187,8 @@ class DependenciesContainer:
 
     def _verify_authorization(self) -> None:
         for name, dependency in vars(self).items():
+            if name in USE_CASES_WITHOUT_PERMISSION:
+                continue
             execute = getattr(type(dependency), "execute", None)
             if execute is None:
                 continue

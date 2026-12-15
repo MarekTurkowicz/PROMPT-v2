@@ -6,12 +6,12 @@ from app.organization.core.domain.constants import (
     MEMBER_JOB_TITLE_MAX_LENGTH,
     MEMBER_PHONE_MAX_LENGTH,
 )
-from app.organization.core.ports.api.commands.add_organization_member_command import (
-    AddOrganizationMemberCommand,
+from app.organization.core.ports.api.commands.send_organization_invitation_command import (
+    SendOrganizationInvitationCommand,
 )
 
 
-class AddOrganizationMemberDeserializer(serializers.Serializer[AddOrganizationMemberCommand]):
+class SendOrganizationInvitationDeserializer(serializers.Serializer[SendOrganizationInvitationCommand]):
     # TODO typowanie UUID/int
     user_id = serializers.IntegerField(min_value=1)
     email = serializers.EmailField(
@@ -51,9 +51,9 @@ class AddOrganizationMemberDeserializer(serializers.Serializer[AddOrganizationMe
     def validate_avatar_url(self, value: str | None) -> str | None:
         return _blank_to_none(value)
 
-    def create_command(self, organization_id: int) -> AddOrganizationMemberCommand:
+    def create_command(self, organization_id: int) -> SendOrganizationInvitationCommand:
         data = self.validated_data
-        return AddOrganizationMemberCommand(
+        return SendOrganizationInvitationCommand(
             organization_id=organization_id,
             user_id=data["user_id"],
             email=data.get("email"),

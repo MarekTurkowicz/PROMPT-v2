@@ -14,9 +14,6 @@ from app.activity.adapter.outbound.object_relational_db.models.activity_log impo
     ACTIVITY_LOG_NO_TRUNCATE,
     ENTITY_TYPE,
 )
-from app.activity.adapter.outbound.object_relational_db.models.notification import (
-    NOTIFICATION,
-)
 from app.annotation.adapter.outbound.object_relational_db.models.attachment import (
     ATTACHMENT,
     ATTACHMENT_IDS_UNIQUE,
@@ -39,6 +36,9 @@ from app.finance.adapter.outbound.object_relational_db.models.project_funding im
 from app.finance.adapter.outbound.object_relational_db.models.task_template import (
     DUE_DAYS,
     TASK_TEMPLATE,
+)
+from app.notification.adapter.outbound.object_relational_db.models.notification import (
+    NOTIFICATION,
 )
 from app.organization.adapter.outbound.object_relational_db.models.member_group import (
     MEMBER_GROUP,

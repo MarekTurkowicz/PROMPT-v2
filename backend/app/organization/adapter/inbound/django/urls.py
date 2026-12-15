@@ -27,8 +27,8 @@ urlpatterns = [
     path(
         "<int:organization_id>/members/",
         OrganizationMembersView.as_view(
-            add_organization_member=container.add_organization_member,
+            send_organization_invitation=container.send_organization_invitation,
         ),
-        name="add-organization-member",
+        name="send-organization-invitation",
     ),
 ]

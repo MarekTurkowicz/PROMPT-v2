@@ -3,23 +3,23 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from app.organization.adapter.inbound.django.serializers.add_organization_member_deserializer import (
-    AddOrganizationMemberDeserializer,
+from app.organization.adapter.inbound.django.serializers.send_organization_invitation_deserializer import (
+    SendOrganizationInvitationDeserializer,
 )
-from app.organization.core.ports.api.add_organization_member_port import (
-    AddOrganizationMemberPort,
+from app.organization.core.ports.api.send_organization_invitation_port import (
+    SendOrganizationInvitationPort,
 )
 from app.shared.adapter.inbound.django.actor import get_actor
 
 
 class OrganizationMembersView(APIView):
-    add_organization_member: AddOrganizationMemberPort = None  # type: ignore[assignment]  # set via as_view()
+    send_organization_invitation: SendOrganizationInvitationPort = None  # type: ignore[assignment]  # set via as_view()
 
     def post(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
-        serializer = AddOrganizationMemberDeserializer(data=request.data)
+        serializer = SendOrganizationInvitationDeserializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         command = serializer.create_command(organization_id)
-        member = self.add_organization_member.execute(get_actor(request), command)
+        member = self.send_organization_invitation.execute(get_actor(request), command)
         return Response(
             {
                 "id": member.id,
