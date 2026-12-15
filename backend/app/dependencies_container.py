@@ -27,7 +27,8 @@ from app.activity.core.ports.spi.db.repositories.activity_log_port import Activi
 from app.notification.adapter.outbound.relational_db.repositories.notification_repository import (
     NotificationRepository,
 )
-from app.notification.core.application.notification_service import NotificationService
+from app.notification.core.application.send_notification_use_case import SendNotificationUseCase
+from app.notification.core.ports.api.send_notification_port import SendNotificationPort
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -82,11 +83,14 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     ActivityLogPort: ActivityLogRepository,
 }
 
+# Called only by other use cases after their own permission check.
+USE_CASES_WITHOUT_PERMISSION = frozenset({"send_notification"})
+
 
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
 class DependenciesContainer:
     authorizer: Authorizer
-    notification_service: NotificationService
+    send_notification: SendNotificationPort
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
@@ -105,7 +109,7 @@ class DependenciesContainer:
 
     def _build(self) -> None:
         self.authorizer = Authorizer(access_repository=self.repositories[OrganizationAccessPort])
-        self.notification_service = NotificationService(
+        self.send_notification = SendNotificationUseCase(
             notification_repository=self.repositories[NotificationPort],
         )
         self.create_organization = CreateOrganizationUseCase(
@@ -121,7 +125,7 @@ class DependenciesContainer:
             member_repository=self.repositories[OrganizationMemberPort],
             user_repository=self.repositories[UserPort],
             activity_log_repository=self.repositories[ActivityLogPort],
-            notification_service=self.notification_service,
+            send_notification=self.send_notification,
             authorizer=self.authorizer,
         )
         self.list_organization_tasks = ListOrganizationTasksUseCase(
@@ -140,6 +144,8 @@ class DependenciesContainer:
 
     def _verify_authorization(self) -> None:
         for name, dependency in vars(self).items():
+            if name in USE_CASES_WITHOUT_PERMISSION:
+                continue
             execute = getattr(type(dependency), "execute", None)
             if execute is None:
                 continue
