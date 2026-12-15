@@ -6,6 +6,12 @@ from app.notification.adapter.inbound.django.serializers.get_notification_list_d
     GetNotificationListDeserializer,
 )
 from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
+from app.notification.core.ports.api.get_unseen_notification_count_port import (
+    GetUnseenNotificationCountPort,
+)
+from app.notification.core.ports.api.queries.get_unseen_notification_count_query import (
+    GetUnseenNotificationCountQuery,
+)
 from app.shared.adapter.inbound.django.actor import get_actor
 
 
@@ -38,3 +44,13 @@ class NotificationView(APIView):
                 "offset": query.offset,
             }
         )
+
+
+class UnseenNotificationCountView(APIView):
+    get_unseen_notification_count: GetUnseenNotificationCountPort = None  # type: ignore[assignment]  # set via as_view()
+
+    def get(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
+        count = self.get_unseen_notification_count.execute(
+            get_actor(request), GetUnseenNotificationCountQuery(organization_id)
+        )
+        return Response({"count": count})

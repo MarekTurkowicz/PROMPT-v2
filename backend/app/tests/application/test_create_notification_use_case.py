@@ -24,6 +24,9 @@ class FakeNotificationRepository:
     def get_notifications_list(self, member_id: int, limit: int, offset: int) -> NotificationListPage:
         return NotificationListPage(items=(), total=0)
 
+    def get_unseen_notifications_count(self, member_id: int) -> int:
+        return 0
+
 
 @pytest.fixture
 def repository() -> FakeNotificationRepository:

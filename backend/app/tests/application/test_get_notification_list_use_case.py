@@ -36,6 +36,9 @@ class FakeNotificationRepository:
         self.requests.append((member_id, limit, offset))
         return NotificationListPage(items=(ITEM,), total=1)
 
+    def get_unseen_notifications_count(self, member_id: int) -> int:
+        return 0
+
 
 class FakeMemberRepository:
     def __init__(self, members: dict[int, int]) -> None:

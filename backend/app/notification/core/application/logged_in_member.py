@@ -1,0 +1,14 @@
+from app.notification.core.domain.exceptions import NotOrganizationMemberError
+from app.organization.core.ports.spi.db.repositories.organization_member_port import (
+    OrganizationMemberPort,
+)
+from app.shared.core.ports.api.actor import Actor
+
+
+def get_logged_in_member_id(
+    member_repository: OrganizationMemberPort, organization_id: int, actor: Actor
+) -> int:
+    member = member_repository.get_member_by_user_id(organization_id, actor.user_id)
+    if member is None or member.id is None:
+        raise NotOrganizationMemberError(actor.user_id, organization_id)
+    return member.id

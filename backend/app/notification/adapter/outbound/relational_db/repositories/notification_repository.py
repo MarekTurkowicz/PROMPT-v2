@@ -36,3 +36,6 @@ class NotificationRepository(NotificationPort):
             ),
             total=total,
         )
+
+    def get_unseen_notifications_count(self, member_id: int) -> int:
+        return NotificationModel.objects.filter(recipient_id=member_id, seen_at__isnull=True).count()
