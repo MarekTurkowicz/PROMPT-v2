@@ -1,4 +1,4 @@
-from app.notification.core.domain.exceptions import NotOrganizationMemberError
+from app.notification.core.application.logged_in_member import get_logged_in_member_id
 from app.notification.core.domain.notification_list import NotificationListPage
 from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
 from app.notification.core.ports.api.queries.get_notification_list_query import (
@@ -20,7 +20,5 @@ class GetNotificationListUseCase(GetNotificationListPort):
 
     # A member reads only their own notifications, so being logged in is enough.
     def execute(self, actor: Actor, query: GetNotificationListQuery) -> NotificationListPage:
-        member = self._member_repository.get_member_by_user_id(query.organization_id, actor.user_id)
-        if member is None or member.id is None:
-            raise NotOrganizationMemberError(actor.user_id, query.organization_id)
-        return self._notification_repository.get_notifications_list(member.id, query.limit, query.offset)
+        member_id = get_logged_in_member_id(self._member_repository, query.organization_id, actor)
+        return self._notification_repository.get_notifications_list(member_id, query.limit, query.offset)

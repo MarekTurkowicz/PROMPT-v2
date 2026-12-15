@@ -37,8 +37,14 @@ from app.notification.core.application.create_notification_use_case import Creat
 from app.notification.core.application.get_notification_list_use_case import (
     GetNotificationListUseCase,
 )
+from app.notification.core.application.get_unseen_notification_count_use_case import (
+    GetUnseenNotificationCountUseCase,
+)
 from app.notification.core.ports.api.create_notification_port import CreateNotificationPort
 from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
+from app.notification.core.ports.api.get_unseen_notification_count_port import (
+    GetUnseenNotificationCountPort,
+)
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -108,7 +114,9 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
 
 # create_notification is called by other use cases after their own permission check;
 # the inbox use cases work only on the logged-in member's own notifications.
-USE_CASES_WITHOUT_PERMISSION = frozenset({"create_notification", "get_notification_list"})
+USE_CASES_WITHOUT_PERMISSION = frozenset(
+    {"create_notification", "get_notification_list", "get_unseen_notification_count"}
+)
 
 
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
@@ -116,6 +124,7 @@ class DependenciesContainer:
     authorizer: Authorizer
     create_notification: CreateNotificationPort
     get_notification_list: GetNotificationListPort
+    get_unseen_notification_count: GetUnseenNotificationCountPort
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
@@ -161,6 +170,10 @@ class DependenciesContainer:
             authorizer=self.authorizer,
         )
         self.get_notification_list = GetNotificationListUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
+        self.get_unseen_notification_count = GetUnseenNotificationCountUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
         )

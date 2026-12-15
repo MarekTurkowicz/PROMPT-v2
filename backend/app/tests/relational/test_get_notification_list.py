@@ -53,3 +53,19 @@ def test_an_anonymous_user_is_not_let_in() -> None:
     response = APIClient().get(f"/api/notification/organizations/{organization.pk}/notifications/")
 
     assert response.status_code in (401, 403)
+
+
+def test_the_member_sees_how_many_notifications_are_unseen() -> None:
+    organization = Organization.objects.create(name="Acme")
+    user = User.objects.create_user(email="anna@example.com", password="secret")
+    member = OrganizationMember.objects.create(organization=organization, user=user)
+    entry = ActivityLog.objects.create(
+        organization=organization, entity_type="task", entity_id=1, action="assigned"
+    )
+    Notification.objects.create(activity_log_entry=entry, recipient=member)
+    client = APIClient()
+    client.force_login(user)
+
+    response = client.get(f"/api/notification/organizations/{organization.pk}/notifications/unseen-count/")
+
+    assert (response.status_code, response.json()) == (200, {"count": 1})
