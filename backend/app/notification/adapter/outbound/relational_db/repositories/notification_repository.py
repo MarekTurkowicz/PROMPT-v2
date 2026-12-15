@@ -60,3 +60,9 @@ class NotificationRepository(NotificationPort):
             read_at=Coalesce("read_at", Value(read_at)), seen_at=Coalesce("seen_at", Value(read_at))
         )
         return updated == 1
+
+    def mark_notification_as_unread(self, member_id: int, notification_id: int) -> bool:
+        updated = NotificationModel.objects.filter(pk=notification_id, recipient_id=member_id).update(
+            read_at=None
+        )
+        return updated == 1
