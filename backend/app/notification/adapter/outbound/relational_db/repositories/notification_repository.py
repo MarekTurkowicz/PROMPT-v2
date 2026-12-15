@@ -46,3 +46,8 @@ class NotificationRepository(NotificationPort):
         return NotificationModel.objects.filter(recipient_id=member_id, seen_at__isnull=True).update(
             seen_at=seen_at
         )
+
+    def mark_all_notifications_as_unseen(self, member_id: int) -> int:
+        return NotificationModel.objects.filter(
+            recipient_id=member_id, seen_at__isnull=False, read_at__isnull=True
+        ).update(seen_at=None)
