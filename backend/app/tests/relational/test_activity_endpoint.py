@@ -23,7 +23,7 @@ def organization_id() -> int:
         (EntityType.PROJECT, ActivityAction.DELETED),
         (EntityType.TASK, ActivityAction.CREATED),
     ]:
-        repository.append(ActivityLog(None, organization_id, None, entity_type, 1, action))
+        repository.create_log_entry(ActivityLog(None, organization_id, None, entity_type, 1, action))
     return organization_id
 
 

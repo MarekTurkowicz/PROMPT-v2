@@ -4,11 +4,11 @@ from rest_framework import serializers
 
 from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
-from app.activity.core.ports.api.queries.list_activity_query import ListActivityQuery
+from app.activity.core.ports.api.queries.get_activity_list_query import GetActivityListQuery
 from app.shared.adapter.inbound.django.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 
 
-class ListActivityDeserializer(serializers.Serializer[ListActivityQuery]):
+class GetActivityListDeserializer(serializers.Serializer[GetActivityListQuery]):
     actor_id = serializers.IntegerField(min_value=1, required=False)
     entity_types = serializers.MultipleChoiceField(
         choices=[entity_type.value for entity_type in EntityType], required=False
@@ -29,9 +29,9 @@ class ListActivityDeserializer(serializers.Serializer[ListActivityQuery]):
             raise serializers.ValidationError({"created_to": "Must be later than created_from."})
         return attrs
 
-    def create_query(self, organization_id: int) -> ListActivityQuery:
+    def create_query(self, organization_id: int) -> GetActivityListQuery:
         data = self.validated_data
-        return ListActivityQuery(
+        return GetActivityListQuery(
             organization_id=organization_id,
             actor_id=data.get("actor_id"),
             entity_types=frozenset(EntityType(value) for value in data.get("entity_types", ())),

@@ -8,7 +8,7 @@ container = get_container()
 urlpatterns = [
     path(
         "",
-        ActivityView.as_view(list_activity=container.list_activity),
+        ActivityView.as_view(get_activity_list=container.get_activity_list),
         name="list-activity",
     ),
 ]

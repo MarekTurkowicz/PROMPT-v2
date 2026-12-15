@@ -18,7 +18,7 @@ pytestmark = pytest.mark.django_db
 
 
 def add_entry(organization_id: int, age_in_days: int) -> int:
-    saved = ActivityLogRepository().append(
+    saved = ActivityLogRepository().create_log_entry(
         ActivityLog(None, organization_id, None, EntityType.PROJECT, 1, ActivityAction.CREATED)
     )
     assert saved.id is not None

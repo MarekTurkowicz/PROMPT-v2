@@ -6,7 +6,7 @@ from app.activity.core.domain.enums.entity_type import EntityType
 
 
 @dataclass(frozen=True, slots=True)
-class ListActivityQuery:
+class GetActivityListQuery:
     organization_id: int
     actor_id: int | None = None
     entity_types: frozenset[EntityType] = frozenset()

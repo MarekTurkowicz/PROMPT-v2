@@ -9,18 +9,18 @@ from app.activity.adapter.outbound.relational_db.models.activity_log import (
 from app.activity.core.domain.entities.activity_log import (
     ActivityLog as ActivityLogEntity,
 )
-from app.activity.core.ports.api.queries.list_activity_query import ListActivityQuery
+from app.activity.core.ports.api.queries.get_activity_list_query import GetActivityListQuery
 from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
 
 
 class ActivityLogRepository(ActivityLogPort):
-    def append(self, entry: ActivityLogEntity) -> ActivityLogEntity:
+    def create_log_entry(self, entry: ActivityLogEntity) -> ActivityLogEntity:
         model = ActivityLogMapper.to_model(entry)
         model.pk = None
         model.save(force_insert=True)
         return ActivityLogMapper.to_entity(model)
 
-    def list(self, query: ListActivityQuery) -> list[ActivityLogEntity]:
+    def get_list(self, query: GetActivityListQuery) -> list[ActivityLogEntity]:
         models = ActivityLogModel.objects.filter(organization_id=query.organization_id)
         if query.actor_id is not None:
             models = models.filter(actor_id=query.actor_id)

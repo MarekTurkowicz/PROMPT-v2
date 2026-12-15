@@ -21,8 +21,8 @@ from app.activity.adapter.outbound.relational_db.repositories.notification_repos
     NotificationRepository,
 )
 from app.activity.core.application.activity_retention import ActivityRetention
-from app.activity.core.application.list_activity_use_case import ListActivityUseCase
-from app.activity.core.ports.api.list_activity_port import ListActivityPort
+from app.activity.core.application.get_activity_list_use_case import GetActivityListUseCase
+from app.activity.core.ports.api.get_activity_list_port import GetActivityListPort
 from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
 from app.activity.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
@@ -86,7 +86,7 @@ class DependenciesContainer:
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
     list_organization_tasks: ListOrganizationTasksPort
-    list_activity: ListActivityPort
+    get_activity_list: GetActivityListPort
     activity_retention: ActivityRetention
     repositories: dict[type, Any]
 
@@ -120,7 +120,7 @@ class DependenciesContainer:
             task_query_repository=self.repositories[TaskPort],
             authorizer=self.authorizer,
         )
-        self.list_activity = ListActivityUseCase(
+        self.get_activity_list = GetActivityListUseCase(
             repository=self.repositories[ActivityLogPort],
             authorizer=self.authorizer,
         )
