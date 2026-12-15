@@ -32,6 +32,7 @@ def test_the_member_sees_their_notifications_with_the_log_data() -> None:
     assert (body["total"], body["limit"], body["offset"]) == (1, 50, 0)
     [item] = body["items"]
     assert item["id"] == notification.pk
+    assert item["template"] == "member_group.added_to_group"
     assert (item["entity_type"], item["entity_id"], item["action"]) == ("member_group", 9, "added_to_group")
     assert item["params"] == {"group_name": "Backend"}
     assert (item["seen_at"], item["read_at"]) == (None, None)
