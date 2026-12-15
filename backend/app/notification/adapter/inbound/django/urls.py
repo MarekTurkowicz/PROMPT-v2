@@ -1,6 +1,7 @@
 from django.urls import path
 
 from app.notification.adapter.inbound.django.notification_view import (
+    MarkAllNotificationsAsReadView,
     MarkAllNotificationsAsSeenView,
     MarkAllNotificationsAsUnseenView,
     MarkNotificationAsReadView,
@@ -50,5 +51,12 @@ urlpatterns = [
             mark_notification_as_unread=container.mark_notification_as_unread
         ),
         name="mark-notification-as-unread",
+    ),
+    path(
+        "organizations/<int:organization_id>/notifications/read-all/",
+        MarkAllNotificationsAsReadView.as_view(
+            mark_all_notifications_as_read=container.mark_all_notifications_as_read
+        ),
+        name="mark-all-notifications-as-read",
     ),
 ]

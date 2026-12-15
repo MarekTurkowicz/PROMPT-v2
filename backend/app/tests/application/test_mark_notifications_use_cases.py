@@ -2,6 +2,9 @@ from datetime import UTC, datetime
 
 import pytest
 
+from app.notification.core.application.mark_all_notifications_as_read_use_case import (
+    MarkAllNotificationsAsReadUseCase,
+)
 from app.notification.core.application.mark_all_notifications_as_seen_use_case import (
     MarkAllNotificationsAsSeenUseCase,
 )
@@ -97,3 +100,9 @@ def test_unreading_keeps_the_notification_seen() -> None:
 def test_unreading_a_missing_notification_is_not_found(repository: InMemoryNotificationRepository) -> None:
     with pytest.raises(NotificationNotFoundError):
         MarkNotificationAsUnreadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID, 99)
+
+
+def test_reading_all_marks_only_the_member_notifications(repository: InMemoryNotificationRepository) -> None:
+    MarkAllNotificationsAsReadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID)
+
+    assert states(repository) == {1: (True, True), 2: (True, True), 3: (False, False)}

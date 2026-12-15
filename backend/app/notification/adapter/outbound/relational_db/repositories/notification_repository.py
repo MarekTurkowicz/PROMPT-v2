@@ -66,3 +66,8 @@ class NotificationRepository(NotificationPort):
             read_at=None
         )
         return updated == 1
+
+    def mark_all_notifications_as_read(self, member_id: int, read_at: datetime) -> int:
+        return NotificationModel.objects.filter(recipient_id=member_id, read_at__isnull=True).update(
+            read_at=read_at, seen_at=Coalesce("seen_at", Value(read_at))
+        )
