@@ -34,31 +34,15 @@ from app.notification.core.application.get_notification_list_use_case import (
 from app.notification.core.application.get_unseen_notification_count_use_case import (
     GetUnseenNotificationCountUseCase,
 )
-from app.notification.core.application.mark_all_notifications_as_read_use_case import (
-    MarkAllNotificationsAsReadUseCase,
-)
-from app.notification.core.application.mark_all_notifications_as_seen_use_case import (
-    MarkAllNotificationsAsSeenUseCase,
-)
-from app.notification.core.application.mark_all_notifications_as_unseen_use_case import (
-    MarkAllNotificationsAsUnseenUseCase,
-)
-from app.notification.core.application.mark_notification_as_read_use_case import MarkNotificationAsReadUseCase
-from app.notification.core.application.mark_notification_as_unread_use_case import (
-    MarkNotificationAsUnreadUseCase,
-)
+from app.notification.core.application.mark_all_notifications_use_case import MarkAllNotificationsUseCase
+from app.notification.core.application.mark_notifications_use_case import MarkNotificationsUseCase
 from app.notification.core.ports.api.create_notification_port import CreateNotificationPort
 from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
 from app.notification.core.ports.api.get_unseen_notification_count_port import (
     GetUnseenNotificationCountPort,
 )
-from app.notification.core.ports.api.mark_all_notifications_as_read_port import MarkAllNotificationsAsReadPort
-from app.notification.core.ports.api.mark_all_notifications_as_seen_port import MarkAllNotificationsAsSeenPort
-from app.notification.core.ports.api.mark_all_notifications_as_unseen_port import (
-    MarkAllNotificationsAsUnseenPort,
-)
-from app.notification.core.ports.api.mark_notification_as_read_port import MarkNotificationAsReadPort
-from app.notification.core.ports.api.mark_notification_as_unread_port import MarkNotificationAsUnreadPort
+from app.notification.core.ports.api.mark_all_notifications_port import MarkAllNotificationsPort
+from app.notification.core.ports.api.mark_notifications_port import MarkNotificationsPort
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -120,11 +104,8 @@ USE_CASES_WITHOUT_PERMISSION = frozenset(
         "create_notification",
         "get_notification_list",
         "get_unseen_notification_count",
-        "mark_all_notifications_as_seen",
-        "mark_all_notifications_as_unseen",
-        "mark_notification_as_read",
-        "mark_notification_as_unread",
-        "mark_all_notifications_as_read",
+        "mark_notifications",
+        "mark_all_notifications",
     }
 )
 
@@ -135,11 +116,8 @@ class DependenciesContainer:
     create_notification: CreateNotificationPort
     get_notification_list: GetNotificationListPort
     get_unseen_notification_count: GetUnseenNotificationCountPort
-    mark_all_notifications_as_read: MarkAllNotificationsAsReadPort
-    mark_notification_as_unread: MarkNotificationAsUnreadPort
-    mark_notification_as_read: MarkNotificationAsReadPort
-    mark_all_notifications_as_unseen: MarkAllNotificationsAsUnseenPort
-    mark_all_notifications_as_seen: MarkAllNotificationsAsSeenPort
+    mark_notifications: MarkNotificationsPort
+    mark_all_notifications: MarkAllNotificationsPort
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
     send_organization_invitation: SendOrganizationInvitationPort
@@ -190,23 +168,11 @@ class DependenciesContainer:
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
         )
-        self.mark_all_notifications_as_seen = MarkAllNotificationsAsSeenUseCase(
+        self.mark_notifications = MarkNotificationsUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
         )
-        self.mark_all_notifications_as_unseen = MarkAllNotificationsAsUnseenUseCase(
-            notification_repository=self.repositories[NotificationPort],
-            member_repository=self.repositories[OrganizationMemberPort],
-        )
-        self.mark_notification_as_read = MarkNotificationAsReadUseCase(
-            notification_repository=self.repositories[NotificationPort],
-            member_repository=self.repositories[OrganizationMemberPort],
-        )
-        self.mark_notification_as_unread = MarkNotificationAsUnreadUseCase(
-            notification_repository=self.repositories[NotificationPort],
-            member_repository=self.repositories[OrganizationMemberPort],
-        )
-        self.mark_all_notifications_as_read = MarkAllNotificationsAsReadUseCase(
+        self.mark_all_notifications = MarkAllNotificationsUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
         )

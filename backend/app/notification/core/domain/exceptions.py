@@ -11,11 +11,3 @@ class NotOrganizationMemberError(DomainError):
             f"User {user_id} is not a member of organization {organization_id}.",
             organization_id=organization_id,
         )
-
-
-class NotificationNotFoundError(DomainError):
-    kind = ErrorKind.NOT_FOUND
-    code = "notification.not_found"
-
-    def __init__(self, notification_id: int) -> None:
-        super().__init__(f"Notification {notification_id} does not exist.", notification_id=notification_id)

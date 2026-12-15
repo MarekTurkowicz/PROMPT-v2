@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Set
 from dataclasses import replace
 from datetime import datetime
 
@@ -36,57 +36,55 @@ class InMemoryNotificationRepository:
             if notification.recipient_id == member_id and not notification.is_seen
         )
 
-    def mark_all_notifications_as_seen(self, member_id: int, seen_at: datetime) -> int:
+    def mark_notifications_as_read(
+        self, member_id: int, notification_ids: Set[int], read_at: datetime
+    ) -> list[int]:
         return self._update(
-            lambda notification: notification.recipient_id == member_id and not notification.is_seen,
-            seen_at=seen_at,
+            lambda notification: (
+                notification.id in notification_ids and notification.recipient_id == member_id
+            ),
+            lambda notification: replace(
+                notification, read_at=notification.read_at or read_at, seen_at=notification.seen_at or read_at
+            ),
         )
 
-    def mark_all_notifications_as_unseen(self, member_id: int) -> int:
+    def mark_notifications_as_unread(self, member_id: int, notification_ids: Set[int]) -> list[int]:
+        return self._update(
+            lambda notification: (
+                notification.id in notification_ids and notification.recipient_id == member_id
+            ),
+            lambda notification: replace(notification, read_at=None),
+        )
+
+    def mark_all_notifications_as_seen(self, member_id: int, seen_at: datetime) -> list[int]:
+        return self._update(
+            lambda notification: notification.recipient_id == member_id and not notification.is_seen,
+            lambda notification: replace(notification, seen_at=seen_at),
+        )
+
+    def mark_all_notifications_as_unseen(self, member_id: int) -> list[int]:
         return self._update(
             lambda notification: (
                 notification.recipient_id == member_id and notification.is_seen and not notification.is_read
             ),
-            seen_at=None,
+            lambda notification: replace(notification, seen_at=None),
         )
 
-    def mark_notification_as_read(self, member_id: int, notification_id: int, read_at: datetime) -> bool:
-        notification = self.notifications.get(notification_id)
-        if notification is None or notification.recipient_id != member_id:
-            return False
-        self.notifications[notification_id] = replace(
-            notification, read_at=notification.read_at or read_at, seen_at=notification.seen_at or read_at
-        )
-        return True
-
-    def mark_notification_as_unread(self, member_id: int, notification_id: int) -> bool:
-        return bool(
-            self._update(
-                lambda notification: (
-                    notification.id == notification_id and notification.recipient_id == member_id
-                ),
-                read_at=None,
-            )
-        )
-
-    def mark_all_notifications_as_read(self, member_id: int, read_at: datetime) -> int:
-        unread = [
-            key
-            for key, notification in self.notifications.items()
-            if notification.recipient_id == member_id and not notification.is_read
-        ]
-        for key in unread:
-            notification = self.notifications[key]
-            self.notifications[key] = replace(
+    def mark_all_notifications_as_read(self, member_id: int, read_at: datetime) -> list[int]:
+        return self._update(
+            lambda notification: notification.recipient_id == member_id and not notification.is_read,
+            lambda notification: replace(
                 notification, read_at=read_at, seen_at=notification.seen_at or read_at
-            )
-        return len(unread)
+            ),
+        )
 
-    def _update(self, matches: Callable[[Notification], bool], **changes: datetime | None) -> int:
-        matching = [key for key, notification in self.notifications.items() if matches(notification)]
+    def _update(
+        self, matches: Callable[[Notification], bool], change: Callable[[Notification], Notification]
+    ) -> list[int]:
+        matching = sorted(key for key, notification in self.notifications.items() if matches(notification))
         for key in matching:
-            self.notifications[key] = replace(self.notifications[key], **changes)  # type: ignore[arg-type]
-        return len(matching)
+            self.notifications[key] = change(self.notifications[key])
+        return matching
 
 
 class FakeMemberRepository:
