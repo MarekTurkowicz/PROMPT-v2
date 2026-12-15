@@ -48,10 +48,3 @@ class InvalidTaskDatesError(InvalidValueError):
 
     def __init__(self, value: object, msg: str) -> None:
         super().__init__("dates", value, msg)
-
-
-class InvalidTaskListLimitError(InvalidValueError):
-    code = "task.invalid_limit"
-
-    def __init__(self, value: object, msg: str) -> None:
-        super().__init__("limit", value, msg)

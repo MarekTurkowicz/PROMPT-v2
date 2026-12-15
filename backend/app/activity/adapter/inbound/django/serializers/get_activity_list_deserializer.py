@@ -5,7 +5,12 @@ from rest_framework import serializers
 from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
 from app.activity.core.ports.api.queries.get_activity_list_query import GetActivityListQuery
-from app.shared.adapter.inbound.django.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
+from app.shared.core.domain.constants import (
+    PAGE_OFFSET_MIN,
+    PAGE_SIZE_DEFAULT,
+    PAGE_SIZE_MAX,
+    PAGE_SIZE_MIN,
+)
 
 
 class GetActivityListDeserializer(serializers.Serializer[GetActivityListQuery]):
@@ -19,8 +24,10 @@ class GetActivityListDeserializer(serializers.Serializer[GetActivityListQuery]):
     entity_id = serializers.IntegerField(min_value=1, required=False)
     created_from = serializers.DateTimeField(required=False)
     created_to = serializers.DateTimeField(required=False)
-    limit = serializers.IntegerField(min_value=1, max_value=MAX_PAGE_SIZE, default=DEFAULT_PAGE_SIZE)
-    offset = serializers.IntegerField(min_value=0, default=0)
+    limit = serializers.IntegerField(
+        min_value=PAGE_SIZE_MIN, max_value=PAGE_SIZE_MAX, default=PAGE_SIZE_DEFAULT
+    )
+    offset = serializers.IntegerField(min_value=PAGE_OFFSET_MIN, default=PAGE_OFFSET_MIN)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if "entity_id" in attrs and len(attrs.get("entity_types", ())) != 1:

@@ -35,8 +35,7 @@ class ActivityLogRepository(ActivityLogPort):
         if query.created_to is not None:
             models = models.filter(created_at__lt=query.created_to)
 
-        end = None if query.limit is None else query.offset + query.limit
-        page = models.order_by("-created_at", "-id")[query.offset : end]
+        page = models.order_by("-created_at", "-id")[query.offset : query.offset + query.limit]
         return [ActivityLogMapper.to_entity(model) for model in page]
 
     def delete_older_than(self, organization_id: int, cutoff: datetime) -> int:

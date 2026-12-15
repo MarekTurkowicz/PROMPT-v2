@@ -1,10 +1,10 @@
 from rest_framework import serializers
 
-from app.task.core.domain.constants import (
-    DEFAULT_TASK_LIST_LIMIT_VALUE,
-    TASK_LIST_LIMIT_MAX,
-    TASK_LIST_LIMIT_MIN,
-    TASK_LIST_OFFSET_MIN,
+from app.shared.core.domain.constants import (
+    PAGE_OFFSET_MIN,
+    PAGE_SIZE_DEFAULT,
+    PAGE_SIZE_MAX,
+    PAGE_SIZE_MIN,
 )
 from app.task.core.ports.api.queries.list_organization_tasks_query import (
     ListOrganizationTasksQuery,
@@ -16,13 +16,11 @@ class ListOrganizationTasksDeserializer(serializers.Serializer[ListOrganizationT
     overdue = serializers.BooleanField(required=False)
     limit = serializers.IntegerField(
         required=False,
-        min_value=TASK_LIST_LIMIT_MIN,
-        max_value=TASK_LIST_LIMIT_MAX,
-        default=DEFAULT_TASK_LIST_LIMIT_VALUE,
+        min_value=PAGE_SIZE_MIN,
+        max_value=PAGE_SIZE_MAX,
+        default=PAGE_SIZE_DEFAULT,
     )
-    offset = serializers.IntegerField(
-        required=False, min_value=TASK_LIST_OFFSET_MIN, default=TASK_LIST_OFFSET_MIN
-    )
+    offset = serializers.IntegerField(required=False, min_value=PAGE_OFFSET_MIN, default=PAGE_OFFSET_MIN)
 
     def create_query(self, organization_id: int) -> ListOrganizationTasksQuery:
         data = self.validated_data
