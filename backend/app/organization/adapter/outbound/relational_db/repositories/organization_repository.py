@@ -19,6 +19,9 @@ class OrganizationRepository(OrganizationPort):
     #         for organization_model in OrganizationModel.objects.all()
     #     )
 
+    def get_all_ids(self) -> list[int]:
+        return list(OrganizationModel.objects.values_list("pk", flat=True))
+
     def exists_by_tax_id(self, tax_id: str) -> bool:
         return OrganizationModel.objects.filter(tax_id=tax_id).exists()
 
