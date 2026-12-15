@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 
 from app.notification.core.application.logged_in_member import get_logged_in_member_id
-from app.notification.core.domain.enums.notification_state_enum import NotificationStateEnum
+from app.notification.core.domain.enums.notification_action_enum import NotificationActionEnum
 from app.notification.core.ports.api.commands.mark_all_notifications_command import (
     MarkAllNotificationsCommand,
 )
@@ -26,12 +26,12 @@ class MarkAllNotificationsUseCase(MarkAllNotificationsPort):
     def execute(self, actor: Actor, command: MarkAllNotificationsCommand) -> list[int]:
         member_id = get_logged_in_member_id(self._member_repository, command.organization_id, actor)
         now = datetime.now(UTC)
-        match command.state:
-            case NotificationStateEnum.SEEN:
+        match command.action:
+            case NotificationActionEnum.SEEN:
                 return self._notification_repository.mark_all_notifications_as_seen(member_id, now)
-            case NotificationStateEnum.UNSEEN:
+            case NotificationActionEnum.UNSEEN:
                 return self._notification_repository.mark_all_notifications_as_unseen(member_id)
-            case NotificationStateEnum.READ:
+            case NotificationActionEnum.READ:
                 return self._notification_repository.mark_all_notifications_as_read(member_id, now)
             case _:
-                raise InvalidValueError("state", command.state.value, "Use seen, unseen or read.")
+                raise InvalidValueError("action", command.action.value, "Use seen, unseen or read.")

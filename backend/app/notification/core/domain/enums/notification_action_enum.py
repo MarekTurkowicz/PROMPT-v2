@@ -1,7 +1,7 @@
 from enum import StrEnum
 
 
-class NotificationStateEnum(StrEnum):
+class NotificationActionEnum(StrEnum):
     SEEN = "seen"
     UNSEEN = "unseen"
     READ = "read"
