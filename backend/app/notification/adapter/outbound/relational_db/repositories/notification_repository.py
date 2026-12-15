@@ -1,9 +1,14 @@
+from app.activity.adapter.outbound.relational_db.mappers.activity_log_mapper import ActivityLogMapper
 from app.notification.adapter.outbound.relational_db.mappers.notification_mapper import (
     NotificationMapper,
+)
+from app.notification.adapter.outbound.relational_db.models.notification import (
+    Notification as NotificationModel,
 )
 from app.notification.core.domain.entities.notification import (
     Notification as NotificationEntity,
 )
+from app.notification.core.domain.notification_list import NotificationListItem, NotificationListPage
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -14,3 +19,20 @@ class NotificationRepository(NotificationPort):
         model = NotificationMapper.to_model(notification)
         model.save()
         return NotificationMapper.to_entity(model)
+
+    def get_notifications_list(self, member_id: int, limit: int, offset: int) -> NotificationListPage:
+        models = NotificationModel.objects.filter(recipient_id=member_id)
+        total = models.count()
+        page = models.select_related("activity_log_entry").order_by("-activity_log_entry__created_at", "-id")[
+            offset : offset + limit
+        ]
+        return NotificationListPage(
+            items=tuple(
+                NotificationListItem(
+                    notification=NotificationMapper.to_entity(model),
+                    activity_log_entry=ActivityLogMapper.to_entity(model.activity_log_entry),
+                )
+                for model in page
+            ),
+            total=total,
+        )

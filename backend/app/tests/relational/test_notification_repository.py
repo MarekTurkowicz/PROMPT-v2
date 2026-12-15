@@ -37,3 +37,30 @@ def test_creates_a_notification_for_the_member() -> None:
         {"title": "Zadanie"},
     )
     assert (stored.seen_at, stored.read_at) == (None, None)
+
+
+def test_lists_only_the_member_notifications_newest_first_with_their_log_entries() -> None:
+    organization = Organization.objects.create(name="Acme")
+    anna = OrganizationMember.objects.create(
+        organization=organization, user=User.objects.create_user(email="anna@example.com", password="secret")
+    )
+    jan = OrganizationMember.objects.create(
+        organization=organization, user=User.objects.create_user(email="jan@example.com", password="secret")
+    )
+    entries = [
+        ActivityLog.objects.create(
+            organization=organization, entity_type="task", entity_id=task, action="assigned"
+        )
+        for task in (1, 2, 3)
+    ]
+    for entry in entries:
+        NotificationModel.objects.create(activity_log_entry=entry, recipient=anna, content={"task": "x"})
+    NotificationModel.objects.create(activity_log_entry=entries[0], recipient=jan)
+
+    page = NotificationRepository().get_notifications_list(anna.pk, limit=2, offset=0)
+
+    assert page.total == 3
+    assert [item.activity_log_entry.entity_id for item in page.items] == [3, 2]
+    assert all(item.notification.recipient_id == anna.pk for item in page.items)
+    next_page = NotificationRepository().get_notifications_list(anna.pk, limit=2, offset=2)
+    assert [item.activity_log_entry.entity_id for item in next_page.items] == [1]
