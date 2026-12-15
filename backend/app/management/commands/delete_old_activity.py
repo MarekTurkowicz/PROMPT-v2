@@ -10,5 +10,5 @@ class Command(BaseCommand):
     help = "Delete activity log entries older than the retention period"
 
     def handle(self, *args: Any, **options: Any) -> None:
-        deleted = get_container().activity_retention.delete_expired(datetime.now(UTC))
+        deleted = get_container().delete_old_activity_logs.delete_expired(datetime.now(UTC))
         self.stdout.write(f"Deleted {deleted} activity log entries")

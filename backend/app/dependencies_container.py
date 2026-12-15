@@ -20,8 +20,11 @@ from app.activity.adapter.outbound.relational_db.repositories.activity_log_repos
 from app.activity.adapter.outbound.relational_db.repositories.notification_repository import (
     NotificationRepository,
 )
-from app.activity.core.application.activity_retention import ActivityRetention
+from app.activity.core.application.delete_old_activity_logs_use_case import (
+    DeleteOldActivityLogsUseCase,
+)
 from app.activity.core.application.get_activity_list_use_case import GetActivityListUseCase
+from app.activity.core.ports.api.delete_old_activity_logs_port import DeleteOldActivityLogsPort
 from app.activity.core.ports.api.get_activity_list_port import GetActivityListPort
 from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
 from app.activity.core.ports.spi.db.repositories.notification_port import (
@@ -87,7 +90,7 @@ class DependenciesContainer:
     add_organization_member: AddOrganizationMemberPort
     list_organization_tasks: ListOrganizationTasksPort
     get_activity_list: GetActivityListPort
-    activity_retention: ActivityRetention
+    delete_old_activity_logs: DeleteOldActivityLogsPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -124,8 +127,8 @@ class DependenciesContainer:
             repository=self.repositories[ActivityLogPort],
             authorizer=self.authorizer,
         )
-        self.activity_retention = ActivityRetention(
-            repository=self.repositories[ActivityLogPort],
+        self.delete_old_activity_logs = DeleteOldActivityLogsUseCase(
+            activity_log_repository=self.repositories[ActivityLogPort],
             organization_repository=self.repositories[OrganizationPort],
         )
 
