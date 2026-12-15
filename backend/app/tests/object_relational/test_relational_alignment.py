@@ -6,6 +6,7 @@ from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
 from app.finance.core.domain.enums.expense_type import ExpenseType
 from app.finance.core.domain.enums.funding_type import FundingType
+from app.notification.core.domain.enums.notification_reason_enum import NotificationReasonEnum
 from app.object_relational_schema import SCHEMA_OBJECTS
 from app.organization.core.domain.enums.member_status import MemberStatus
 from app.project.core.domain.enums.milestone_status import MilestoneStatus
@@ -29,6 +30,7 @@ RELATIONAL_CHOICES: dict[str, type[StrEnum]] = {
     "expense_type_t": ExpenseType,
     "entity_type_t": EntityType,
     "activity_action_t": ActivityAction,
+    "notification_reason_t": NotificationReasonEnum,
 }
 
 
