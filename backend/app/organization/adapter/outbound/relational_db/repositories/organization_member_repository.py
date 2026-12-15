@@ -18,6 +18,12 @@ class OrganizationMemberRepository(OrganizationMemberPort):
             organization_id=organization_id, user_id=user_id
         ).exists()
 
+    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMemberEntity | None:
+        model = OrganizationMemberModel.objects.filter(
+            organization_id=organization_id, user_id=user_id
+        ).first()
+        return None if model is None else OrganizationMemberMapper.to_entity(model)
+
     def create_obj(self, member_entity: OrganizationMemberEntity) -> OrganizationMemberEntity:
         model = OrganizationMemberMapper.to_model(member_entity)
         model.pk = None

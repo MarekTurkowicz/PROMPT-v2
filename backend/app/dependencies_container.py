@@ -27,6 +27,7 @@ from app.activity.core.ports.spi.db.repositories.activity_log_port import Activi
 from app.notification.adapter.outbound.relational_db.repositories.notification_repository import (
     NotificationRepository,
 )
+from app.notification.core.application.notification_service import NotificationService
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -85,6 +86,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
 class DependenciesContainer:
     authorizer: Authorizer
+    notification_service: NotificationService
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
@@ -103,6 +105,9 @@ class DependenciesContainer:
 
     def _build(self) -> None:
         self.authorizer = Authorizer(access_repository=self.repositories[OrganizationAccessPort])
+        self.notification_service = NotificationService(
+            notification_repository=self.repositories[NotificationPort],
+        )
         self.create_organization = CreateOrganizationUseCase(
             repository=self.repositories[OrganizationPort],
             authorizer=self.authorizer,
@@ -115,7 +120,8 @@ class DependenciesContainer:
             organization_repository=self.repositories[OrganizationPort],
             member_repository=self.repositories[OrganizationMemberPort],
             user_repository=self.repositories[UserPort],
-            notification_repository=self.repositories[NotificationPort],
+            activity_log_repository=self.repositories[ActivityLogPort],
+            notification_service=self.notification_service,
             authorizer=self.authorizer,
         )
         self.list_organization_tasks = ListOrganizationTasksUseCase(
