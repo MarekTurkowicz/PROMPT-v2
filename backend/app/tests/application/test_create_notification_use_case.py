@@ -5,6 +5,7 @@ from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
 from app.notification.core.application.create_notification_use_case import CreateNotificationUseCase
 from app.notification.core.domain.entities.notification import Notification
+from app.notification.core.domain.notification_list import NotificationListPage
 
 AUTHOR_ID = 5
 RECIPIENT_ID = 7
@@ -19,6 +20,9 @@ class FakeNotificationRepository:
     def create_notification(self, notification: Notification) -> Notification:
         self.notifications.append(notification)
         return notification
+
+    def get_notifications_list(self, member_id: int, limit: int, offset: int) -> NotificationListPage:
+        return NotificationListPage(items=(), total=0)
 
 
 @pytest.fixture
