@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from app.activity.adapter.outbound.relational_db.mappers.activity_log_mapper import ActivityLogMapper
 from app.notification.adapter.outbound.relational_db.mappers.notification_mapper import (
     NotificationMapper,
@@ -39,3 +41,8 @@ class NotificationRepository(NotificationPort):
 
     def get_unseen_notifications_count(self, member_id: int) -> int:
         return NotificationModel.objects.filter(recipient_id=member_id, seen_at__isnull=True).count()
+
+    def mark_all_notifications_as_seen(self, member_id: int, seen_at: datetime) -> int:
+        return NotificationModel.objects.filter(recipient_id=member_id, seen_at__isnull=True).update(
+            seen_at=seen_at
+        )
