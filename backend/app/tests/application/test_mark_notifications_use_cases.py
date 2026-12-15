@@ -2,23 +2,18 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.notification.core.application.mark_all_notifications_as_read_use_case import (
-    MarkAllNotificationsAsReadUseCase,
-)
-from app.notification.core.application.mark_all_notifications_as_seen_use_case import (
-    MarkAllNotificationsAsSeenUseCase,
-)
-from app.notification.core.application.mark_all_notifications_as_unseen_use_case import (
-    MarkAllNotificationsAsUnseenUseCase,
-)
-from app.notification.core.application.mark_notification_as_read_use_case import (
-    MarkNotificationAsReadUseCase,
-)
-from app.notification.core.application.mark_notification_as_unread_use_case import (
-    MarkNotificationAsUnreadUseCase,
-)
+from app.notification.core.application.mark_all_notifications_use_case import MarkAllNotificationsUseCase
+from app.notification.core.application.mark_notifications_use_case import MarkNotificationsUseCase
 from app.notification.core.domain.entities.notification import Notification
-from app.notification.core.domain.exceptions import NotificationNotFoundError, NotOrganizationMemberError
+from app.notification.core.domain.enums.notification_state_enum import NotificationStateEnum
+from app.notification.core.domain.exceptions import NotOrganizationMemberError
+from app.notification.core.ports.api.commands.mark_all_notifications_command import (
+    MarkAllNotificationsCommand,
+)
+from app.notification.core.ports.api.commands.mark_notifications_command import (
+    MarkNotificationsCommand,
+)
+from app.shared.core.domain.exceptions import InvalidValueError
 from app.shared.core.ports.api.actor import Actor
 from app.tests.application.notification_fakes import (
     MEMBER_ID,
@@ -31,6 +26,7 @@ from app.tests.application.notification_fakes import (
 
 ACTOR = Actor(USER_ID, is_superuser=False)
 MEMBERS = FakeMemberRepository({USER_ID: MEMBER_ID})
+NOW = datetime(2026, 12, 15, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -38,7 +34,7 @@ def repository() -> InMemoryNotificationRepository:
     return InMemoryNotificationRepository(
         [
             Notification(1, 100, MEMBER_ID),
-            Notification(2, 101, MEMBER_ID),
+            Notification(2, 101, MEMBER_ID, seen_at=NOW, read_at=NOW),
             Notification(3, 100, OTHER_MEMBER_ID),
         ]
     )
@@ -48,61 +44,62 @@ def states(repository: InMemoryNotificationRepository) -> dict[int, tuple[bool, 
     return {key: (item.is_seen, item.is_read) for key, item in repository.notifications.items()}
 
 
-def test_marking_all_as_seen_clears_only_the_member_bell(repository: InMemoryNotificationRepository) -> None:
-    MarkAllNotificationsAsSeenUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID)
+def mark(
+    repository: InMemoryNotificationRepository, ids: set[int], state: NotificationStateEnum
+) -> list[int]:
+    command = MarkNotificationsCommand(ORGANIZATION_ID, frozenset(ids), state)
+    return MarkNotificationsUseCase(repository, MEMBERS).execute(ACTOR, command)
 
-    assert states(repository) == {1: (True, False), 2: (True, False), 3: (False, False)}
+
+def mark_all(repository: InMemoryNotificationRepository, state: NotificationStateEnum) -> list[int]:
+    command = MarkAllNotificationsCommand(ORGANIZATION_ID, state)
+    return MarkAllNotificationsUseCase(repository, MEMBERS).execute(ACTOR, command)
+
+
+def test_reading_chosen_notifications_returns_only_the_member_ids(
+    repository: InMemoryNotificationRepository,
+) -> None:
+    assert mark(repository, {1, 2, 3, 99}, NotificationStateEnum.READ) == [1, 2]
+    assert states(repository) == {1: (True, True), 2: (True, True), 3: (False, False)}
+
+
+def test_unreading_chosen_notifications_keeps_them_seen(repository: InMemoryNotificationRepository) -> None:
+    assert mark(repository, {2}, NotificationStateEnum.UNREAD) == [2]
+    assert states(repository)[2] == (True, False)
+
+
+def test_chosen_notifications_cannot_be_marked_seen(repository: InMemoryNotificationRepository) -> None:
+    with pytest.raises(InvalidValueError):
+        mark(repository, {1}, NotificationStateEnum.SEEN)
+
+
+def test_seeing_all_returns_the_ids_that_changed(repository: InMemoryNotificationRepository) -> None:
+    assert mark_all(repository, NotificationStateEnum.SEEN) == [1]
+    assert states(repository) == {1: (True, False), 2: (True, True), 3: (False, False)}
+
+
+def test_unseeing_all_brings_back_only_unread_notifications(
+    repository: InMemoryNotificationRepository,
+) -> None:
+    mark_all(repository, NotificationStateEnum.SEEN)
+
+    assert mark_all(repository, NotificationStateEnum.UNSEEN) == [1]
+    assert states(repository) == {1: (False, False), 2: (True, True), 3: (False, False)}
+
+
+def test_reading_all_marks_only_the_member_unread_notifications(
+    repository: InMemoryNotificationRepository,
+) -> None:
+    assert mark_all(repository, NotificationStateEnum.READ) == [1]
+    assert states(repository) == {1: (True, True), 2: (True, True), 3: (False, False)}
+
+
+def test_all_notifications_cannot_be_marked_unread(repository: InMemoryNotificationRepository) -> None:
+    with pytest.raises(InvalidValueError):
+        mark_all(repository, NotificationStateEnum.UNREAD)
 
 
 def test_a_user_outside_the_organization_cannot_mark(repository: InMemoryNotificationRepository) -> None:
+    command = MarkAllNotificationsCommand(ORGANIZATION_ID, NotificationStateEnum.SEEN)
     with pytest.raises(NotOrganizationMemberError):
-        MarkAllNotificationsAsSeenUseCase(repository, FakeMemberRepository({})).execute(
-            ACTOR, ORGANIZATION_ID
-        )
-
-
-def test_undoing_seen_keeps_read_notifications_seen() -> None:
-    now = datetime(2026, 12, 15, tzinfo=UTC)
-    repository = InMemoryNotificationRepository(
-        [
-            Notification(1, 100, MEMBER_ID, seen_at=now),
-            Notification(2, 101, MEMBER_ID, seen_at=now, read_at=now),
-            Notification(3, 100, OTHER_MEMBER_ID, seen_at=now),
-        ]
-    )
-
-    MarkAllNotificationsAsUnseenUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID)
-
-    assert states(repository) == {1: (False, False), 2: (True, True), 3: (True, False)}
-
-
-def test_reading_one_notification_also_marks_it_seen(repository: InMemoryNotificationRepository) -> None:
-    MarkNotificationAsReadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID, 1)
-
-    assert states(repository) == {1: (True, True), 2: (False, False), 3: (False, False)}
-
-
-def test_another_member_notification_is_not_found(repository: InMemoryNotificationRepository) -> None:
-    with pytest.raises(NotificationNotFoundError):
-        MarkNotificationAsReadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID, 3)
-    assert states(repository)[3] == (False, False)
-
-
-def test_unreading_keeps_the_notification_seen() -> None:
-    now = datetime(2026, 12, 15, tzinfo=UTC)
-    repository = InMemoryNotificationRepository([Notification(1, 100, MEMBER_ID, seen_at=now, read_at=now)])
-
-    MarkNotificationAsUnreadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID, 1)
-
-    assert states(repository) == {1: (True, False)}
-
-
-def test_unreading_a_missing_notification_is_not_found(repository: InMemoryNotificationRepository) -> None:
-    with pytest.raises(NotificationNotFoundError):
-        MarkNotificationAsUnreadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID, 99)
-
-
-def test_reading_all_marks_only_the_member_notifications(repository: InMemoryNotificationRepository) -> None:
-    MarkAllNotificationsAsReadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID)
-
-    assert states(repository) == {1: (True, True), 2: (True, True), 3: (False, False)}
+        MarkAllNotificationsUseCase(repository, FakeMemberRepository({})).execute(ACTOR, command)
