@@ -17,9 +17,6 @@ from app.access.core.ports.user_port import UserPort
 from app.activity.adapter.outbound.relational_db.repositories.activity_log_repository import (
     ActivityLogRepository,
 )
-from app.activity.adapter.outbound.relational_db.repositories.notification_repository import (
-    NotificationRepository,
-)
 from app.activity.core.application.delete_old_activity_logs_use_case import (
     DeleteOldActivityLogsUseCase,
 )
@@ -27,7 +24,10 @@ from app.activity.core.application.get_activity_list_use_case import GetActivity
 from app.activity.core.ports.api.delete_old_activity_logs_port import DeleteOldActivityLogsPort
 from app.activity.core.ports.api.get_activity_list_port import GetActivityListPort
 from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
-from app.activity.core.ports.spi.db.repositories.notification_port import (
+from app.notification.adapter.outbound.relational_db.repositories.notification_repository import (
+    NotificationRepository,
+)
+from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (

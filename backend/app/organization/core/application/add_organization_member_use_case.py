@@ -2,7 +2,7 @@ from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import requires_permission
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.ports.user_port import UserPort
-from app.activity.core.ports.spi.db.repositories.notification_port import (
+from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
 from app.organization.core.domain.entities.organization_member import (
