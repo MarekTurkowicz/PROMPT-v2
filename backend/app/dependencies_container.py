@@ -28,7 +28,11 @@ from app.notification.adapter.outbound.relational_db.repositories.notification_r
     NotificationRepository,
 )
 from app.notification.core.application.create_notification_use_case import CreateNotificationUseCase
+from app.notification.core.application.get_notification_list_use_case import (
+    GetNotificationListUseCase,
+)
 from app.notification.core.ports.api.create_notification_port import CreateNotificationPort
+from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -83,14 +87,16 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     ActivityLogPort: ActivityLogRepository,
 }
 
-# Called only by other use cases after their own permission check.
-USE_CASES_WITHOUT_PERMISSION = frozenset({"create_notification"})
+# create_notification is called by other use cases after their own permission check;
+# the inbox use cases work only on the logged-in member's own notifications.
+USE_CASES_WITHOUT_PERMISSION = frozenset({"create_notification", "get_notification_list"})
 
 
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
 class DependenciesContainer:
     authorizer: Authorizer
     create_notification: CreateNotificationPort
+    get_notification_list: GetNotificationListPort
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
     send_organization_invitation: SendOrganizationInvitationPort
@@ -132,6 +138,10 @@ class DependenciesContainer:
             organization_repository=self.repositories[OrganizationPort],
             task_query_repository=self.repositories[TaskPort],
             authorizer=self.authorizer,
+        )
+        self.get_notification_list = GetNotificationListUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
         )
         self.get_activity_list = GetActivityListUseCase(
             repository=self.repositories[ActivityLogPort],
