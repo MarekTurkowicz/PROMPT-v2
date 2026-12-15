@@ -1,6 +1,7 @@
+from collections.abc import Set
 from datetime import datetime
 
-from django.db.models import Value
+from django.db.models import QuerySet, Value
 from django.db.models.functions import Coalesce
 
 from app.activity.adapter.outbound.relational_db.mappers.activity_log_mapper import ActivityLogMapper
@@ -45,29 +46,42 @@ class NotificationRepository(NotificationPort):
     def get_unseen_notifications_count(self, member_id: int) -> int:
         return NotificationModel.objects.filter(recipient_id=member_id, seen_at__isnull=True).count()
 
-    def mark_all_notifications_as_seen(self, member_id: int, seen_at: datetime) -> int:
-        return NotificationModel.objects.filter(recipient_id=member_id, seen_at__isnull=True).update(
-            seen_at=seen_at
+    def mark_notifications_as_read(
+        self, member_id: int, notification_ids: Set[int], read_at: datetime
+    ) -> list[int]:
+        return self._update_and_return_ids(
+            NotificationModel.objects.filter(recipient_id=member_id, pk__in=notification_ids),
+            read_at=Coalesce("read_at", Value(read_at)),
+            seen_at=Coalesce("seen_at", Value(read_at)),
         )
 
-    def mark_all_notifications_as_unseen(self, member_id: int) -> int:
-        return NotificationModel.objects.filter(
-            recipient_id=member_id, seen_at__isnull=False, read_at__isnull=True
-        ).update(seen_at=None)
-
-    def mark_notification_as_read(self, member_id: int, notification_id: int, read_at: datetime) -> bool:
-        updated = NotificationModel.objects.filter(pk=notification_id, recipient_id=member_id).update(
-            read_at=Coalesce("read_at", Value(read_at)), seen_at=Coalesce("seen_at", Value(read_at))
+    def mark_notifications_as_unread(self, member_id: int, notification_ids: Set[int]) -> list[int]:
+        return self._update_and_return_ids(
+            NotificationModel.objects.filter(recipient_id=member_id, pk__in=notification_ids), read_at=None
         )
-        return updated == 1
 
-    def mark_notification_as_unread(self, member_id: int, notification_id: int) -> bool:
-        updated = NotificationModel.objects.filter(pk=notification_id, recipient_id=member_id).update(
-            read_at=None
+    def mark_all_notifications_as_seen(self, member_id: int, seen_at: datetime) -> list[int]:
+        return self._update_and_return_ids(
+            NotificationModel.objects.filter(recipient_id=member_id, seen_at__isnull=True), seen_at=seen_at
         )
-        return updated == 1
 
-    def mark_all_notifications_as_read(self, member_id: int, read_at: datetime) -> int:
-        return NotificationModel.objects.filter(recipient_id=member_id, read_at__isnull=True).update(
-            read_at=read_at, seen_at=Coalesce("seen_at", Value(read_at))
+    def mark_all_notifications_as_unseen(self, member_id: int) -> list[int]:
+        return self._update_and_return_ids(
+            NotificationModel.objects.filter(
+                recipient_id=member_id, seen_at__isnull=False, read_at__isnull=True
+            ),
+            seen_at=None,
         )
+
+    def mark_all_notifications_as_read(self, member_id: int, read_at: datetime) -> list[int]:
+        return self._update_and_return_ids(
+            NotificationModel.objects.filter(recipient_id=member_id, read_at__isnull=True),
+            read_at=read_at,
+            seen_at=Coalesce("seen_at", Value(read_at)),
+        )
+
+    @staticmethod
+    def _update_and_return_ids(models: QuerySet[NotificationModel], **changes: object) -> list[int]:
+        ids = sorted(models.values_list("pk", flat=True))
+        NotificationModel.objects.filter(pk__in=ids).update(**changes)
+        return ids
