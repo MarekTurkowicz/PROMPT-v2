@@ -23,4 +23,4 @@ def test_inviting_a_user_stores_the_log_entry_and_the_notification() -> None:
     assert (entry.action, entry.actor_id) == ("invited", None)
     notification = Notification.objects.get(recipient_id=member_id)
     assert notification.activity_log_entry_id == entry.pk
-    assert notification.content["body"] == "Zaproszono cię do organizacji Acme."
+    assert notification.content == {"organization_name": "Acme"}

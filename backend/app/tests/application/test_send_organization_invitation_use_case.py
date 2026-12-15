@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import datetime
 
 from app.access.core.application.authorizer import Authorizer
@@ -9,9 +11,6 @@ from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
 from app.activity.core.ports.api.queries.get_activity_list_query import GetActivityListQuery
 from app.notification.core.domain.entities.notification import Notification
-from app.notification.core.ports.api.commands.send_notification_command import (
-    SendNotificationCommand,
-)
 from app.organization.core.application.send_organization_invitation_use_case import (
     SendOrganizationInvitationUseCase,
 )
@@ -91,12 +90,21 @@ class FakeActivityLogRepository:
         return 0
 
 
-class FakeSendNotification:
-    def __init__(self) -> None:
-        self.commands: list[SendNotificationCommand] = []
+@dataclass(frozen=True)
+class CreatedNotification:
+    entry: ActivityLog
+    recipient_id: int
+    params: Mapping[str, str]
 
-    def execute(self, command: SendNotificationCommand) -> Notification | None:
-        self.commands.append(command)
+
+class FakeCreateNotification:
+    def __init__(self) -> None:
+        self.calls: list[CreatedNotification] = []
+
+    def execute(
+        self, entry: ActivityLog, recipient_id: int, params: Mapping[str, str]
+    ) -> Notification | None:
+        self.calls.append(CreatedNotification(entry, recipient_id, params))
         return None
 
 
@@ -109,15 +117,15 @@ class FakeAccessRepository:
 
 def invite(
     actor: Actor, members: dict[int, int]
-) -> tuple[OrganizationMember, FakeActivityLogRepository, FakeSendNotification]:
+) -> tuple[OrganizationMember, FakeActivityLogRepository, FakeCreateNotification]:
     log = FakeActivityLogRepository()
-    notifications = FakeSendNotification()
+    notifications = FakeCreateNotification()
     use_case = SendOrganizationInvitationUseCase(
         organization_repository=FakeOrganizationRepository(),
         member_repository=FakeMemberRepository(members),
         user_repository=FakeUserRepository(),
         activity_log_repository=log,
-        send_notification=notifications,
+        create_notification=notifications,
         authorizer=Authorizer(FakeAccessRepository()),
     )
     member = use_case.execute(actor, SendOrganizationInvitationCommand(ORGANIZATION_ID, INVITED_USER_ID))
@@ -136,21 +144,21 @@ def test_inviting_logs_the_invitation_by_the_inviting_member() -> None:
     )
 
 
-def test_only_the_invited_member_is_notified_without_the_inviter_name() -> None:
+def test_only_the_invited_member_is_notified_with_the_organization_name() -> None:
     _, _, notifications = invite(
         Actor(INVITER_USER_ID, is_superuser=False), {INVITER_USER_ID: INVITER_MEMBER_ID}
     )
 
-    [command] = notifications.commands
-    assert (command.recipient_id, command.activity_log_entry.id) == (INVITED_MEMBER_ID, 100)
-    assert command.content == {
-        "title": "Zaproszenie do organizacji",
-        "body": "Zaproszono cię do organizacji Acme.",
-    }
+    [call] = notifications.calls
+    assert (call.recipient_id, call.entry.id, call.params) == (
+        INVITED_MEMBER_ID,
+        100,
+        {"organization_name": "Acme"},
+    )
 
 
 def test_a_superuser_outside_the_organization_invites_without_an_actor() -> None:
     _, log, notifications = invite(Actor(1, is_superuser=True), {})
 
     assert log.entries[0].actor_id is None
-    assert [command.recipient_id for command in notifications.commands] == [INVITED_MEMBER_ID]
+    assert [call.recipient_id for call in notifications.calls] == [INVITED_MEMBER_ID]
