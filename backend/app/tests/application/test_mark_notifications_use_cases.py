@@ -1,0 +1,47 @@
+import pytest
+
+from app.notification.core.application.mark_all_notifications_as_seen_use_case import (
+    MarkAllNotificationsAsSeenUseCase,
+)
+from app.notification.core.domain.entities.notification import Notification
+from app.notification.core.domain.exceptions import NotOrganizationMemberError
+from app.shared.core.ports.api.actor import Actor
+from app.tests.application.notification_fakes import (
+    MEMBER_ID,
+    ORGANIZATION_ID,
+    OTHER_MEMBER_ID,
+    USER_ID,
+    FakeMemberRepository,
+    InMemoryNotificationRepository,
+)
+
+ACTOR = Actor(USER_ID, is_superuser=False)
+MEMBERS = FakeMemberRepository({USER_ID: MEMBER_ID})
+
+
+@pytest.fixture
+def repository() -> InMemoryNotificationRepository:
+    return InMemoryNotificationRepository(
+        [
+            Notification(1, 100, MEMBER_ID),
+            Notification(2, 101, MEMBER_ID),
+            Notification(3, 100, OTHER_MEMBER_ID),
+        ]
+    )
+
+
+def states(repository: InMemoryNotificationRepository) -> dict[int, tuple[bool, bool]]:
+    return {key: (item.is_seen, item.is_read) for key, item in repository.notifications.items()}
+
+
+def test_marking_all_as_seen_clears_only_the_member_bell(repository: InMemoryNotificationRepository) -> None:
+    MarkAllNotificationsAsSeenUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID)
+
+    assert states(repository) == {1: (True, False), 2: (True, False), 3: (False, False)}
+
+
+def test_a_user_outside_the_organization_cannot_mark(repository: InMemoryNotificationRepository) -> None:
+    with pytest.raises(NotOrganizationMemberError):
+        MarkAllNotificationsAsSeenUseCase(repository, FakeMemberRepository({})).execute(
+            ACTOR, ORGANIZATION_ID
+        )

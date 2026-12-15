@@ -12,9 +12,8 @@ from app.notification.core.domain.notification_list import NotificationListItem,
 from app.notification.core.ports.api.queries.get_notification_list_query import (
     GetNotificationListQuery,
 )
-from app.organization.core.domain.entities.organization_member import OrganizationMember
-from app.organization.core.domain.enums.member_status import MemberStatus
 from app.shared.core.ports.api.actor import Actor
+from app.tests.application.notification_fakes import FakeMemberRepository, InMemoryNotificationRepository
 
 ORGANIZATION_ID = 7
 USER_ID = 12
@@ -25,36 +24,14 @@ ITEM = NotificationListItem(
 )
 
 
-class FakeNotificationRepository:
+class FakeNotificationRepository(InMemoryNotificationRepository):
     def __init__(self) -> None:
+        super().__init__()
         self.requests: list[tuple[int, int, int]] = []
-
-    def create_notification(self, notification: Notification) -> Notification:
-        return notification
 
     def get_notifications_list(self, member_id: int, limit: int, offset: int) -> NotificationListPage:
         self.requests.append((member_id, limit, offset))
         return NotificationListPage(items=(ITEM,), total=1)
-
-    def get_unseen_notifications_count(self, member_id: int) -> int:
-        return 0
-
-
-class FakeMemberRepository:
-    def __init__(self, members: dict[int, int]) -> None:
-        self.members = members
-
-    def exists(self, organization_id: int, user_id: int) -> bool:
-        return user_id in self.members
-
-    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
-        member_id = self.members.get(user_id)
-        if member_id is None:
-            return None
-        return OrganizationMember(member_id, user_id, organization_id, MemberStatus.ACTIVE)
-
-    def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
-        return member_entity
 
 
 @pytest.fixture

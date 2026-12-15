@@ -1,3 +1,4 @@
+from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -9,6 +10,7 @@ from app.notification.core.ports.api.get_notification_list_port import GetNotifi
 from app.notification.core.ports.api.get_unseen_notification_count_port import (
     GetUnseenNotificationCountPort,
 )
+from app.notification.core.ports.api.mark_all_notifications_as_seen_port import MarkAllNotificationsAsSeenPort
 from app.notification.core.ports.api.queries.get_unseen_notification_count_query import (
     GetUnseenNotificationCountQuery,
 )
@@ -54,3 +56,11 @@ class UnseenNotificationCountView(APIView):
             get_actor(request), GetUnseenNotificationCountQuery(organization_id)
         )
         return Response({"count": count})
+
+
+class MarkAllNotificationsAsSeenView(APIView):
+    mark_all_notifications_as_seen: MarkAllNotificationsAsSeenPort = None  # type: ignore[assignment]  # set via as_view()
+
+    def post(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
+        self.mark_all_notifications_as_seen.execute(get_actor(request), organization_id)
+        return Response(status=status.HTTP_204_NO_CONTENT)

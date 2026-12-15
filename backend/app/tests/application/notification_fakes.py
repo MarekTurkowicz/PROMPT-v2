@@ -1,4 +1,6 @@
+from collections.abc import Callable
 from dataclasses import replace
+from datetime import datetime
 
 from app.notification.core.domain.entities.notification import Notification
 from app.notification.core.domain.notification_list import NotificationListPage
@@ -33,6 +35,18 @@ class InMemoryNotificationRepository:
             for notification in self.notifications.values()
             if notification.recipient_id == member_id and not notification.is_seen
         )
+
+    def mark_all_notifications_as_seen(self, member_id: int, seen_at: datetime) -> int:
+        return self._update(
+            lambda notification: notification.recipient_id == member_id and not notification.is_seen,
+            seen_at=seen_at,
+        )
+
+    def _update(self, matches: Callable[[Notification], bool], **changes: datetime | None) -> int:
+        matching = [key for key, notification in self.notifications.items() if matches(notification)]
+        for key in matching:
+            self.notifications[key] = replace(self.notifications[key], **changes)  # type: ignore[arg-type]
+        return len(matching)
 
 
 class FakeMemberRepository:
