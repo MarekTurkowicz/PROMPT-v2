@@ -6,8 +6,11 @@ from app.activity.core.domain.entities.activity_log import ActivityLog
 from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
 from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
-from app.notification.core.application.notification_service import NotificationService
 from app.notification.core.domain.notification_content import organization_invite_content
+from app.notification.core.ports.api.commands.send_notification_command import (
+    SendNotificationCommand,
+)
+from app.notification.core.ports.api.send_notification_port import SendNotificationPort
 from app.organization.core.domain.entities.organization_member import (
     OrganizationMember,
 )
@@ -39,14 +42,14 @@ class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
         member_repository: OrganizationMemberPort,
         user_repository: UserPort,
         activity_log_repository: ActivityLogPort,
-        notification_service: NotificationService,
+        send_notification: SendNotificationPort,
         authorizer: Authorizer,
     ) -> None:
         self._organization_repository = organization_repository
         self._member_repository = member_repository
         self._user_repository = user_repository
         self._activity_log_repository = activity_log_repository
-        self._notification_service = notification_service
+        self._send_notification = send_notification
         self._authorizer = authorizer
 
     @requires_permission(PermissionEnum.ADD_ORGANIZATION_MEMBER)
@@ -85,9 +88,7 @@ class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
                 action=ActivityAction.INVITED,
             )
         )
-        self._notification_service.send_notifications(
-            entry,
-            [created_member.id],
-            organization_invite_content(organization.name),
+        self._send_notification.execute(
+            SendNotificationCommand(entry, created_member.id, organization_invite_content(organization.name))
         )
         return created_member
