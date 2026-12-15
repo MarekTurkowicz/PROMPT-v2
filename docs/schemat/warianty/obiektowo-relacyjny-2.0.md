@@ -61,7 +61,7 @@ Test sprawdza, że reguła z domeny i domena PostgreSQL odrzucają te same warto
 
 Moduły: `access` (user, role, role_assignment), `organization` (4 tabele), `project` (project, task_status, milestone),
 `finance` (funding, project_funding, task_template, expense), `task` (task, task_assignment, time_entry, comment),
-`activity` (activity_log, notification).
+`activity` (activity_log), `notification` (notification).
 
 Repozytoria OR (implementacje tych samych portów co `relational_db`) to następny krok: `object_relational_db/repositories/`
 + `mappers/` w każdym module i `OBJECT_RELATIONAL_DB_REPOSITORIES` w `dependencies_container.py`.
@@ -228,7 +228,7 @@ Nowa zmiana schematu = nowa wersja w `MIGRATIONS` z poleceniami `ALTER`.
 3. `modified_at` vs `updated_at` w `organization`.
 4. Katalog uprawnień: dziś sprawdza tylko aplikacja. Jeśli kiedyś w bazie, to we wszystkich 3 wariantach.
 5. `project.hidden_status_ids` bez powtórzeń – reguła domeny czy bazy.
-6. `notification`: `kind`, `dedup_key`, `organization_id`.
+6. `notification`: `kind`, `dedup_key`, `organization_id` – nie wchodzą: szablon wynika z wpisu w logu (`entity_type.action`), organizacja z odbiorcy (`organization_member`). Dodane `seen_at`.
 7. Aktywny członek ⇒ `joined_at` – reguła domeny.
 8. Limity tablic (maxItems z MongoDB): w domenie, jak pozostałe limity.
 9. `expense`: XOR projekt / podpięcie (main) vs nowa reguła z PRD 2.1.

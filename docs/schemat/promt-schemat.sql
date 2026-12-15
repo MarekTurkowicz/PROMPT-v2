@@ -337,10 +337,12 @@ CREATE TABLE notification (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     activity_id   bigint      NOT NULL REFERENCES activity_log ON DELETE CASCADE,
     recipient_id  bigint      NOT NULL REFERENCES organization_member ON DELETE CASCADE,
-    content       jsonb       NOT NULL DEFAULT '{}',        -- treść: {"title", "body", "link"}
+    content       jsonb       NOT NULL DEFAULT '{}',        -- dane do szablonu (entity_type.action z historii)
+    seen_at       timestamptz,
     read_at       timestamptz,
     UNIQUE (activity_id, recipient_id)
 );
+CREATE INDEX notification_unseen_ix ON notification (recipient_id) WHERE seen_at IS NULL;
 CREATE INDEX notification_unread_ix ON notification (recipient_id) WHERE read_at IS NULL;
 
 -- ── Uprawnienia efektywne: role własne + role grup i grup nadrzędnych ───────
