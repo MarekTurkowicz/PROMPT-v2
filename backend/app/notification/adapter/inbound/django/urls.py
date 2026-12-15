@@ -1,6 +1,7 @@
 from django.urls import path
 
 from app.notification.adapter.inbound.django.notification_view import (
+    MarkAllNotificationsAsSeenView,
     NotificationView,
     UnseenNotificationCountView,
 )
@@ -20,5 +21,12 @@ urlpatterns = [
             get_unseen_notification_count=container.get_unseen_notification_count
         ),
         name="get-unseen-notification-count",
+    ),
+    path(
+        "organizations/<int:organization_id>/notifications/seen-all/",
+        MarkAllNotificationsAsSeenView.as_view(
+            mark_all_notifications_as_seen=container.mark_all_notifications_as_seen
+        ),
+        name="mark-all-notifications-as-seen",
     ),
 ]
