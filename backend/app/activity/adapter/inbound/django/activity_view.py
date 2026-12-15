@@ -15,19 +15,25 @@ class ActivityView(APIView):
     def get(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
         serializer = GetActivityListDeserializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
-        logs = self.get_activity_list.execute(get_actor(request), serializer.create_query(organization_id))
+        query = serializer.create_query(organization_id)
+        page = self.get_activity_list.execute(get_actor(request), query)
         return Response(
-            [
-                {
-                    "id": log.id,
-                    "organization_id": log.organization_id,
-                    "actor_id": log.actor_id,
-                    "entity_type": log.entity_type.value,
-                    "entity_id": log.entity_id,
-                    "action": log.action.value,
-                    "changes": {field: [old, new] for field, (old, new) in log.changes.items()},
-                    "created_at": log.created_at,
-                }
-                for log in logs
-            ]
+            {
+                "items": [
+                    {
+                        "id": log.id,
+                        "organization_id": log.organization_id,
+                        "actor_id": log.actor_id,
+                        "entity_type": log.entity_type.value,
+                        "entity_id": log.entity_id,
+                        "action": log.action.value,
+                        "changes": {field: [old, new] for field, (old, new) in log.changes.items()},
+                        "created_at": log.created_at,
+                    }
+                    for log in page.items
+                ],
+                "total": page.total,
+                "limit": query.limit,
+                "offset": query.offset,
+            }
         )

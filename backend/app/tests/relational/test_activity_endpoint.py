@@ -42,7 +42,7 @@ def test_lists_the_organization_log_newest_first(client: APIClient, organization
     response = client.get(url(organization_id))
 
     assert response.status_code == 200
-    assert [(row["entity_type"], row["action"]) for row in response.json()] == [
+    assert [(row["entity_type"], row["action"]) for row in response.json()["items"]] == [
         ("task", "created"),
         ("project", "deleted"),
         ("project", "updated"),
@@ -56,7 +56,14 @@ def test_filters_come_from_the_query_string(client: APIClient, organization_id: 
     )
 
     assert response.status_code == 200
-    assert {row["action"] for row in response.json()} == {"created", "deleted"}
+    assert {row["action"] for row in response.json()["items"]} == {"created", "deleted"}
+
+
+def test_returns_the_total_with_the_page(client: APIClient, organization_id: int) -> None:
+    body = client.get(url(organization_id), {"limit": 1, "offset": 1}).json()
+
+    assert len(body["items"]) == 1
+    assert (body["total"], body["limit"], body["offset"]) == (4, 1, 1)
 
 
 @pytest.mark.parametrize(

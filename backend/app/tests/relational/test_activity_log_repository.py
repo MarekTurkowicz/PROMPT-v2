@@ -59,7 +59,7 @@ def test_list_returns_the_changes_as_pairs(repository: ActivityLogRepository, or
         entry(organization_id, action=ActivityAction.UPDATED, changes={"name": ("Old", "New")})
     )
 
-    [listed] = repository.get_list(GetActivityListQuery(organization_id))
+    [listed] = repository.get_list(GetActivityListQuery(organization_id)).items
 
     assert listed.changes == {"name": ("Old", "New")}
 
@@ -68,7 +68,7 @@ def test_list_is_newest_first(repository: ActivityLogRepository, organization_id
     first = repository.create_log_entry(entry(organization_id, entity_id=1))
     second = repository.create_log_entry(entry(organization_id, entity_id=2))
 
-    assert [log.id for log in repository.get_list(GetActivityListQuery(organization_id))] == [
+    assert [log.id for log in repository.get_list(GetActivityListQuery(organization_id)).items] == [
         second.id,
         first.id,
     ]
@@ -88,7 +88,7 @@ def test_list_filters_by_entity_types_and_actions(
             entity_types=frozenset({EntityType.PROJECT}),
             actions=frozenset({ActivityAction.CREATED, ActivityAction.DELETED}),
         )
-    )
+    ).items
 
     assert {(log.entity_type, log.action) for log in listed} == {
         (EntityType.PROJECT, ActivityAction.CREATED),
@@ -103,7 +103,7 @@ def test_list_shows_only_the_given_organization(
     repository.create_log_entry(entry(organization_id))
     repository.create_log_entry(entry(other_organization_id))
 
-    listed = repository.get_list(GetActivityListQuery(organization_id))
+    listed = repository.get_list(GetActivityListQuery(organization_id)).items
 
     assert [log.organization_id for log in listed] == [organization_id]
 
@@ -113,7 +113,8 @@ def test_list_pages_with_limit_and_offset(repository: ActivityLogRepository, org
 
     page = repository.get_list(GetActivityListQuery(organization_id, limit=1, offset=1))
 
-    assert [log.id for log in page] == [saved[1].id]
+    assert [log.id for log in page.items] == [saved[1].id]
+    assert page.total == 3
 
 
 def test_delete_older_than_keeps_newer_entries(
@@ -127,4 +128,4 @@ def test_delete_older_than_keeps_newer_entries(
     deleted = repository.delete_older_than(organization_id, timezone.now() - timedelta(days=183))
 
     assert deleted == 1
-    assert [log.id for log in repository.get_list(GetActivityListQuery(organization_id))] == [new.id]
+    assert [log.id for log in repository.get_list(GetActivityListQuery(organization_id)).items] == [new.id]
