@@ -59,6 +59,16 @@ class InMemoryNotificationRepository:
         )
         return True
 
+    def mark_notification_as_unread(self, member_id: int, notification_id: int) -> bool:
+        return bool(
+            self._update(
+                lambda notification: (
+                    notification.id == notification_id and notification.recipient_id == member_id
+                ),
+                read_at=None,
+            )
+        )
+
     def _update(self, matches: Callable[[Notification], bool], **changes: datetime | None) -> int:
         matching = [key for key, notification in self.notifications.items() if matches(notification)]
         for key in matching:

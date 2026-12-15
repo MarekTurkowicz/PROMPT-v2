@@ -94,3 +94,19 @@ def test_reading_again_keeps_the_first_read_time(inbox: Inbox) -> None:
 def test_reading_another_member_notification_gives_not_found(inbox: Inbox) -> None:
     assert inbox.post(f"{inbox.foreign.pk}/read/") == 404
     assert inbox.states()["foreign"] == (False, False)
+
+
+def test_unreading_one_notification_keeps_it_seen(inbox: Inbox) -> None:
+    now = timezone.now()
+    Notification.objects.filter(pk=inbox.first.pk).update(seen_at=now, read_at=now)
+
+    assert inbox.post(f"{inbox.first.pk}/unread/") == 204
+    assert inbox.states()["first"] == (True, False)
+
+
+def test_unreading_another_member_notification_gives_not_found(inbox: Inbox) -> None:
+    now = timezone.now()
+    Notification.objects.filter(pk=inbox.foreign.pk).update(seen_at=now, read_at=now)
+
+    assert inbox.post(f"{inbox.foreign.pk}/unread/") == 404
+    assert inbox.states()["foreign"] == (True, True)

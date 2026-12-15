@@ -41,6 +41,9 @@ from app.notification.core.application.mark_all_notifications_as_unseen_use_case
     MarkAllNotificationsAsUnseenUseCase,
 )
 from app.notification.core.application.mark_notification_as_read_use_case import MarkNotificationAsReadUseCase
+from app.notification.core.application.mark_notification_as_unread_use_case import (
+    MarkNotificationAsUnreadUseCase,
+)
 from app.notification.core.ports.api.create_notification_port import CreateNotificationPort
 from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
 from app.notification.core.ports.api.get_unseen_notification_count_port import (
@@ -51,6 +54,7 @@ from app.notification.core.ports.api.mark_all_notifications_as_unseen_port impor
     MarkAllNotificationsAsUnseenPort,
 )
 from app.notification.core.ports.api.mark_notification_as_read_port import MarkNotificationAsReadPort
+from app.notification.core.ports.api.mark_notification_as_unread_port import MarkNotificationAsUnreadPort
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -115,6 +119,7 @@ USE_CASES_WITHOUT_PERMISSION = frozenset(
         "mark_all_notifications_as_seen",
         "mark_all_notifications_as_unseen",
         "mark_notification_as_read",
+        "mark_notification_as_unread",
     }
 )
 
@@ -125,6 +130,7 @@ class DependenciesContainer:
     create_notification: CreateNotificationPort
     get_notification_list: GetNotificationListPort
     get_unseen_notification_count: GetUnseenNotificationCountPort
+    mark_notification_as_unread: MarkNotificationAsUnreadPort
     mark_notification_as_read: MarkNotificationAsReadPort
     mark_all_notifications_as_unseen: MarkAllNotificationsAsUnseenPort
     mark_all_notifications_as_seen: MarkAllNotificationsAsSeenPort
@@ -187,6 +193,10 @@ class DependenciesContainer:
             member_repository=self.repositories[OrganizationMemberPort],
         )
         self.mark_notification_as_read = MarkNotificationAsReadUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
+        self.mark_notification_as_unread = MarkNotificationAsUnreadUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
         )

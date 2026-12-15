@@ -11,6 +11,9 @@ from app.notification.core.application.mark_all_notifications_as_unseen_use_case
 from app.notification.core.application.mark_notification_as_read_use_case import (
     MarkNotificationAsReadUseCase,
 )
+from app.notification.core.application.mark_notification_as_unread_use_case import (
+    MarkNotificationAsUnreadUseCase,
+)
 from app.notification.core.domain.entities.notification import Notification
 from app.notification.core.domain.exceptions import NotificationNotFoundError, NotOrganizationMemberError
 from app.shared.core.ports.api.actor import Actor
@@ -80,3 +83,17 @@ def test_another_member_notification_is_not_found(repository: InMemoryNotificati
     with pytest.raises(NotificationNotFoundError):
         MarkNotificationAsReadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID, 3)
     assert states(repository)[3] == (False, False)
+
+
+def test_unreading_keeps_the_notification_seen() -> None:
+    now = datetime(2026, 12, 15, tzinfo=UTC)
+    repository = InMemoryNotificationRepository([Notification(1, 100, MEMBER_ID, seen_at=now, read_at=now)])
+
+    MarkNotificationAsUnreadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID, 1)
+
+    assert states(repository) == {1: (True, False)}
+
+
+def test_unreading_a_missing_notification_is_not_found(repository: InMemoryNotificationRepository) -> None:
+    with pytest.raises(NotificationNotFoundError):
+        MarkNotificationAsUnreadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID, 99)
