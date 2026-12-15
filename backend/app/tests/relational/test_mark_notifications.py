@@ -74,3 +74,23 @@ def test_undoing_seen_brings_back_only_unread_notifications(inbox: Inbox) -> Non
 
     assert inbox.post("unseen-all/") == 204
     assert inbox.states() == {"first": (False, False), "second": (True, True), "foreign": (True, False)}
+
+
+def test_reading_one_notification_marks_it_read_and_seen(inbox: Inbox) -> None:
+    assert inbox.post(f"{inbox.first.pk}/read/") == 204
+    assert inbox.states() == {"first": (True, True), "second": (False, False), "foreign": (False, False)}
+
+
+def test_reading_again_keeps_the_first_read_time(inbox: Inbox) -> None:
+    earlier = timezone.now() - timedelta(days=1)
+    Notification.objects.filter(pk=inbox.first.pk).update(seen_at=earlier, read_at=earlier)
+
+    inbox.post(f"{inbox.first.pk}/read/")
+
+    stored = Notification.objects.get(pk=inbox.first.pk)
+    assert (stored.seen_at, stored.read_at) == (earlier, earlier)
+
+
+def test_reading_another_member_notification_gives_not_found(inbox: Inbox) -> None:
+    assert inbox.post(f"{inbox.foreign.pk}/read/") == 404
+    assert inbox.states()["foreign"] == (False, False)

@@ -8,8 +8,11 @@ from app.notification.core.application.mark_all_notifications_as_seen_use_case i
 from app.notification.core.application.mark_all_notifications_as_unseen_use_case import (
     MarkAllNotificationsAsUnseenUseCase,
 )
+from app.notification.core.application.mark_notification_as_read_use_case import (
+    MarkNotificationAsReadUseCase,
+)
 from app.notification.core.domain.entities.notification import Notification
-from app.notification.core.domain.exceptions import NotOrganizationMemberError
+from app.notification.core.domain.exceptions import NotificationNotFoundError, NotOrganizationMemberError
 from app.shared.core.ports.api.actor import Actor
 from app.tests.application.notification_fakes import (
     MEMBER_ID,
@@ -65,3 +68,15 @@ def test_undoing_seen_keeps_read_notifications_seen() -> None:
     MarkAllNotificationsAsUnseenUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID)
 
     assert states(repository) == {1: (False, False), 2: (True, True), 3: (True, False)}
+
+
+def test_reading_one_notification_also_marks_it_seen(repository: InMemoryNotificationRepository) -> None:
+    MarkNotificationAsReadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID, 1)
+
+    assert states(repository) == {1: (True, True), 2: (False, False), 3: (False, False)}
+
+
+def test_another_member_notification_is_not_found(repository: InMemoryNotificationRepository) -> None:
+    with pytest.raises(NotificationNotFoundError):
+        MarkNotificationAsReadUseCase(repository, MEMBERS).execute(ACTOR, ORGANIZATION_ID, 3)
+    assert states(repository)[3] == (False, False)
