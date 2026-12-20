@@ -1,7 +1,8 @@
 from datetime import date
 from typing import Protocol
 
-from app.task.core.domain.task_list import TaskListPage
+from app.task.core.domain.entities.task import Task
+from app.shared.core.domain.entity_list_page import EntityListPage
 
 
 class TaskPort(Protocol):
@@ -13,4 +14,4 @@ class TaskPort(Protocol):
         only_overdue: bool,
         limit: int,
         offset: int,
-    ) -> TaskListPage: ...
+    ) -> EntityListPage[Task]: ...

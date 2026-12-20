@@ -8,7 +8,7 @@ from app.task.adapter.inbound.django.serializers.get_organization_task_list_dese
     GetOrganizationTaskListDeserializer,
 )
 from app.task.core.domain.entities.task import Task
-from app.task.core.domain.task_list import TaskListPage
+from app.shared.core.domain.entity_list_page import EntityListPage
 from app.task.core.ports.api.get_organization_task_list_port import (
     GetOrganizationTaskListPort,
 )
@@ -31,7 +31,7 @@ class OrganizationTasksView(APIView):
         )
 
 
-def _page_payload(page: TaskListPage, **kwargs: object) -> dict[str, object]:
+def _page_payload(page: EntityListPage[Task], **kwargs: object) -> dict[str, object]:
     return {
         "items": [_item_payload(item) for item in page.items],
         "total": page.total,

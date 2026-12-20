@@ -6,7 +6,7 @@ from app.activity.adapter.outbound.relational_db.mappers.activity_log_mapper imp
 from app.activity.adapter.outbound.relational_db.models.activity_log import (
     ActivityLog as ActivityLogModel,
 )
-from app.activity.core.domain.activity_log_list import ActivityLogListPage
+from app.shared.core.domain.entity_list_page import EntityListPage
 from app.activity.core.domain.entities.activity_log import (
     ActivityLog as ActivityLogEntity,
 )
@@ -21,7 +21,7 @@ class ActivityLogRepository(ActivityLogPort):
         model.save(force_insert=True)
         return ActivityLogMapper.to_entity(model)
 
-    def get_list(self, query: GetActivityListQuery) -> ActivityLogListPage:
+    def get_list(self, query: GetActivityListQuery) -> EntityListPage[ActivityLogEntity]:
         models = ActivityLogModel.objects.filter(organization_id=query.organization_id)
         if query.actor_id is not None:
             models = models.filter(actor_id=query.actor_id)
@@ -38,7 +38,7 @@ class ActivityLogRepository(ActivityLogPort):
 
         total = models.count()
         page = models.order_by("-created_at", "-id")[query.offset : query.offset + query.limit]
-        return ActivityLogListPage(
+        return EntityListPage(
             items=tuple(ActivityLogMapper.to_entity(model) for model in page), total=total
         )
 
