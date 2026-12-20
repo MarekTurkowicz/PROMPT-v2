@@ -8,7 +8,7 @@ container = get_container()
 urlpatterns = [
     path(
         "organizations/<int:organization_id>/tasks/",
-        OrganizationTasksView.as_view(list_organization_tasks=container.list_organization_tasks),
-        name="list-organization-tasks",
+        OrganizationTasksView.as_view(get_organization_task_list=container.get_organization_task_list),
+        name="get-organization-task-list",
     ),
 ]
