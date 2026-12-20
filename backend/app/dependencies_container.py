@@ -14,9 +14,19 @@ from app.access.core.ports.spi.db.repositories.organization_access_port import (
     OrganizationAccessPort,
 )
 from app.access.core.ports.user_port import UserPort
+from app.activity.adapter.outbound.relational_db.repositories.activity_log_repository import (
+    ActivityLogRepository,
+)
 from app.activity.adapter.outbound.relational_db.repositories.notification_repository import (
     NotificationRepository,
 )
+from app.activity.core.application.delete_old_activity_logs_use_case import (
+    DeleteOldActivityLogsUseCase,
+)
+from app.activity.core.application.get_activity_list_use_case import GetActivityListUseCase
+from app.activity.core.ports.api.delete_old_activity_logs_port import DeleteOldActivityLogsPort
+from app.activity.core.ports.api.get_activity_list_port import GetActivityListPort
+from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
 from app.activity.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -68,6 +78,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     NotificationPort: NotificationRepository,
     OrganizationAccessPort: OrganizationAccessRepository,
     TaskPort: TaskRepository,
+    ActivityLogPort: ActivityLogRepository,
 }
 
 
@@ -78,6 +89,8 @@ class DependenciesContainer:
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
     list_organization_tasks: ListOrganizationTasksPort
+    get_activity_list: GetActivityListPort
+    delete_old_activity_logs: DeleteOldActivityLogsPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -109,6 +122,14 @@ class DependenciesContainer:
             organization_repository=self.repositories[OrganizationPort],
             task_query_repository=self.repositories[TaskPort],
             authorizer=self.authorizer,
+        )
+        self.get_activity_list = GetActivityListUseCase(
+            repository=self.repositories[ActivityLogPort],
+            authorizer=self.authorizer,
+        )
+        self.delete_old_activity_logs = DeleteOldActivityLogsUseCase(
+            activity_log_repository=self.repositories[ActivityLogPort],
+            organization_repository=self.repositories[OrganizationPort],
         )
 
     def _verify_authorization(self) -> None:
