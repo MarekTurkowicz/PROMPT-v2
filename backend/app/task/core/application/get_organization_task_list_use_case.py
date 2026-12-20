@@ -9,16 +9,16 @@ from app.organization.core.ports.spi.db.repositories.organization_port import (
 )
 from app.shared.core.ports.api.actor import Actor
 from app.task.core.domain.task_list import TaskListPage
-from app.task.core.ports.api.list_organization_tasks_port import (
-    ListOrganizationTasksPort,
+from app.task.core.ports.api.get_organization_task_list_port import (
+    GetOrganizationTaskListPort,
 )
-from app.task.core.ports.api.queries.list_organization_tasks_query import (
-    ListOrganizationTasksQuery,
+from app.task.core.ports.api.queries.get_organization_task_list_query import (
+    GetOrganizationTaskListQuery,
 )
 from app.task.core.ports.spi.db.repositories.task_port import TaskPort
 
 
-class ListOrganizationTasksUseCase(ListOrganizationTasksPort):
+class GetOrganizationTaskGetUseCase(GetOrganizationTaskListPort):
     def __init__(
         self,
         organization_repository: OrganizationPort,
@@ -30,7 +30,7 @@ class ListOrganizationTasksUseCase(ListOrganizationTasksPort):
         self._authorizer = authorizer
 
     @requires_permission(PermissionEnum.GET_TASKS)
-    def execute(self, actor: Actor, query: ListOrganizationTasksQuery) -> TaskListPage:
+    def execute(self, actor: Actor, query: GetOrganizationTaskListQuery) -> TaskListPage:
         organization = self._organization_repository.get_by_id(query.organization_id)
         if organization is None:
             raise OrganizationNotFoundError(query.organization_id)

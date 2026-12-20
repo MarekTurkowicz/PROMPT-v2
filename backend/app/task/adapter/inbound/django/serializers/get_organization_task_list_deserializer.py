@@ -6,12 +6,12 @@ from app.shared.core.domain.constants import (
     PAGE_SIZE_MAX,
     PAGE_SIZE_MIN,
 )
-from app.task.core.ports.api.queries.list_organization_tasks_query import (
-    ListOrganizationTasksQuery,
+from app.task.core.ports.api.queries.get_organization_task_list_query import (
+    GetOrganizationTaskListQuery,
 )
 
 
-class ListOrganizationTasksDeserializer(serializers.Serializer[ListOrganizationTasksQuery]):
+class GetOrganizationTaskListDeserializer(serializers.Serializer[GetOrganizationTaskListQuery]):
     project_id = serializers.IntegerField(required=False, min_value=1)
     overdue = serializers.BooleanField(required=False)
     limit = serializers.IntegerField(
@@ -22,9 +22,9 @@ class ListOrganizationTasksDeserializer(serializers.Serializer[ListOrganizationT
     )
     offset = serializers.IntegerField(required=False, min_value=PAGE_OFFSET_MIN, default=PAGE_OFFSET_MIN)
 
-    def create_query(self, organization_id: int) -> ListOrganizationTasksQuery:
+    def create_query(self, organization_id: int) -> GetOrganizationTaskListQuery:
         data = self.validated_data
-        return ListOrganizationTasksQuery(
+        return GetOrganizationTaskListQuery(
             organization_id=organization_id,
             project_id=data.get("project_id"),
             overdue=data.get("overdue"),

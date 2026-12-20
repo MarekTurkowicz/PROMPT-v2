@@ -1,7 +1,7 @@
 from django.urls import path
 
 from app.shared.adapter.inbound.django.container import get_container
-from app.task.adapter.inbound.django.task_list_view import OrganizationTasksView
+from app.task.adapter.inbound.django.organization_task_view import OrganizationTasksView
 
 container = get_container()
 
