@@ -63,11 +63,11 @@ from app.organization.core.ports.spi.db.repositories.organization_port import (
 from app.task.adapter.outbound.relational_db.repositories.task_repository import (
     TaskRepository,
 )
-from app.task.core.application.list_organization_tasks_use_case import (
-    ListOrganizationTasksUseCase,
+from app.task.core.application.get_organization_task_list_use_case import (
+    GetOrganizationTaskGetUseCase,
 )
-from app.task.core.ports.api.list_organization_tasks_port import (
-    ListOrganizationTasksPort,
+from app.task.core.ports.api.get_organization_task_list_port import (
+    GetOrganizationTaskListPort,
 )
 from app.task.core.ports.spi.db.repositories.task_port import TaskPort
 
@@ -88,7 +88,7 @@ class DependenciesContainer:
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
-    list_organization_tasks: ListOrganizationTasksPort
+    get_organization_task_list: GetOrganizationTaskListPort
     get_activity_list: GetActivityListPort
     delete_old_activity_logs: DeleteOldActivityLogsPort
     repositories: dict[type, Any]
@@ -118,7 +118,7 @@ class DependenciesContainer:
             notification_repository=self.repositories[NotificationPort],
             authorizer=self.authorizer,
         )
-        self.list_organization_tasks = ListOrganizationTasksUseCase(
+        self.get_organization_task_list = GetOrganizationTaskGetUseCase(
             organization_repository=self.repositories[OrganizationPort],
             task_query_repository=self.repositories[TaskPort],
             authorizer=self.authorizer,

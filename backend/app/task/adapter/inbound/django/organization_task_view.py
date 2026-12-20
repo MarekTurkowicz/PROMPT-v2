@@ -4,24 +4,24 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from app.shared.adapter.inbound.django.actor import get_actor
-from app.task.adapter.inbound.django.serializers.list_organization_tasks_deserializer import (
-    ListOrganizationTasksDeserializer,
+from app.shared.core.domain.entity_list_page import EntityListPage
+from app.task.adapter.inbound.django.serializers.get_organization_task_list_deserializer import (
+    GetOrganizationTaskListDeserializer,
 )
 from app.task.core.domain.entities.task import Task
-from app.task.core.domain.task_list import TaskListPage
-from app.task.core.ports.api.list_organization_tasks_port import (
-    ListOrganizationTasksPort,
+from app.task.core.ports.api.get_organization_task_list_port import (
+    GetOrganizationTaskListPort,
 )
 
 
 class OrganizationTasksView(APIView):
-    list_organization_tasks: ListOrganizationTasksPort = None  # type: ignore[assignment]  # set via as_view()
+    get_organization_task_list: GetOrganizationTaskListPort = None  # type: ignore[assignment]  # set via as_view()
 
     def get(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
-        serializer = ListOrganizationTasksDeserializer(data=request.query_params)
+        serializer = GetOrganizationTaskListDeserializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         query = serializer.create_query(organization_id)
-        page = self.list_organization_tasks.execute(
+        page = self.get_organization_task_list.execute(
             get_actor(request),
             query,
         )
@@ -31,7 +31,7 @@ class OrganizationTasksView(APIView):
         )
 
 
-def _page_payload(page: TaskListPage, **kwargs: object) -> dict[str, object]:
+def _page_payload(page: EntityListPage[Task], **kwargs: object) -> dict[str, object]:
     return {
         "items": [_item_payload(item) for item in page.items],
         "total": page.total,
