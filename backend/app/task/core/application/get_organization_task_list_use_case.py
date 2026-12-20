@@ -30,7 +30,7 @@ class GetOrganizationTaskGetUseCase(GetOrganizationTaskListPort):
         self._task_query_repository = task_query_repository
         self._authorizer = authorizer
 
-    @requires_permission(PermissionEnum.GET_TASKS)
+    @requires_permission(PermissionEnum.GET_TASK_LIST)
     def execute(self, actor: Actor, query: GetOrganizationTaskListQuery) -> EntityListPage[Task]:
         organization = self._organization_repository.get_by_id(query.organization_id)
         if organization is None:
