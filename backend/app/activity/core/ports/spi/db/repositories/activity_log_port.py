@@ -1,9 +1,9 @@
 from datetime import datetime
 from typing import Protocol
 
-from app.shared.core.domain.entity_list_page import EntityListPage
 from app.activity.core.domain.entities.activity_log import ActivityLog
 from app.activity.core.ports.api.queries.get_activity_list_query import GetActivityListQuery
+from app.shared.core.domain.entity_list_page import EntityListPage
 
 
 class ActivityLogPort(Protocol):

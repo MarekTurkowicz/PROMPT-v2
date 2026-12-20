@@ -6,12 +6,12 @@ from app.activity.adapter.outbound.relational_db.mappers.activity_log_mapper imp
 from app.activity.adapter.outbound.relational_db.models.activity_log import (
     ActivityLog as ActivityLogModel,
 )
-from app.shared.core.domain.entity_list_page import EntityListPage
 from app.activity.core.domain.entities.activity_log import (
     ActivityLog as ActivityLogEntity,
 )
 from app.activity.core.ports.api.queries.get_activity_list_query import GetActivityListQuery
 from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
+from app.shared.core.domain.entity_list_page import EntityListPage
 
 
 class ActivityLogRepository(ActivityLogPort):
@@ -38,9 +38,7 @@ class ActivityLogRepository(ActivityLogPort):
 
         total = models.count()
         page = models.order_by("-created_at", "-id")[query.offset : query.offset + query.limit]
-        return EntityListPage(
-            items=tuple(ActivityLogMapper.to_entity(model) for model in page), total=total
-        )
+        return EntityListPage(items=tuple(ActivityLogMapper.to_entity(model) for model in page), total=total)
 
     def delete_older_than(self, organization_id: int, cutoff: datetime) -> int:
         _, deleted_per_model = ActivityLogModel.objects.filter(

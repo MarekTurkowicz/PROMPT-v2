@@ -7,11 +7,11 @@ from app.access.core.domain.entities.organization_access import OrganizationAcce
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError
 from app.activity.core.application.get_activity_list_use_case import GetActivityListUseCase
-from app.shared.core.domain.entity_list_page import EntityListPage
 from app.activity.core.domain.entities.activity_log import ActivityLog
 from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
 from app.activity.core.ports.api.queries.get_activity_list_query import GetActivityListQuery
+from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
 
 LOG = ActivityLog(1, 10, None, EntityType.PROJECT, 5, ActivityAction.CREATED)
@@ -25,7 +25,7 @@ class FakeActivityLogRepository:
     def create_log_entry(self, entry: ActivityLog) -> ActivityLog:
         return entry
 
-    def get_list(self, query: GetActivityListQuery) -> EntityListPage:
+    def get_list(self, query: GetActivityListQuery) -> EntityListPage[ActivityLog]:
         self.queries.append(query)
         return PAGE
 

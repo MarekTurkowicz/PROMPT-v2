@@ -2,10 +2,10 @@ from datetime import date
 
 from django.db.models import F
 
+from app.shared.core.domain.entity_list_page import EntityListPage
 from app.task.adapter.outbound.relational_db.mappers.task_mapper import TaskMapper
 from app.task.adapter.outbound.relational_db.models.task import Task as TaskModel
 from app.task.core.domain.entities.task import Task
-from app.shared.core.domain.entity_list_page import EntityListPage
 from app.task.core.ports.spi.db.repositories.task_port import TaskPort
 
 

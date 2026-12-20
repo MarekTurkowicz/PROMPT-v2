@@ -7,9 +7,9 @@ from app.organization.core.domain.exceptions import OrganizationNotFoundError
 from app.organization.core.ports.spi.db.repositories.organization_port import (
     OrganizationPort,
 )
+from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
 from app.task.core.domain.entities.task import Task
-from app.shared.core.domain.entity_list_page import EntityListPage
 from app.task.core.ports.api.get_organization_task_list_port import (
     GetOrganizationTaskListPort,
 )

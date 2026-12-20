@@ -4,11 +4,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from app.shared.adapter.inbound.django.actor import get_actor
+from app.shared.core.domain.entity_list_page import EntityListPage
 from app.task.adapter.inbound.django.serializers.get_organization_task_list_deserializer import (
     GetOrganizationTaskListDeserializer,
 )
 from app.task.core.domain.entities.task import Task
-from app.shared.core.domain.entity_list_page import EntityListPage
 from app.task.core.ports.api.get_organization_task_list_port import (
     GetOrganizationTaskListPort,
 )

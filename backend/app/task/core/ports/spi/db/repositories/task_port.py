@@ -1,8 +1,8 @@
 from datetime import date
 from typing import Protocol
 
-from app.task.core.domain.entities.task import Task
 from app.shared.core.domain.entity_list_page import EntityListPage
+from app.task.core.domain.entities.task import Task
 
 
 class TaskPort(Protocol):
