@@ -91,7 +91,7 @@ Nazwy ról są przykładowe; organizacja może tworzyć własne.
 | ID | Wymaganie | Prio |
 |---|---|---|
 | FR-FUND-01 | PM rejestruje finansowanie: typ, nazwa, grantodawca, program, numer umowy, kwota i waluta, okres, termin raportowania. | M |
-| FR-FUND-02 | Finansowanie definiuje szablony zadań wymaganych (tytuł, opis, priorytet, szacowany czas, termin względny, obowiązkowość). | M |
+| FR-FUND-02 | Finansowanie definiuje szablony zadań wymaganych (tytuł, opis, status i kategoria, priorytet, szacowany czas, termin względny, obowiązkowość). | M |
 | FR-FUND-03 | Finansowanie można podpiąć do projektu z okresem alokacji; jedno z finansowań projektu może być główne. | M |
 | FR-FUND-04 | Po podpięciu finansowania system automatycznie tworzy w projekcie zadania z jego szablonów, z terminem liczonym od początku alokacji. | M |
 | FR-FUND-05 | Zadanie utworzone z szablonu pamięta swój szablon; zadań obowiązkowych nie można usunąć bez uzasadnienia. | S |
