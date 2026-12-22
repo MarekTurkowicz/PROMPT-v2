@@ -16,3 +16,4 @@ class PermissionEnum(StrEnum):
     DELETE_COMMENT = "annotation.delete_comment"
     MODERATE_COMMENTS = "annotation.moderate_comments"
     GET_FUNDING_LIST = "finance.get_funding_list"
+    CREATE_FUNDING = "finance.create_funding"
