@@ -36,6 +36,9 @@ from app.activity.core.ports.spi.db.repositories.activity_log_port import (
 from app.activity.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
+from app.organization.adapter.outbound.relational_db.repositories.member_group_repository import (
+    MemberGroupRepository,
+)
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (
     OrganizationMemberRepository,
 )
@@ -45,21 +48,30 @@ from app.organization.adapter.outbound.relational_db.repositories.organization_r
 from app.organization.core.application.add_organization_member_use_case import (
     AddOrganizationMemberUseCase,
 )
+from app.organization.core.application.create_group_use_case import CreateGroupUseCase
 from app.organization.core.application.create_organization_use_case import (
     CreateOrganizationUseCase,
 )
+from app.organization.core.application.delete_group_use_case import DeleteGroupUseCase
+from app.organization.core.application.get_group_list_use_case import GetGroupListUseCase
+from app.organization.core.application.update_group_use_case import UpdateGroupUseCase
 from app.organization.core.application.update_organization_settings_use_case import (
     UpdateOrganizationSettingsUseCase,
 )
 from app.organization.core.ports.api.add_organization_member_port import (
     AddOrganizationMemberPort,
 )
+from app.organization.core.ports.api.create_group_port import CreateGroupPort
 from app.organization.core.ports.api.create_organization_port import (
     CreateOrganizationPort,
 )
+from app.organization.core.ports.api.delete_group_port import DeleteGroupPort
+from app.organization.core.ports.api.get_group_list_port import GetGroupListPort
+from app.organization.core.ports.api.update_group_port import UpdateGroupPort
 from app.organization.core.ports.api.update_organization_settings_port import (
     UpdateOrganizationSettingsPort,
 )
+from app.organization.core.ports.spi.db.repositories.member_group_port import MemberGroupPort
 from app.organization.core.ports.spi.db.repositories.organization_member_port import (
     OrganizationMemberPort,
 )
@@ -98,6 +110,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     TaskPort: TaskRepository,
     ActivityLogPort: ActivityLogRepository,
     ProjectPort: ProjectRepository,
+    MemberGroupPort: MemberGroupRepository,
 }
 
 
@@ -112,6 +125,10 @@ class DependenciesContainer:
     delete_old_activity_logs: DeleteOldActivityLogsPort
     get_organization_project_list: GetOrganizationProjectListPort
     create_project: CreateProjectPort
+    get_group_list: GetGroupListPort
+    create_group: CreateGroupPort
+    update_group: UpdateGroupPort
+    delete_group: DeleteGroupPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -161,6 +178,24 @@ class DependenciesContainer:
             organization_repository=self.repositories[OrganizationPort],
             member_repository=self.repositories[OrganizationMemberPort],
             project_repository=self.repositories[ProjectPort],
+            authorizer=self.authorizer,
+        )
+        self.get_group_list = GetGroupListUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            group_repository=self.repositories[MemberGroupPort],
+            authorizer=self.authorizer,
+        )
+        self.create_group = CreateGroupUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            group_repository=self.repositories[MemberGroupPort],
+            authorizer=self.authorizer,
+        )
+        self.update_group = UpdateGroupUseCase(
+            group_repository=self.repositories[MemberGroupPort],
+            authorizer=self.authorizer,
+        )
+        self.delete_group = DeleteGroupUseCase(
+            group_repository=self.repositories[MemberGroupPort],
             authorizer=self.authorizer,
         )
 

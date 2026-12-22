@@ -1,5 +1,7 @@
 from django.db import models
 
+GROUP_NAME_UNIQUE_CONSTRAINT = "member_group_name_unique"
+
 
 class MemberGroup(models.Model):
     """
@@ -9,8 +11,6 @@ class MemberGroup(models.Model):
     organization = models.ForeignKey(
         "app.Organization",
         on_delete=models.PROTECT,
-        null=True,
-        blank=True,
         related_name="groups",
         db_index=False,
     )
@@ -32,7 +32,7 @@ class MemberGroup(models.Model):
         db_table = "member_group"
         ordering = ["name", "id"]
         constraints = [
-            models.UniqueConstraint(fields=["organization", "name"], name="member_group_name_unique"),
+            models.UniqueConstraint(fields=["organization", "name"], name=GROUP_NAME_UNIQUE_CONSTRAINT),
         ]
 
     def __str__(self) -> str:
