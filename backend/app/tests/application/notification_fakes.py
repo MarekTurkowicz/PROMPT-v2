@@ -88,8 +88,9 @@ class InMemoryNotificationRepository:
 
 
 class FakeMemberRepository:
-    def __init__(self, members: dict[int, int]) -> None:
+    def __init__(self, members: dict[int, int], status: MemberStatus = MemberStatus.ACTIVE) -> None:
         self.members = members
+        self.status = status
 
     def exists(self, organization_id: int, user_id: int) -> bool:
         return user_id in self.members
@@ -101,7 +102,7 @@ class FakeMemberRepository:
         member_id = self.members.get(user_id)
         if member_id is None:
             return None
-        return OrganizationMember(member_id, user_id, organization_id, MemberStatus.ACTIVE)
+        return OrganizationMember(member_id, user_id, organization_id, self.status)
 
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
         return member_entity

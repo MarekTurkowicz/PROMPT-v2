@@ -6,7 +6,8 @@ class Notification(models.Model):
     """
     Represents one organization member's notification about an activity log entry. The entry
     says who did what and when; deleting it deletes its notifications. ``content`` (PostgreSQL
-    jsonb) holds the title and body. ``seen_at`` clears the bell, ``read_at`` marks the item as read.
+    jsonb) holds the parameters of the frontend message template. ``seen_at`` clears the bell,
+    ``read_at`` marks the item as read.
     """
 
     activity_log_entry = models.ForeignKey(
@@ -49,4 +50,4 @@ class Notification(models.Model):
         ]
 
     def __str__(self) -> str:
-        return f"{self.recipient}: {self.content.get('title') or self.activity_log_entry_id}"
+        return f"{self.recipient}: {self.activity_log_entry_id}"

@@ -1,6 +1,7 @@
 from collections.abc import Set
 from datetime import datetime
 
+from django.db import transaction
 from django.db.models import QuerySet, Value
 from django.db.models.functions import Coalesce
 
@@ -82,6 +83,8 @@ class NotificationRepository(NotificationPort):
 
     @staticmethod
     def _update_and_return_ids(models: QuerySet[NotificationModel], **changes: object) -> list[int]:
-        ids = sorted(models.values_list("pk", flat=True))
-        NotificationModel.objects.filter(pk__in=ids).update(**changes)
+        # Without the lock, a concurrent change could make the selected rows no longer match the filter.
+        with transaction.atomic():
+            ids = sorted(models.select_for_update().values_list("pk", flat=True))
+            NotificationModel.objects.filter(pk__in=ids).update(**changes)
         return ids
