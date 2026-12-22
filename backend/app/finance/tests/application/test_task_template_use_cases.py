@@ -8,6 +8,7 @@ from app.access.core.application.authorizer import Authorizer
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError
 from app.finance.core.application.create_task_template_use_case import CreateTaskTemplateUseCase
+from app.finance.core.application.delete_task_templates_use_case import DeleteTaskTemplatesUseCase
 from app.finance.core.application.get_task_template_list_use_case import GetTaskTemplateListUseCase
 from app.finance.core.application.update_task_template_use_case import UpdateTaskTemplateUseCase
 from app.finance.core.application.update_task_templates_use_case import UpdateTaskTemplatesUseCase
@@ -20,9 +21,14 @@ from app.finance.core.domain.exceptions import (
     InvalidTaskTemplateTitleError,
     TaskTemplateNotFoundError,
 )
-from app.finance.core.domain.task_template_bulk_results import SkippedTaskTemplate, UpdateTaskTemplatesResult
+from app.finance.core.domain.task_template_bulk_results import (
+    DeleteTaskTemplatesResult,
+    SkippedTaskTemplate,
+    UpdateTaskTemplatesResult,
+)
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.finance.core.ports.api.commands.create_task_template_command import CreateTaskTemplateCommand
+from app.finance.core.ports.api.commands.delete_task_templates_command import DeleteTaskTemplatesCommand
 from app.finance.core.ports.api.commands.update_task_template_command import UpdateTaskTemplateCommand
 from app.finance.core.ports.api.commands.update_task_templates_command import UpdateTaskTemplatesCommand
 from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
@@ -40,6 +46,7 @@ ALL_TEMPLATE_PERMISSIONS = frozenset(
         PermissionEnum.CREATE_TASK_TEMPLATE,
         PermissionEnum.UPDATE_TASK_TEMPLATE,
         PermissionEnum.UPDATE_TASK_TEMPLATES,
+        PermissionEnum.DELETE_TASK_TEMPLATES,
     }
 )
 
@@ -502,3 +509,97 @@ def test_update_many_templates_without_permission_is_denied(
         )
 
     assert funding_repository.updated_templates == []
+
+
+# --- DeleteTaskTemplates
+
+
+@pytest.fixture
+def delete_many(
+    funding_repository: FundingRepositoryFake, authorizer: Authorizer
+) -> DeleteTaskTemplatesUseCase:
+    return DeleteTaskTemplatesUseCase(funding_repository, authorizer)
+
+
+def test_deletes_selected_templates_and_reports_skipped(
+    delete_many: DeleteTaskTemplatesUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored: Funding,
+    make_task_template: MakeTemplate,
+    actor: Actor,
+) -> None:
+    funding_repository.templates = [
+        make_task_template(id=1),
+        make_task_template(id=2),
+        make_task_template(id=3, funding_id=9),
+    ]
+
+    result = delete_many.execute(
+        actor, DeleteTaskTemplatesCommand(organization_id=4, funding_id=8, task_template_ids=(2, 1, 3, 99, 2))
+    )
+
+    assert result == DeleteTaskTemplatesResult(
+        deleted_task_template_ids=(2, 1),
+        skipped=(
+            SkippedTaskTemplate(3, TaskTemplateSkipReason.TASK_TEMPLATE_NOT_FOUND),
+            SkippedTaskTemplate(99, TaskTemplateSkipReason.TASK_TEMPLATE_NOT_FOUND),
+        ),
+    )
+    assert funding_repository.deleted_templates == [(8, (2, 1))]
+
+
+def test_deletes_a_single_template_as_a_list_of_one(
+    delete_many: DeleteTaskTemplatesUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored_template: TaskTemplate,
+    actor: Actor,
+) -> None:
+    result = delete_many.execute(
+        actor, DeleteTaskTemplatesCommand(organization_id=4, funding_id=8, task_template_ids=(5,))
+    )
+
+    assert result.deleted_task_template_ids == (5,)
+    assert funding_repository.deleted_templates == [(8, (5,))]
+
+
+def test_delete_with_nothing_found_does_not_touch_the_database(
+    delete_many: DeleteTaskTemplatesUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored: Funding,
+    actor: Actor,
+) -> None:
+    result = delete_many.execute(
+        actor, DeleteTaskTemplatesCommand(organization_id=4, funding_id=8, task_template_ids=(99,))
+    )
+
+    assert result.deleted_task_template_ids == ()
+    assert funding_repository.deleted_templates == []
+
+
+def test_delete_in_foreign_funding_is_not_found(
+    delete_many: DeleteTaskTemplatesUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored_template: TaskTemplate,
+    actor: Actor,
+) -> None:
+    with pytest.raises(FundingNotFoundError):
+        delete_many.execute(
+            actor, DeleteTaskTemplatesCommand(organization_id=5, funding_id=8, task_template_ids=(5,))
+        )
+
+    assert funding_repository.deleted_templates == []
+
+
+@pytest.mark.parametrize("permissions", [without(PermissionEnum.DELETE_TASK_TEMPLATES)])
+def test_delete_templates_without_permission_is_denied(
+    delete_many: DeleteTaskTemplatesUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored_template: TaskTemplate,
+    actor: Actor,
+) -> None:
+    with pytest.raises(AccessDeniedError):
+        delete_many.execute(
+            actor, DeleteTaskTemplatesCommand(organization_id=4, funding_id=8, task_template_ids=(5,))
+        )
+
+    assert funding_repository.deleted_templates == []
