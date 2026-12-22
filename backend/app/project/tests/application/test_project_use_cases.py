@@ -95,6 +95,9 @@ class MemberRepositoryFake:
             return None
         return member
 
+    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
+        raise AssertionError
+
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
         raise AssertionError
 

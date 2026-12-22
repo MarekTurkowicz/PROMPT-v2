@@ -833,7 +833,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 </tr>
 <tr>
 <td><code>NotificationRepository</code></td>
-<td>skrzynka odbiorcy (konto), nieprzeczytane</td>
+<td>skrzynka odbiorcy (członek organizacji), niezobaczone i nieprzeczytane</td>
 </tr>
 <tr>
 <td><code>UnitOfWork</code></td>
@@ -1061,8 +1061,8 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 </tr>
 <tr>
 <td>Z9</td>
-<td><code>notification.created_at</code></td>
-<td>sortowanie i retencja (<code>organization_id</code> – patrz D7)</td>
+<td>odrzucone w wariantach PostgreSQL: bez <code>notification.created_at</code></td>
+<td>data i retencja wynikają z wpisu w historii (<code>activity_id</code>), organizacja z odbiorcy (D7)</td>
 </tr>
 <tr>
 <td>Z10</td>
@@ -1189,9 +1189,14 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 <td>organizacje osoby</td>
 </tr>
 <tr>
-<td>GET/POST</td>
-<td><code>/api/me/notifications</code>, <code>/api/me/notifications/read</code></td>
-<td>skrzynka, oznaczanie przeczytanych</td>
+<td>GET</td>
+<td><code>/api/notification/organizations/{id}/notifications/</code>, <code>…/unseen-count/</code></td>
+<td>skrzynka członka organizacji, licznik niezobaczonych</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/notification/organizations/{id}/notifications/mark/</code>, <code>…/mark-all/</code></td>
+<td>oznaczanie wybranych lub wszystkich powiadomień</td>
 </tr>
 <tr>
 <td>GET/PATCH</td>
@@ -1336,7 +1341,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 <li><strong>Przypomnienia o terminach (P10):</strong> polecenie <code>manage.py send_reminders</code> uruchamiane raz dziennie przez harmonogram kontenera. Tworzy powiadomienia w aplikacji.</li>
 <li><strong>E-mail</strong> (zaproszenia, reset hasła, przypomnienia) jest <strong>wyłączalny</strong> (<code>EMAIL_ENABLED</code>). Bez skonfigurowanego serwera SMTP aplikacja działa w pełni: zaproszenie pokazuje link do skopiowania, a powiadomienia są tylko w aplikacji.</li>
 <li><strong>Raport PDF</strong> generowany synchronicznie z szablonu HTML (WeasyPrint w kontenerze backendu); wykresy jako SVG. Limit czasu 30 s; przy dużych projektach możliwe przejście na zadanie w tle w kolejnej wersji.</li>
-<li><strong>Retencja:</strong> powiadomienia 180 dni (TTL w MongoDB, polecenie czyszczące w wariantach PostgreSQL), historia wg ustawień organizacji (NFR-AUD-02).</li>
+<li><strong>Retencja:</strong> w wariantach PostgreSQL powiadomienie znika razem z wpisem w historii, którego dotyczy (kaskada); w MongoDB po 180 dniach (TTL). Historia wg ustawień organizacji (NFR-AUD-02).</li>
 </ul>
 <hr>
 <h2 id="11-wymagania-niefunkcjonalne">11. Wymagania niefunkcjonalne</h2>
@@ -1588,7 +1593,7 @@ docs/
 <tr>
 <td>D7</td>
 <td><code>notification.organization_id</code>: analiza (A6) chce go do filtrowania po bieżącej organizacji i ukrywania przypomnień po odejściu z niej; model dokumentowy go pomija (odbiorcą jest konto, klucz shardu <code>recipient_user_id</code>)</td>
-<td>dodać jako pole opcjonalne (bez wpływu na klucz shardu), we wszystkich wariantach</td>
+<td>PostgreSQL: pole zbędne, bo odbiorcą jest członek organizacji (<code>organization_member</code>); wariant dokumentowy do dostosowania</td>
 </tr>
 <tr>
 <td>D8</td>
