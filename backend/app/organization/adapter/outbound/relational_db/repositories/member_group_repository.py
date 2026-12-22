@@ -18,6 +18,8 @@ from app.organization.core.domain.exceptions import (
 )
 from app.organization.core.ports.spi.db.repositories.member_group_port import MemberGroupPort
 
+MODEL_FIELDS = {"name": "name", "description": "description", "parent_id": "parent"}
+
 
 class MemberGroupRepository(MemberGroupPort):
     def get_groups_for_organization(self, organization_id: int) -> list[MemberGroupEntity]:
@@ -43,10 +45,11 @@ class MemberGroupRepository(MemberGroupPort):
         _save_with_unique_name(model, force_insert=True)
         return MemberGroupMapper.to_entity(model)
 
-    def update_obj(self, group: MemberGroupEntity) -> MemberGroupEntity:
+    def update_obj(self, group: MemberGroupEntity, fields: frozenset[str]) -> MemberGroupEntity:
         model = MemberGroupMapper.to_model(group)
-        _save_with_unique_name(model, force_update=True)
-        return MemberGroupMapper.to_entity(model)
+        update_fields = [MODEL_FIELDS[field] for field in sorted(fields)]
+        _save_with_unique_name(model, update_fields=update_fields)
+        return MemberGroupMapper.to_entity(MemberGroupModel.objects.get(pk=model.pk))
 
     def delete_by_id(self, group_id: int) -> None:
         try:
@@ -57,11 +60,11 @@ class MemberGroupRepository(MemberGroupPort):
 
 # The check in the use case can lose a race with another request; the database constraint is the last guard.
 def _save_with_unique_name(
-    model: MemberGroupModel, force_insert: bool = False, force_update: bool = False
+    model: MemberGroupModel, force_insert: bool = False, update_fields: list[str] | None = None
 ) -> None:
     try:
         with transaction.atomic():
-            model.save(force_insert=force_insert, force_update=force_update)
+            model.save(force_insert=force_insert, update_fields=update_fields)
     except IntegrityError as error:
         if GROUP_NAME_UNIQUE_CONSTRAINT in str(error):
             raise GroupNameDuplicationError(model.name) from error
@@ -69,6 +72,6 @@ def _save_with_unique_name(
             raise GroupNotFoundError(model.parent_id) from error
         raise
     except DatabaseError as error:
-        if force_update and not MemberGroupModel.objects.filter(pk=model.pk).exists():
+        if update_fields is not None and not MemberGroupModel.objects.filter(pk=model.pk).exists():
             raise GroupNotFoundError(model.pk) from error
         raise

@@ -58,7 +58,8 @@ def test_a_taken_name_in_the_database_is_a_duplicate() -> None:
 def test_update_of_a_missing_group_is_not_found() -> None:
     acme = Organization.objects.create(name="Acme")
     with pytest.raises(GroupNotFoundError):
-        MemberGroupRepository().update_obj(MemberGroup(id=999_999, organization_id=acme.pk, name="X"))
+        missing = MemberGroup(id=999_999, organization_id=acme.pk, name="X")
+        MemberGroupRepository().update_obj(missing, frozenset({"name"}))
 
 
 @pytest.mark.django_db
@@ -71,7 +72,7 @@ def test_update_and_delete_remove_the_memberships() -> None:
     assert group.id is not None
     MemberGroupMember.objects.create(group_id=group.id, member=member)
 
-    renamed = repository.update_obj(replace(group, name="IT"))
+    renamed = repository.update_obj(replace(group, name="IT"), frozenset({"name"}))
     assert MemberGroupModel.objects.get(pk=group.id).name == renamed.name == "IT"
 
     repository.delete_by_id(group.id)
@@ -90,3 +91,18 @@ def test_the_database_refuses_to_delete_a_group_with_subgroups() -> None:
     with pytest.raises(GroupHasSubgroupsError):
         repository.delete_by_id(parent.id)
     assert MemberGroupModel.objects.filter(pk=parent.id).exists()
+
+
+@pytest.mark.django_db
+def test_update_writes_only_the_given_fields() -> None:
+    acme = Organization.objects.create(name="Acme")
+    repository = MemberGroupRepository()
+    parent = repository.create_obj(MemberGroup(id=None, organization_id=acme.pk, name="Dział IT"))
+    group = repository.create_obj(MemberGroup(id=None, organization_id=acme.pk, name="Backend"))
+    assert group.id is not None and parent.id is not None
+    MemberGroupModel.objects.filter(pk=group.id).update(parent_id=parent.id)
+
+    renamed = repository.update_obj(replace(group, name="API"), frozenset({"name"}))
+
+    assert renamed.name == "API"
+    assert renamed.parent_id == parent.id

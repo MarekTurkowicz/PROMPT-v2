@@ -241,3 +241,13 @@ def test_a_superuser_may_move_anywhere() -> None:
     superuser = Actor(user_id=1, is_superuser=True)
     moved, _ = _update(UpdateGroupCommand(organization_id=4, group_id=2, parent_id=4), frozenset(), superuser)
     assert moved.parent_id == 4
+
+
+def test_update_saves_only_the_changed_fields() -> None:
+    _, groups = _update(UpdateGroupCommand(organization_id=4, group_id=2, name="Zespół Alfa", parent_id=1))
+    assert groups.updated_fields == [frozenset({"name"})]
+
+
+def test_update_without_changes_does_not_save() -> None:
+    _, groups = _update(UpdateGroupCommand(organization_id=4, group_id=2, name="Zespół A"))
+    assert groups.updated_fields == []

@@ -44,4 +44,11 @@ class UpdateGroupUseCase(UpdateGroupPort):
             command.organization_id, updated.name, exclude_group_id=group.id
         ):
             raise GroupNameDuplicationError(updated.name)
-        return self._group_repository.update_obj(updated)
+        changed = frozenset(
+            field
+            for field in ("name", "description", "parent_id")
+            if getattr(updated, field) != getattr(group, field)
+        )
+        if not changed:
+            return group
+        return self._group_repository.update_obj(updated, changed)
