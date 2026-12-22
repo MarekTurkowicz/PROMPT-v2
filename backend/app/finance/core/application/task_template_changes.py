@@ -35,3 +35,18 @@ def apply_task_template_changes(
         default_est_hours=est_hours,
         default_due_days=due_days,
     )
+
+
+def check_task_template_defaults(
+    *,
+    default_priority: int | Unset,
+    default_est_hours: Decimal | None | Unset,
+    default_due_days: int | None | Unset,
+) -> None:
+    """Checks the sent defaults alone, so a bulk change rejects a bad value even if no template is found."""
+    if is_not_unset(default_priority):
+        Priority(default_priority)
+    if is_not_unset(default_est_hours) and default_est_hours is not None:
+        EstimatedHours(default_est_hours)
+    if is_not_unset(default_due_days) and default_due_days is not None:
+        DueDays(default_due_days)
