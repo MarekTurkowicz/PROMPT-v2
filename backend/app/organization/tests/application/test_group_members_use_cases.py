@@ -131,11 +131,27 @@ def test_adding_without_permission_denies_access() -> None:
         _add((11,), permissions=GROUP_PERMISSIONS)
 
 
-def test_removes_the_given_members_and_ignores_the_others() -> None:
+def test_removes_the_given_members_and_reports_the_others() -> None:
     groups = _groups()
     use_case = RemoveMembersFromGroupUseCase(groups, Authorizer(AccessRepositoryFake(ALL)))
-    use_case.execute(ACTOR, RemoveMembersFromGroupCommand(4, 2, (15, 99)))
+    result = use_case.execute(ACTOR, RemoveMembersFromGroupCommand(4, 2, (15, 99, 15)))
+    assert result.removed_member_ids == (15,)
+    assert result.skipped == (SkippedGroupMember(99, GroupMemberSkipReason.NOT_IN_GROUP),)
     assert groups.get_member_ids(2) == frozenset()
+
+
+def test_a_member_added_by_a_concurrent_request_is_reported_as_already_in_group() -> None:
+    groups = _groups()
+    groups.added_elsewhere = {12}
+    use_case = AddMembersToGroupUseCase(
+        groups,
+        MemberRepositoryFake(MEMBERS),
+        GroupAccessFake(),
+        Authorizer(AccessRepositoryFake(ALL | GROUP_PERMISSIONS)),
+    )
+    result = use_case.execute(ACTOR, AddMembersToGroupCommand(4, 2, (11, 12)))
+    assert result.added_member_ids == (11,)
+    assert result.skipped == (SkippedGroupMember(12, GroupMemberSkipReason.ALREADY_IN_GROUP),)
 
 
 def test_removing_from_a_missing_group_is_not_found() -> None:

@@ -26,11 +26,12 @@ def test_adds_ignores_duplicates_and_removes_members() -> None:
     jan, ola, ewa = (_member(acme, f"{name}@example.com") for name in ("jan", "ola", "ewa"))
     repository = MemberGroupRepository()
 
-    repository.add_members(group.pk, frozenset({jan.pk, ola.pk}))
-    repository.add_members(group.pk, frozenset({ola.pk, ewa.pk}))
+    assert repository.add_members(group.pk, frozenset({jan.pk, ola.pk})) == {jan.pk, ola.pk}
+    assert repository.add_members(group.pk, frozenset({ola.pk, ewa.pk})) == {ewa.pk}
     assert repository.get_member_ids(group.pk) == {jan.pk, ola.pk, ewa.pk}
+    assert repository.get_member_ids(group.pk, among=frozenset({jan.pk, 999_999})) == {jan.pk}
 
-    repository.remove_members(group.pk, frozenset({jan.pk, 999_999}))
+    assert repository.remove_members(group.pk, frozenset({jan.pk, 999_999})) == {jan.pk}
     assert repository.get_member_ids(group.pk) == {ola.pk, ewa.pk}
 
 

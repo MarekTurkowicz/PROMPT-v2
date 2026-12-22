@@ -13,3 +13,9 @@ class SkippedGroupMember:
 class AddGroupMembersResult:
     added_member_ids: tuple[int, ...]
     skipped: tuple[SkippedGroupMember, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class RemoveGroupMembersResult:
+    removed_member_ids: tuple[int, ...]
+    skipped: tuple[SkippedGroupMember, ...]

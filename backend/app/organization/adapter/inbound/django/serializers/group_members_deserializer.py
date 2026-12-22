@@ -19,7 +19,7 @@ class AddMembersToGroupDeserializer(serializers.Serializer[AddMembersToGroupComm
 
 
 class RemoveMembersFromGroupDeserializer(serializers.Serializer[RemoveMembersFromGroupCommand]):
-    member_ids = serializers.CharField()
+    member_ids = serializers.CharField(allow_blank=True)
 
     def validate_member_ids(self, value: str) -> list[int]:
         parts = [part.strip() for part in value.split(",") if part.strip()]

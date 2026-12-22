@@ -3,7 +3,7 @@ from django.db import connection
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.ports.spi.db.repositories.group_access_port import GroupAccessPort
 
-# Only organization-wide grants (project_id IS NULL) count; UNION in the recursive part stops on group cycles.
+# Grants in projects count too, so nobody hands out a project role they lack; UNION stops on group cycles.
 GROUP_PERMISSIONS_QUERY = """
 WITH RECURSIVE
 group_chain AS (
@@ -19,8 +19,7 @@ SELECT DISTINCT permission
 FROM role_assignment AS ra
 JOIN role AS r ON r.id = ra.role_id AND r.organization_id = %(organization_id)s
 CROSS JOIN LATERAL UNNEST(r.permissions) AS permission
-WHERE ra.project_id IS NULL
-  AND ra.group_id IN (SELECT id FROM group_chain)
+WHERE ra.group_id IN (SELECT id FROM group_chain)
 """
 
 KNOWN_PERMISSIONS = frozenset(PermissionEnum)

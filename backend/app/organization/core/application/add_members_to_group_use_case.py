@@ -40,7 +40,7 @@ class AddMembersToGroupUseCase(AddMembersToGroupPort):
 
         requested = tuple(dict.fromkeys(command.member_ids))
         members = {m.id: m for m in self._member_repository.get_by_ids(organization_id, frozenset(requested))}
-        current = self._group_repository.get_member_ids(command.group_id)
+        current = self._group_repository.get_member_ids(command.group_id, among=frozenset(requested))
 
         added: list[int] = []
         skipped: list[SkippedGroupMember] = []
@@ -59,5 +59,12 @@ class AddMembersToGroupUseCase(AddMembersToGroupPort):
             # Members of a group get its roles and those of its parents, so adding them is a role grant.
             inherited = self._group_access.get_group_permissions(organization_id, command.group_id)
             self._authorizer.authorize_grant(actor, organization_id, inherited)
-            self._group_repository.add_members(command.group_id, frozenset(added))
+            inserted = self._group_repository.add_members(command.group_id, frozenset(added))
+            # Someone else may have added a member in the meantime; report only what this request did.
+            skipped += [
+                SkippedGroupMember(member_id, GroupMemberSkipReason.ALREADY_IN_GROUP)
+                for member_id in added
+                if member_id not in inserted
+            ]
+            added = [member_id for member_id in added if member_id in inserted]
         return AddGroupMembersResult(added_member_ids=tuple(added), skipped=tuple(skipped))
