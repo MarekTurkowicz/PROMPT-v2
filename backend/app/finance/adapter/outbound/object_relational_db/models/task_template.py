@@ -15,8 +15,7 @@ CREATE TABLE task_template (
     default_status_id  bigint REFERENCES task_status (id) ON DELETE SET NULL,
     default_priority   priority_d NOT NULL,
     default_est_hours  est_hours_d,
-    default_due_days   due_days_d,
-    mandatory          boolean NOT NULL
+    default_due_days   due_days_d
 )
 """,
 )
