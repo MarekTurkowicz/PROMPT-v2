@@ -10,9 +10,13 @@ from app.finance.adapter.outbound.relational_db.models.project_funding import Pr
 from app.finance.adapter.outbound.relational_db.models.task_template import TaskTemplate as TaskTemplateModel
 from app.finance.adapter.outbound.relational_db.repositories.funding_repository import FundingRepository
 from app.finance.core.domain.entities.funding import Funding
+from app.finance.core.domain.entities.task_template import TaskTemplate
 from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import FundingInUseError, FundingNotFoundError
+from app.finance.core.domain.value_objects.due_days import DueDays
 from app.organization.adapter.outbound.relational_db.models.organization import Organization
+from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
+from app.task.core.domain.value_objects.priority import Priority
 
 CreateFunding = Callable[..., FundingModel]
 AttachToProject = Callable[..., ProjectFunding]
@@ -285,3 +289,31 @@ def test_returns_task_templates_of_one_funding_ordered_by_id(
     assert templates[1].default_est_hours.value == Decimal("2.50")
     assert templates[1].default_due_days is not None
     assert templates[1].default_due_days.value == 14
+
+
+def test_creates_task_template(
+    repository: FundingRepository,
+    organization_model: Organization,
+    create_funding_model: CreateFunding,
+    make_task_template: Callable[..., TaskTemplate],
+) -> None:
+    funding = create_funding_model(organization_model, "Grant")
+
+    created = repository.create_task_template(
+        make_task_template(
+            id=None,
+            funding_id=funding.pk,
+            default_priority=Priority(4),
+            default_est_hours=EstimatedHours(Decimal("2.50")),
+            default_due_days=DueDays(7),
+        )
+    )
+
+    assert created.id is not None
+    stored = TaskTemplateModel.objects.get(pk=created.id)
+    assert stored.funding_id == funding.pk
+    assert stored.title == "Final report"
+    assert stored.default_priority == 4
+    assert stored.default_est_hours == Decimal("2.50")
+    assert stored.default_due_days == 7
+    assert stored.default_status_id is None

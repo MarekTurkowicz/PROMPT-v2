@@ -40,6 +40,9 @@ from app.finance.adapter.outbound.relational_db.repositories.funding_repository 
     FundingRepository,
 )
 from app.finance.core.application.create_funding_use_case import CreateFundingUseCase
+from app.finance.core.application.create_task_template_use_case import (
+    CreateTaskTemplateUseCase,
+)
 from app.finance.core.application.delete_fundings_use_case import DeleteFundingsUseCase
 from app.finance.core.application.get_funding_use_case import GetFundingUseCase
 from app.finance.core.application.get_organization_funding_list_use_case import (
@@ -51,6 +54,7 @@ from app.finance.core.application.get_task_template_list_use_case import (
 from app.finance.core.application.update_funding_use_case import UpdateFundingUseCase
 from app.finance.core.application.update_fundings_use_case import UpdateFundingsUseCase
 from app.finance.core.ports.api.create_funding_port import CreateFundingPort
+from app.finance.core.ports.api.create_task_template_port import CreateTaskTemplatePort
 from app.finance.core.ports.api.delete_fundings_port import DeleteFundingsPort
 from app.finance.core.ports.api.get_funding_port import GetFundingPort
 from app.finance.core.ports.api.get_organization_funding_list_port import (
@@ -144,6 +148,7 @@ class DependenciesContainer:
     update_fundings: UpdateFundingsPort
     delete_fundings: DeleteFundingsPort
     get_task_template_list: GetTaskTemplateListPort
+    create_task_template: CreateTaskTemplatePort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -222,6 +227,10 @@ class DependenciesContainer:
             authorizer=self.authorizer,
         )
         self.get_task_template_list = GetTaskTemplateListUseCase(
+            funding_repository=self.repositories[FundingPort],
+            authorizer=self.authorizer,
+        )
+        self.create_task_template = CreateTaskTemplateUseCase(
             funding_repository=self.repositories[FundingPort],
             authorizer=self.authorizer,
         )

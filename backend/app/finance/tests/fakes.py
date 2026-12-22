@@ -9,6 +9,7 @@ from app.organization.core.domain.entities.organization import Organization
 from app.shared.core.domain.entity_list_page import EntityListPage
 
 CREATED_FUNDING_ID = 8
+CREATED_TEMPLATE_ID = 21
 
 
 class OrganizationRepositoryFake:
@@ -47,6 +48,7 @@ class FundingRepositoryFake:
         self.updated: list[Funding] = []
         self.updated_many: list[tuple[Funding, ...]] = []
         self.deleted_many: list[tuple[int, ...]] = []
+        self.created_templates: list[TaskTemplate] = []
 
     def add(self, *fundings: Funding) -> None:
         for funding in fundings:
@@ -86,6 +88,10 @@ class FundingRepositoryFake:
 
     def get_task_template_list(self, funding_id: int) -> tuple[TaskTemplate, ...]:
         return tuple(template for template in self.templates if template.funding_id == funding_id)
+
+    def create_task_template(self, template_entity: TaskTemplate) -> TaskTemplate:
+        self.created_templates.append(template_entity)
+        return replace(template_entity, id=CREATED_TEMPLATE_ID)
 
 
 class AccessRepositoryFake:

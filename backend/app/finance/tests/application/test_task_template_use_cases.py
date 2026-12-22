@@ -1,26 +1,56 @@
 from collections.abc import Callable
+from dataclasses import replace
+from decimal import Decimal
 
 import pytest
 
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError
+from app.finance.core.application.create_task_template_use_case import CreateTaskTemplateUseCase
 from app.finance.core.application.get_task_template_list_use_case import GetTaskTemplateListUseCase
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.entities.task_template import TaskTemplate
-from app.finance.core.domain.exceptions import FundingNotFoundError
+from app.finance.core.domain.exceptions import (
+    FundingNotFoundError,
+    InvalidDueDaysError,
+    InvalidTaskTemplateTitleError,
+)
+from app.finance.core.domain.value_objects.due_days import DueDays
+from app.finance.core.ports.api.commands.create_task_template_command import CreateTaskTemplateCommand
 from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
-from app.finance.tests.fakes import FundingRepositoryFake
+from app.finance.tests.fakes import CREATED_TEMPLATE_ID, FundingRepositoryFake
 from app.shared.core.ports.api.actor import Actor
+from app.task.core.domain.exceptions import InvalidEstimatedHoursError, InvalidPriorityError
+from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
+from app.task.core.domain.value_objects.priority import Priority
 
 MakeTemplate = Callable[..., TaskTemplate]
 
-ALL_TEMPLATE_PERMISSIONS = frozenset({PermissionEnum.GET_TASK_TEMPLATE_LIST})
+ALL_TEMPLATE_PERMISSIONS = frozenset(
+    {
+        PermissionEnum.GET_TASK_TEMPLATE_LIST,
+        PermissionEnum.CREATE_TASK_TEMPLATE,
+    }
+)
+
+
+def without(permission: PermissionEnum) -> frozenset[PermissionEnum]:
+    return ALL_TEMPLATE_PERMISSIONS - {permission}
 
 
 @pytest.fixture
 def permissions() -> frozenset[PermissionEnum]:
     return ALL_TEMPLATE_PERMISSIONS
+
+
+@pytest.fixture
+def stored(funding_repository: FundingRepositoryFake, funding: Funding) -> Funding:
+    funding_repository.add(funding)
+    return funding
+
+
+# --- GetTaskTemplateList
 
 
 @pytest.fixture
@@ -65,7 +95,7 @@ def test_list_of_missing_funding_is_not_found(get_list: GetTaskTemplateListUseCa
         get_list.execute(actor, GetTaskTemplateListQuery(organization_id=4, funding_id=8))
 
 
-@pytest.mark.parametrize("permissions", [frozenset({PermissionEnum.GET_FUNDING})])
+@pytest.mark.parametrize("permissions", [without(PermissionEnum.GET_TASK_TEMPLATE_LIST)])
 def test_list_without_permission_is_denied(
     get_list: GetTaskTemplateListUseCase,
     funding_repository: FundingRepositoryFake,
@@ -76,3 +106,124 @@ def test_list_without_permission_is_denied(
 
     with pytest.raises(AccessDeniedError):
         get_list.execute(actor, GetTaskTemplateListQuery(organization_id=4, funding_id=8))
+
+
+# --- CreateTaskTemplate
+
+
+@pytest.fixture
+def create(funding_repository: FundingRepositoryFake, authorizer: Authorizer) -> CreateTaskTemplateUseCase:
+    return CreateTaskTemplateUseCase(funding_repository, authorizer)
+
+
+def test_creates_task_template_of_the_funding(
+    create: CreateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored: Funding,
+    make_task_template: MakeTemplate,
+    actor: Actor,
+) -> None:
+    created = create.execute(
+        actor,
+        CreateTaskTemplateCommand(
+            organization_id=4,
+            funding_id=8,
+            title="  Final report  ",
+            default_priority=5,
+            description="Opis",
+            default_est_hours=Decimal("4.50"),
+            default_due_days=30,
+        ),
+    )
+
+    expected = make_task_template(
+        id=None,
+        title="Final report",
+        description="Opis",
+        default_priority=Priority(5),
+        default_est_hours=EstimatedHours(Decimal("4.50")),
+        default_due_days=DueDays(30),
+    )
+    assert created == replace(expected, id=CREATED_TEMPLATE_ID)
+    assert funding_repository.created_templates == [expected]
+
+
+def test_create_uses_default_priority_and_no_optional_defaults(
+    create: CreateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored: Funding,
+    actor: Actor,
+) -> None:
+    create.execute(actor, CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="Report"))
+
+    (created,) = funding_repository.created_templates
+    assert created.default_priority == Priority(3)
+    assert created.default_est_hours is None
+    assert created.default_due_days is None
+
+
+@pytest.mark.parametrize(
+    ("command", "error_type"),
+    [
+        (
+            CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="  "),
+            InvalidTaskTemplateTitleError,
+        ),
+        (
+            CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="R", default_priority=6),
+            InvalidPriorityError,
+        ),
+        (
+            CreateTaskTemplateCommand(
+                organization_id=4, funding_id=8, title="R", default_est_hours=Decimal("0")
+            ),
+            InvalidEstimatedHoursError,
+        ),
+        (
+            CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="R", default_due_days=-1),
+            InvalidDueDaysError,
+        ),
+    ],
+    ids=["blank-title", "priority-out-of-range", "zero-hours", "negative-days"],
+)
+def test_create_rejects_invalid_template_without_saving(
+    create: CreateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored: Funding,
+    actor: Actor,
+    command: CreateTaskTemplateCommand,
+    error_type: type[Exception],
+) -> None:
+    with pytest.raises(error_type):
+        create.execute(actor, command)
+
+    assert funding_repository.created_templates == []
+
+
+@pytest.mark.parametrize("organization_id", [5, None], ids=["other-organization", "without-organization"])
+def test_create_for_foreign_funding_is_not_found(
+    create: CreateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    make_funding: Callable[..., Funding],
+    actor: Actor,
+    organization_id: int | None,
+) -> None:
+    funding_repository.add(make_funding(organization_id=organization_id))
+
+    with pytest.raises(FundingNotFoundError):
+        create.execute(actor, CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="Report"))
+
+    assert funding_repository.created_templates == []
+
+
+@pytest.mark.parametrize("permissions", [without(PermissionEnum.CREATE_TASK_TEMPLATE)])
+def test_create_without_permission_is_denied(
+    create: CreateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored: Funding,
+    actor: Actor,
+) -> None:
+    with pytest.raises(AccessDeniedError):
+        create.execute(actor, CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="Report"))
+
+    assert funding_repository.created_templates == []

@@ -86,3 +86,9 @@ class FundingRepository(FundingPort):
     def get_task_template_list(self, funding_id: int) -> tuple[TaskTemplateEntity, ...]:
         models = TaskTemplateModel.objects.filter(funding_id=funding_id).order_by("id")
         return tuple(TaskTemplateMapper.to_entity(model) for model in models)
+
+    def create_task_template(self, template_entity: TaskTemplateEntity) -> TaskTemplateEntity:
+        model = TaskTemplateMapper.to_model(template_entity)
+        model.pk = None
+        model.save(force_insert=True)
+        return TaskTemplateMapper.to_entity(model)

@@ -8,8 +8,9 @@ from rest_framework.response import Response
 
 from app.finance.adapter.inbound.django.task_template_view import FundingTaskTemplatesView
 from app.finance.core.domain.entities.task_template import TaskTemplate
-from app.finance.core.domain.exceptions import FundingNotFoundError
+from app.finance.core.domain.exceptions import FundingNotFoundError, InvalidTaskTemplateTitleError
 from app.finance.core.domain.value_objects.due_days import DueDays
+from app.finance.core.ports.api.commands.create_task_template_command import CreateTaskTemplateCommand
 from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
 from app.finance.tests.api.support import TASK_TEMPLATES_URL, UseCaseFake
 from app.shared.core.ports.api.actor import Actor
@@ -83,6 +84,119 @@ def test_missing_funding_is_not_found(get_templates: Callable[..., Response], us
 
 def test_requires_authentication(get_templates: Callable[..., Response], use_case: UseCaseFake) -> None:
     response = get_templates(authenticated=False)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert use_case.argument is None
+
+
+@pytest.fixture
+def template_payload() -> dict[str, object]:
+    return {
+        "id": 5,
+        "funding_id": 8,
+        "title": "Final report",
+        "description": "Opis",
+        "default_priority": 4,
+        "default_est_hours": "2.50",
+        "default_due_days": 30,
+    }
+
+
+@pytest.fixture
+def create_template(
+    call_view: CallView, use_case: UseCaseFake, template: TaskTemplate
+) -> Callable[..., Response]:
+    use_case.result = template
+    view = FundingTaskTemplatesView.as_view(create_task_template=use_case)
+
+    def post(body: dict[str, object], authenticated: bool = True) -> Response:
+        return call_view(
+            view,
+            "post",
+            TASK_TEMPLATES_URL,
+            body=body,
+            authenticated=authenticated,
+            organization_id=4,
+            funding_id=8,
+        )
+
+    return post
+
+
+def test_creates_task_template(
+    create_template: Callable[..., Response], use_case: UseCaseFake, template_payload: dict[str, object]
+) -> None:
+    response = create_template(
+        {
+            "title": "Final report",
+            "description": "Opis",
+            "default_priority": 4,
+            "default_est_hours": "2.50",
+            "default_due_days": 30,
+        }
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.data == template_payload
+    assert use_case.actor == Actor(user_id=4, is_superuser=False)
+    assert use_case.argument == CreateTaskTemplateCommand(
+        organization_id=4,
+        funding_id=8,
+        title="Final report",
+        description="Opis",
+        default_priority=4,
+        default_est_hours=Decimal("2.50"),
+        default_due_days=30,
+    )
+
+
+def test_create_fills_defaults(create_template: Callable[..., Response], use_case: UseCaseFake) -> None:
+    create_template({"title": "Report"})
+
+    assert use_case.argument == CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="Report")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"title": "R", "default_priority": "high"},
+        {"title": "R", "default_est_hours": "1.234"},
+        {"title": "R", "default_est_hours": "10000.00"},
+        {"title": "R", "default_due_days": "soon"},
+    ],
+    ids=[
+        "no-title",
+        "priority-not-a-number",
+        "three-decimals",
+        "hours-over-numeric-6-2",
+        "days-not-a-number",
+    ],
+)
+def test_create_rejects_malformed_body(
+    create_template: Callable[..., Response], use_case: UseCaseFake, body: dict[str, object]
+) -> None:
+    response = create_template(body)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert use_case.argument is None
+
+
+def test_create_returns_domain_error_code(
+    create_template: Callable[..., Response], use_case: UseCaseFake
+) -> None:
+    use_case.error = InvalidTaskTemplateTitleError("a" * 201, "too long")
+
+    response = create_template({"title": "a" * 201})
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert response.data["code"] == "finance.invalid_task_template_title"
+
+
+def test_create_requires_authentication(
+    create_template: Callable[..., Response], use_case: UseCaseFake
+) -> None:
+    response = create_template({"title": "Report"}, authenticated=False)
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert use_case.argument is None
