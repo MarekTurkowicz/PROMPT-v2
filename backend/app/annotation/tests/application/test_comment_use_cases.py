@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -8,17 +9,23 @@ from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError
 from app.annotation.core.application.comment_target_checker import CommentTargetChecker
 from app.annotation.core.application.create_comment_use_case import CreateCommentUseCase
+from app.annotation.core.application.delete_comment_use_case import DeleteCommentUseCase
 from app.annotation.core.application.get_comment_list_use_case import GetCommentListUseCase
+from app.annotation.core.application.update_comment_use_case import UpdateCommentUseCase
 from app.annotation.core.domain.comment_thread import CommentThread
 from app.annotation.core.domain.entities.comment import Comment
 from app.annotation.core.domain.exceptions import (
     CommentAuthorNotMemberError,
+    CommentNotFoundError,
     InvalidCommentContentError,
     InvalidCommentTargetError,
     InvalidParentCommentError,
+    NotCommentAuthorError,
 )
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
 from app.annotation.core.ports.api.commands.create_comment_command import CreateCommentCommand
+from app.annotation.core.ports.api.commands.delete_comment_command import DeleteCommentCommand
+from app.annotation.core.ports.api.commands.update_comment_command import UpdateCommentCommand
 from app.annotation.core.ports.api.queries.get_comment_list_query import GetCommentListQuery
 from app.organization.core.domain.entities.organization_member import OrganizationMember
 from app.organization.core.domain.enums.member_status import MemberStatus
@@ -41,10 +48,12 @@ class CommentRepositoryFake:
     def __init__(self, *comments: Comment) -> None:
         self.comments = {comment.id: comment for comment in comments}
         self.created: list[Comment] = []
+        self.updated: list[Comment] = []
+        self.deleted: list[int] = []
         self.page_calls: list[tuple[int | None, int | None, int, int]] = []
 
-    def get_by_id(self, comment_id: int) -> Comment | None:
-        return self.comments.get(comment_id)
+    def get_by_id(self, organization_id: int, comment_id: int) -> Comment | None:
+        return self.comments.get(comment_id) if organization_id == ORGANIZATION_ID else None
 
     def get_thread_page(
         self, task_id: int | None, project_id: int | None, limit: int, offset: int
@@ -55,6 +64,13 @@ class CommentRepositoryFake:
     def create_obj(self, comment: Comment) -> Comment:
         self.created.append(comment)
         return comment
+
+    def update_content(self, comment: Comment) -> Comment:
+        self.updated.append(comment)
+        return comment
+
+    def delete_with_replies(self, comment_id: int) -> None:
+        self.deleted.append(comment_id)
 
 
 class TaskRepositoryFake:
@@ -135,10 +151,10 @@ def _create_use_case(
     )
 
 
-def _root(task_id: int | None = TASK_ID, parent_id: int | None = None) -> Comment:
+def _root(task_id: int | None = TASK_ID, parent_id: int | None = None, author_id: int = MEMBER_ID) -> Comment:
     return Comment(
         id=50,
-        author_id=MEMBER_ID,
+        author_id=author_id,
         content=CommentContent("Root"),
         task_id=task_id,
         project_id=PROJECT_ID if task_id is None else None,
@@ -267,4 +283,95 @@ def test_creating_requires_its_permission() -> None:
     with pytest.raises(AccessDeniedError):
         _create_use_case(CommentRepositoryFake(), PermissionEnum.GET_COMMENT_LIST).execute(
             ACTOR, CreateCommentCommand(ORGANIZATION_ID, "Hello", task_id=TASK_ID)
+        )
+
+
+def _update_use_case(repository: CommentRepositoryFake, *permissions: PermissionEnum) -> UpdateCommentUseCase:
+    return UpdateCommentUseCase(
+        repository,
+        MemberRepositoryFake(MemberStatus.ACTIVE),
+        Authorizer(AccessRepositoryFake(*permissions)),
+    )
+
+
+def _delete_use_case(repository: CommentRepositoryFake, *permissions: PermissionEnum) -> DeleteCommentUseCase:
+    return DeleteCommentUseCase(
+        repository,
+        MemberRepositoryFake(MemberStatus.ACTIVE),
+        Authorizer(AccessRepositoryFake(*permissions)),
+    )
+
+
+def test_author_edits_only_the_content() -> None:
+    repository = CommentRepositoryFake(_root())
+
+    _update_use_case(repository, PermissionEnum.UPDATE_COMMENT).execute(
+        ACTOR, UpdateCommentCommand(ORGANIZATION_ID, 50, "Changed")
+    )
+
+    assert repository.updated == [replace(_root(), content=CommentContent("Changed"))]
+
+
+@pytest.mark.parametrize("actor", [ACTOR, SUPERUSER])
+def test_nobody_edits_a_comment_of_another_member(actor: Actor) -> None:
+    repository = CommentRepositoryFake(_root(author_id=MEMBER_ID + 1))
+    use_case = _update_use_case(repository, PermissionEnum.UPDATE_COMMENT, PermissionEnum.MODERATE_COMMENTS)
+
+    with pytest.raises(NotCommentAuthorError):
+        use_case.execute(actor, UpdateCommentCommand(ORGANIZATION_ID, 50, "Changed"))
+    assert repository.updated == []
+
+
+@pytest.mark.parametrize(
+    ("organization_id", "comment_id"), [(ORGANIZATION_ID, 51), (ORGANIZATION_ID + 1, 50)]
+)
+def test_does_not_change_a_comment_outside_the_organization(organization_id: int, comment_id: int) -> None:
+    repository = CommentRepositoryFake(_root())
+
+    with pytest.raises(CommentNotFoundError):
+        _update_use_case(repository, PermissionEnum.UPDATE_COMMENT).execute(
+            ACTOR, UpdateCommentCommand(organization_id, comment_id, "Changed")
+        )
+    with pytest.raises(CommentNotFoundError):
+        _delete_use_case(repository, PermissionEnum.DELETE_COMMENT).execute(
+            ACTOR, DeleteCommentCommand(organization_id, comment_id)
+        )
+    assert repository.updated == []
+    assert repository.deleted == []
+
+
+def test_author_deletes_own_comment() -> None:
+    repository = CommentRepositoryFake(_root())
+
+    _delete_use_case(repository, PermissionEnum.DELETE_COMMENT).execute(
+        ACTOR, DeleteCommentCommand(ORGANIZATION_ID, 50)
+    )
+
+    assert repository.deleted == [50]
+
+
+def test_deleting_a_comment_of_another_member_requires_moderation() -> None:
+    repository = CommentRepositoryFake(_root(author_id=MEMBER_ID + 1))
+    command = DeleteCommentCommand(ORGANIZATION_ID, 50)
+
+    with pytest.raises(AccessDeniedError):
+        _delete_use_case(repository, PermissionEnum.DELETE_COMMENT).execute(ACTOR, command)
+    assert repository.deleted == []
+
+    _delete_use_case(repository, PermissionEnum.DELETE_COMMENT, PermissionEnum.MODERATE_COMMENTS).execute(
+        ACTOR, command
+    )
+    assert repository.deleted == [50]
+
+
+def test_editing_and_deleting_require_their_permissions() -> None:
+    repository = CommentRepositoryFake(_root())
+
+    with pytest.raises(AccessDeniedError):
+        _update_use_case(repository, PermissionEnum.DELETE_COMMENT).execute(
+            ACTOR, UpdateCommentCommand(ORGANIZATION_ID, 50, "Changed")
+        )
+    with pytest.raises(AccessDeniedError):
+        _delete_use_case(repository, PermissionEnum.UPDATE_COMMENT).execute(
+            ACTOR, DeleteCommentCommand(ORGANIZATION_ID, 50)
         )

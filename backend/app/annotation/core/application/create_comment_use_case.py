@@ -55,7 +55,7 @@ class CreateCommentUseCase(CreateCommentPort):
         )
 
     def _check_parent(self, parent_id: int, command: CreateCommentCommand) -> None:
-        parent = self._comment_repository.get_by_id(parent_id)
+        parent = self._comment_repository.get_by_id(command.organization_id, parent_id)
         if parent is None or not parent.can_be_replied_in(command.task_id, command.project_id):
             raise InvalidParentCommentError(
                 parent_id,

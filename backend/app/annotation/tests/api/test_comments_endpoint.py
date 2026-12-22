@@ -25,7 +25,12 @@ def author() -> OrganizationMember:
     role = Role.objects.create(
         organization=organization,
         name="Commenter",
-        permissions=["annotation.get_comment_list", "annotation.create_comment"],
+        permissions=[
+            "annotation.get_comment_list",
+            "annotation.create_comment",
+            "annotation.update_comment",
+            "annotation.delete_comment",
+        ],
     )
     RoleAssignment.objects.create(role=role, member=member)
     return member
@@ -107,6 +112,45 @@ def test_task_of_another_organization_is_not_found(client: APIClient, task: Task
 
     assert client.get(url).status_code == status.HTTP_404_NOT_FOUND
     assert client.post(url, {"content": "Hello"}, format="json").status_code == status.HTTP_404_NOT_FOUND
+
+
+def _comment_url(comment: Comment, organization_id: int) -> str:
+    return f"/api/annotation/organizations/{organization_id}/comments/{comment.pk}/"
+
+
+def test_author_edits_and_deletes_the_comment(
+    client: APIClient, author: OrganizationMember, task: Task
+) -> None:
+    comment = Comment.objects.create(task=task, author=author, content="Old")
+    Comment.objects.create(task=task, author=author, content="Reply", parent=comment)
+    url = _comment_url(comment, author.organization_id)
+
+    edited = client.patch(url, {"content": "New"}, format="json")
+    assert (edited.status_code, edited.data["content"]) == (status.HTTP_200_OK, "New")
+    assert client.patch(url, {"content": " "}, format="json").status_code == status.HTTP_400_BAD_REQUEST
+
+    assert client.delete(url).status_code == status.HTTP_204_NO_CONTENT
+    assert not Comment.objects.exists()
+    assert client.delete(url).status_code == status.HTTP_404_NOT_FOUND
+
+
+def test_only_a_moderator_deletes_a_comment_of_another_member(
+    client: APIClient, author: OrganizationMember, task: Task
+) -> None:
+    other = OrganizationMember.objects.create(
+        organization=author.organization, user=User.objects.create_user("bob@example.com")
+    )
+    comment = Comment.objects.create(task=task, author=other, content="Bob")
+    url = _comment_url(comment, author.organization_id)
+
+    assert client.patch(url, {"content": "New"}, format="json").status_code == status.HTTP_403_FORBIDDEN
+    assert client.delete(url).status_code == status.HTTP_403_FORBIDDEN
+
+    role = Role.objects.create(
+        organization=author.organization, name="Moderator", permissions=["annotation.moderate_comments"]
+    )
+    RoleAssignment.objects.create(role=role, member=author)
+    assert client.delete(url).status_code == status.HTTP_204_NO_CONTENT
 
 
 def test_requires_login(task: Task) -> None:

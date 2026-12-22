@@ -41,9 +41,13 @@ from app.annotation.adapter.outbound.relational_db.repositories.comment_reposito
 )
 from app.annotation.core.application.comment_target_checker import CommentTargetChecker
 from app.annotation.core.application.create_comment_use_case import CreateCommentUseCase
+from app.annotation.core.application.delete_comment_use_case import DeleteCommentUseCase
 from app.annotation.core.application.get_comment_list_use_case import GetCommentListUseCase
+from app.annotation.core.application.update_comment_use_case import UpdateCommentUseCase
 from app.annotation.core.ports.api.create_comment_port import CreateCommentPort
+from app.annotation.core.ports.api.delete_comment_port import DeleteCommentPort
 from app.annotation.core.ports.api.get_comment_list_port import GetCommentListPort
+from app.annotation.core.ports.api.update_comment_port import UpdateCommentPort
 from app.annotation.core.ports.spi.db.repositories.comment_port import CommentPort
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (
     OrganizationMemberRepository,
@@ -124,6 +128,8 @@ class DependenciesContainer:
     create_project: CreateProjectPort
     get_comment_list: GetCommentListPort
     create_comment: CreateCommentPort
+    update_comment: UpdateCommentPort
+    delete_comment: DeleteCommentPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -189,6 +195,16 @@ class DependenciesContainer:
             comment_repository=self.repositories[CommentPort],
             member_repository=self.repositories[OrganizationMemberPort],
             target_checker=comment_target_checker,
+            authorizer=self.authorizer,
+        )
+        self.update_comment = UpdateCommentUseCase(
+            comment_repository=self.repositories[CommentPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.delete_comment = DeleteCommentUseCase(
+            comment_repository=self.repositories[CommentPort],
+            member_repository=self.repositories[OrganizationMemberPort],
             authorizer=self.authorizer,
         )
 

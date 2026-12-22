@@ -30,6 +30,22 @@ class InvalidFileSizeError(InvalidValueError):
         super().__init__("file size", value, msg)
 
 
+class CommentNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "annotation.comment_not_found"
+
+    def __init__(self, comment_id: int) -> None:
+        super().__init__(f"Comment {comment_id} does not exist.", comment_id=comment_id)
+
+
+class NotCommentAuthorError(DomainError):
+    kind = ErrorKind.FORBIDDEN
+    code = "annotation.not_comment_author"
+
+    def __init__(self, comment_id: int) -> None:
+        super().__init__(f"Only the author can edit comment {comment_id}.", comment_id=comment_id)
+
+
 class CommentAuthorNotMemberError(DomainError):
     kind = ErrorKind.FORBIDDEN
     code = "annotation.comment_author_not_member"
