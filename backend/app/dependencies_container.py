@@ -55,6 +55,15 @@ from app.notification.core.ports.api.mark_notifications_port import MarkNotifica
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
+from app.annotation.adapter.outbound.relational_db.repositories.comment_repository import (
+    CommentRepository,
+)
+from app.annotation.core.application.comment_target_checker import CommentTargetChecker
+from app.annotation.core.application.create_comment_use_case import CreateCommentUseCase
+from app.annotation.core.application.get_comment_list_use_case import GetCommentListUseCase
+from app.annotation.core.ports.api.create_comment_port import CreateCommentPort
+from app.annotation.core.ports.api.get_comment_list_port import GetCommentListPort
+from app.annotation.core.ports.spi.db.repositories.comment_port import CommentPort
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (
     OrganizationMemberRepository,
 )
@@ -123,6 +132,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     TaskPort: TaskRepository,
     ActivityLogPort: ActivityLogRepository,
     ProjectPort: ProjectRepository,
+    CommentPort: CommentRepository,
 }
 
 
@@ -143,6 +153,8 @@ class DependenciesContainer:
     get_organization_project_list: GetOrganizationProjectListPort
     create_project: CreateProjectPort
     get_organization_member_list: GetOrganizationMemberListPort
+    get_comment_list: GetCommentListPort
+    create_comment: CreateCommentPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -217,6 +229,22 @@ class DependenciesContainer:
         self.get_organization_member_list = GetOrganizationMemberListUseCase(
             organization_repository=self.repositories[OrganizationPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+
+        comment_target_checker = CommentTargetChecker(
+            task_repository=self.repositories[TaskPort],
+            project_repository=self.repositories[ProjectPort],
+        )
+        self.get_comment_list = GetCommentListUseCase(
+            comment_repository=self.repositories[CommentPort],
+            target_checker=comment_target_checker,
+            authorizer=self.authorizer,
+        )
+        self.create_comment = CreateCommentUseCase(
+            comment_repository=self.repositories[CommentPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            target_checker=comment_target_checker,
             authorizer=self.authorizer,
         )
 
