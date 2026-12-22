@@ -320,6 +320,8 @@ identyczny na trzech bazach dla tego samego zbioru danych.
 - **Szczegóły zadania** otwierają się w **panelu bocznym** (szybki podgląd bez opuszczania listy, osi czasu czy
   Kanbanu): opis, osoby, daty, podzadania, checklisty z postępem, czas, załączniki, komentarze, historia zadania.
 - Pula grupy, przypisania z datą rozpoczęcia i zakończenia pracy, zaległość – wg FR-TASK-04, 05, 10.
+- **Kategoria i status:** zadanie zawsze ma jedną z 4 kategorii, a dokładniejszy status (etykieta w tej kategorii)
+  może być pusty. Nowe zadanie dostaje status domyślny organizacji.
 - **Brak wybranego statusu:** zadanie po usunięciu jego statusu zostaje w swojej kategorii, ale ma „Brak wybranego
   statusu” z podpowiedzią, jaki był poprzedni: jest na samej górze listy, a pasek nad listą pokazuje liczbę takich zadań
   z linkiem do nich i znika, gdy nie ma żadnego. Zadania zrobione i anulowane zachowują swój status.
@@ -375,6 +377,8 @@ przeciągnięcie kafelka bez terminu na oś zapisuje daty jednym żądaniem `PAT
 - Szczegóły finansowania: opis, **szablony zadań** (wymogi), projekty, do których jest podpięte, zarejestrowany czas.
 - **Każdy szablon jest obowiązkowy.** Nie ma szablonów opcjonalnych; działania nieobowiązkowe PM dodaje jako zwykłe
   zadania.
+- Szablon jest tylko wzorem i nie ma statusu. Zadanie utworzone z niego po podpięciu finansowania zaczyna w kategorii
+  „do zrobienia” z „Brakiem wybranego statusu” (4.4) i pokazuje podpowiedzi z szablonu, np. priorytet.
 - Zmiana szablonu nie zmienia zadań już utworzonych w projektach.
 
 **Zakładka projektu „Finansowania”:**
@@ -386,6 +390,7 @@ przeciągnięcie kafelka bez terminu na oś zapisuje daty jednym żądaniem `PAT
     - **Zadania** – wszystkie realne zadania tego finansowania w projekcie: **kopie szablonów** (oznaczone „z szablonu”)
       i **zadania dodatkowe**, które PM podpiął do finansowania, bo są potrzebne do spełnienia wymogu (np. wymóg
       „transmisja wydarzenia” → zadanie dodatkowe „zakup kamery”).
+- Status zadania ustawia się od razu na tej liście: odpowiedź z zadaniami finansowania zawiera też statusy do wyboru.
 - Z tego widoku edytuje się zadania (kopie), nie szablony.
 - Pod listą: postęp zadań finansowania, budżet (alokacja, wydatki, pozostało), czas pracy.
 
@@ -697,6 +702,8 @@ Każda zmiana obowiązuje we **wszystkich trzech wariantach** (diagram relacyjny
 | Z12 | `organization.settings`: progi kondycji projektu                                                                   | reguły z 4.3                                                                                        |
 | Z13 | `version` int w korzeniach agregatów z tablicami (organizacja, członkostwo, grupa, projekt, finansowanie, zadanie) | blokada optymistyczna (6.2), ten sam kontrakt portu w trzech bazach                                 |
 | Z14 | `expense.project_id` zawsze wymagane, `project_funding` opcjonalne                                                 | raport budżetu projektu bez `OR`; tak już w modelu dokumentowym                                     |
+| Z15 | `task.status` NULL, nowe `task.status_category` NOT NULL                                                           | zadanie bez wybranego statusu zachowuje kategorię (4.4, 4.5); w modelu dokumentowym `status_category` już jest |
+| Z16 | `task.previous_status_name`                                                                                        | podpowiedź po usunięciu statusu zadania (4.4)                                                       |
 
 Z5–Z11 i Z14 pochodzą z analizy `docs/old/analiza-prd-i-modeli.md` (A1, A3–A8, B2, B3), tam są pełne uzasadnienia. Z13 i
 Z14 są już w modelu dokumentowym (`nosql-mongodb-heksagonalny.drawio`).
@@ -715,7 +722,7 @@ powiadomienia; pozostałe procesy do zrobienia.
 
 | #   | Proces                                            | Kryteria akceptacji (skrót)                                                                                                                                                                                            |
 |-----|---------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| P1  | Podpięcie finansowania tworzy zadania z szablonów | po jednym zadaniu na szablon, z `from_template`, `project_funding`, terminem = początek alokacji + `default_due_days`; błąd przy dowolnym zadaniu wycofuje całość; drugie podpięcie tego samego finansowania odrzucone |
+| P1  | Podpięcie finansowania tworzy zadania z szablonów | po jednym zadaniu na szablon, z `from_template`, `project_funding`, terminem = początek alokacji + `default_due_days`, w kategorii „do zrobienia” bez wybranego statusu; błąd przy dowolnym zadaniu wycofuje całość; drugie podpięcie tego samego finansowania odrzucone |
 | P2  | Założenie organizacji                             | statusy we wszystkich 4 kategoriach, jeden domyślny; role wbudowane z 3.2; grupy „Administratorzy” i „Kontroler finansowy”; twórca aktywnym administratorem                                                            |
 | P3  | Zaproszenie, przyjęcie, zmiana statusu członka    | `invited → active` z datą; zawieszenie ostatniego administratora odrzucone; zawieszony nie widzi danych organizacji                                                                                                    |
 | P4  | Nadanie roli i wyliczenie uprawnień               | dziedziczenie z grup nadrzędnych; rola projektu A nie działa w B; jedno zapytanie                                                                                                                                      |

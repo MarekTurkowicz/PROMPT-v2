@@ -69,7 +69,7 @@ Nazwy ról są przykładowe; organizacja może tworzyć własne.
 
 | ID | Wymaganie | Prio |
 |---|---|---|
-| FR-STAT-01 | Każdy status zadania należy do jednej z czterech stałych kategorii: do zrobienia, w toku, zrobione, anulowane. | M |
+| FR-STAT-01 | Każdy status zadania należy do jednej z czterech stałych kategorii: do zrobienia, w toku, zrobione, anulowane. Zadanie zawsze ma kategorię, a jego status może być niewybrany. | M |
 | FR-STAT-02 | Organizacja definiuje własne statusy w każdej kategorii (nazwa, kolor, kolejność, domyślny). | M |
 | FR-STAT-03 | Projekt może dodać własne statusy oraz ukryć statusy organizacji, których nie używa. | S |
 | FR-STAT-04 | Nie można ukryć w projekcie statusu, w którym znajdują się zadania, ani usunąć statusu domyślnego. Usunięcie innego statusu organizacji zostawia jego niezakończone zadania w tej samej kategorii z oznaczeniem „Brak wybranego statusu”; zadania zrobione i anulowane zachowują swój status, który przestaje być dostępny do wyboru. | M |
@@ -91,7 +91,7 @@ Nazwy ról są przykładowe; organizacja może tworzyć własne.
 | ID | Wymaganie | Prio |
 |---|---|---|
 | FR-FUND-01 | PM rejestruje finansowanie: typ, nazwa, grantodawca, program, numer umowy, kwota i waluta, okres, termin raportowania. | M |
-| FR-FUND-02 | Finansowanie definiuje szablony zadań wymaganych (tytuł, opis, domyślny status, priorytet, szacowany czas, termin względny, obowiązkowość). | M |
+| FR-FUND-02 | Finansowanie definiuje szablony zadań wymaganych (tytuł, opis, priorytet, szacowany czas, termin względny, obowiązkowość). | M |
 | FR-FUND-03 | Finansowanie można podpiąć do projektu z okresem alokacji; jedno z finansowań projektu może być główne. | M |
 | FR-FUND-04 | Po podpięciu finansowania system automatycznie tworzy w projekcie zadania z jego szablonów, z terminem liczonym od początku alokacji. | M |
 | FR-FUND-05 | Zadanie utworzone z szablonu pamięta swój szablon; zadań obowiązkowych nie można usunąć bez uzasadnienia. | S |
