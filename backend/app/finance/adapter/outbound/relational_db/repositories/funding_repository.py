@@ -10,6 +10,20 @@ from app.finance.core.domain.exceptions import FundingInUseError, FundingNotFoun
 from app.finance.core.ports.spi.db.repositories.funding_port import FundingPort
 from app.shared.core.domain.entity_list_page import EntityListPage
 
+_EDITABLE_FIELDS = [
+    "type",
+    "name",
+    "amount_total",
+    "currency",
+    "funder",
+    "program",
+    "agreement_number",
+    "start_date",
+    "end_date",
+    "reporting_deadline",
+    "description",
+]
+
 
 class FundingRepository(FundingPort):
     def get_funding_page_for_organization(
@@ -39,6 +53,10 @@ class FundingRepository(FundingPort):
         model = FundingMapper.to_model(funding_entity)
         model.save(force_update=True)
         return FundingMapper.to_entity(model)
+
+    def update_many(self, funding_entities: tuple[FundingEntity, ...]) -> None:
+        models = [FundingMapper.to_model(entity) for entity in funding_entities]
+        FundingModel.objects.bulk_update(models, fields=_EDITABLE_FIELDS)
 
     def get_by_ids(self, funding_ids: tuple[int, ...]) -> tuple[FundingEntity, ...]:
         models = FundingModel.objects.filter(pk__in=funding_ids).order_by("id")

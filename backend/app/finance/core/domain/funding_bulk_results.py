@@ -13,3 +13,9 @@ class SkippedFunding:
 class DeleteFundingsResult:
     deleted_funding_ids: tuple[int, ...]
     skipped: tuple[SkippedFunding, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class UpdateFundingsResult:
+    updated_funding_ids: tuple[int, ...]
+    skipped: tuple[SkippedFunding, ...]

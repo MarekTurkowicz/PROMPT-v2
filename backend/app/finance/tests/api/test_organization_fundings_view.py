@@ -11,7 +11,6 @@ from app.finance.adapter.inbound.django.funding_view import (
     FundingDetailsView,
     OrganizationFundingsView,
 )
-from app.finance.core.domain.delete_fundings_result import DeleteFundingsResult, SkippedFunding
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.enums.funding_skip_reason import FundingSkipReason
 from app.finance.core.domain.enums.funding_type import FundingType
@@ -20,9 +19,15 @@ from app.finance.core.domain.exceptions import (
     FundingNotFoundError,
     InvalidFundingNameError,
 )
+from app.finance.core.domain.funding_bulk_results import (
+    DeleteFundingsResult,
+    SkippedFunding,
+    UpdateFundingsResult,
+)
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
 from app.finance.core.ports.api.commands.delete_fundings_command import DeleteFundingsCommand
 from app.finance.core.ports.api.commands.update_funding_command import UpdateFundingCommand
+from app.finance.core.ports.api.commands.update_fundings_command import UpdateFundingsCommand
 from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
     GetOrganizationFundingListQuery,
@@ -506,3 +511,97 @@ def test_details_url_has_no_delete() -> None:
     response = view(request, organization_id=4, funding_id=8)
 
     assert response.status_code == status.HTTP_405_METHOD_NOT_ALLOWED
+
+
+class UpdateFundingsFake:
+    def __init__(self, result: UpdateFundingsResult | None = None) -> None:
+        self.result = result or UpdateFundingsResult(updated_funding_ids=(), skipped=())
+        self.command: UpdateFundingsCommand | None = None
+        self.actor: Actor | None = None
+
+    def execute(self, actor: Actor, command: UpdateFundingsCommand) -> UpdateFundingsResult:
+        self.actor = actor
+        self.command = command
+        return self.result
+
+
+def _patch_many(
+    body: dict[str, object], user: AuthenticatedUser | None, fake: UpdateFundingsFake
+) -> Response:
+    view = OrganizationFundingsView.as_view(update_fundings=fake)
+    request = APIRequestFactory().patch("/api/finance/organizations/4/fundings/", body, format="json")
+    if user is not None:
+        force_authenticate(request, user=user)
+    response = view(request, organization_id=4)
+    assert isinstance(response, Response)
+    return response
+
+
+def test_updates_selected_fundings_and_reports_skipped() -> None:
+    fake = UpdateFundingsFake(
+        UpdateFundingsResult(
+            updated_funding_ids=(3, 8),
+            skipped=(SkippedFunding(5, FundingSkipReason.INVALID_FUNDING_DATES),),
+        )
+    )
+
+    response = _patch_many(
+        {"funding_ids": [3, 5, 8], "type": "grant", "end_date": "2026-06-30", "reporting_deadline": None},
+        AuthenticatedUser(),
+        fake,
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data == {
+        "updated_funding_ids": [3, 8],
+        "skipped": [{"funding_id": 5, "reason": "invalid_funding_dates"}],
+    }
+    assert fake.actor == Actor(user_id=4, is_superuser=False)
+    assert fake.command == UpdateFundingsCommand(
+        organization_id=4,
+        funding_ids=(3, 5, 8),
+        type=FundingType.GRANT,
+        end_date=date(2026, 6, 30),
+        reporting_deadline=None,
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"funding_ids": [3]},
+        {"type": "grant"},
+        {"funding_ids": [], "type": "grant"},
+        {"funding_ids": [0], "type": "grant"},
+        {"funding_ids": list(range(1, 102)), "type": "grant"},
+        {"funding_ids": [3], "type": "loan"},
+    ],
+)
+def test_update_many_rejects_malformed_body(body: dict[str, object]) -> None:
+    fake = UpdateFundingsFake()
+
+    response = _patch_many(body, AuthenticatedUser(), fake)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert fake.command is None
+
+
+def test_update_many_ignores_fields_that_differ_per_funding() -> None:
+    fake = UpdateFundingsFake()
+
+    _patch_many(
+        {"funding_ids": [3], "program": "New", "name": "Same name", "amount_total": "1.00"},
+        AuthenticatedUser(),
+        fake,
+    )
+
+    assert fake.command == UpdateFundingsCommand(organization_id=4, funding_ids=(3,), program="New")
+
+
+def test_update_many_requires_authentication() -> None:
+    fake = UpdateFundingsFake()
+
+    response = _patch_many({"funding_ids": [3], "program": "New"}, None, fake)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert fake.command is None

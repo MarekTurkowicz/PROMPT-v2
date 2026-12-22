@@ -252,3 +252,24 @@ def test_delete_many_refuses_all_when_one_funding_is_attached() -> None:
 
     assert error.value.code == "finance.funding_in_use"
     assert Funding.objects.count() == 2
+
+
+@pytest.mark.django_db
+def test_updates_many_fundings_in_one_call() -> None:
+    organization = Organization.objects.create(name="Acme")
+    first = create_funding(organization, "A", funder="Old")
+    second = create_funding(organization, "B")
+    kept = create_funding(organization, "Kept", funder="Old")
+    repository = FundingRepository()
+    entities = repository.get_by_ids((first.pk, second.pk))
+
+    repository.update_many(
+        tuple(replace(entity, funder="Ministry", reporting_deadline=date(2027, 1, 31)) for entity in entities)
+    )
+
+    first.refresh_from_db()
+    second.refresh_from_db()
+    kept.refresh_from_db()
+    assert (first.funder, second.funder, kept.funder) == ("Ministry", "Ministry", "Old")
+    assert first.reporting_deadline == date(2027, 1, 31)
+    assert first.name == "A"

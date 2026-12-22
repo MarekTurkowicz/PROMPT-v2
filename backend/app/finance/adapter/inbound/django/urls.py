@@ -14,6 +14,7 @@ urlpatterns = [
         OrganizationFundingsView.as_view(
             get_organization_funding_list=container.get_organization_funding_list,
             create_funding=container.create_funding,
+            update_fundings=container.update_fundings,
             delete_fundings=container.delete_fundings,
         ),
         name="get-organization-fundings-list",

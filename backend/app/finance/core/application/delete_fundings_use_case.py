@@ -1,8 +1,8 @@
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import requires_permission
 from app.access.core.domain.enums.permission_enum import PermissionEnum
-from app.finance.core.domain.delete_fundings_result import DeleteFundingsResult, SkippedFunding
 from app.finance.core.domain.enums.funding_skip_reason import FundingSkipReason
+from app.finance.core.domain.funding_bulk_results import DeleteFundingsResult, SkippedFunding
 from app.finance.core.ports.api.commands.delete_fundings_command import DeleteFundingsCommand
 from app.finance.core.ports.api.delete_fundings_port import DeleteFundingsPort
 from app.finance.core.ports.spi.db.repositories.funding_port import FundingPort
