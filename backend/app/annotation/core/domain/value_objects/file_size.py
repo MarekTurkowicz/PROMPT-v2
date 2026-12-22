@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from typing import ClassVar
 
-from app.task.core.domain.constants import FILE_SIZE_GREATER_THAN
-from app.task.core.domain.exceptions import InvalidFileSizeError
+from app.annotation.core.domain.constants import FILE_SIZE_GREATER_THAN
+from app.annotation.core.domain.exceptions import InvalidFileSizeError
 
 
 @dataclass(frozen=True, slots=True)

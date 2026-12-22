@@ -1,4 +1,5 @@
-from app.shared.core.domain.exceptions import InvalidValueError
+from app.shared.core.domain.error_kind import ErrorKind
+from app.shared.core.domain.exceptions import DomainError, InvalidValueError
 
 
 class InvalidColorError(InvalidValueError):
@@ -27,3 +28,11 @@ class InvalidProjectOwnerError(InvalidValueError):
 
     def __init__(self, value: object, msg: str) -> None:
         super().__init__("owner", value, msg)
+
+
+class ProjectNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "project.project_not_found"
+
+    def __init__(self, project_id: int) -> None:
+        super().__init__(f"Project {project_id} does not exist.", project_id=project_id)
