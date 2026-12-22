@@ -4,6 +4,7 @@ from app.access.adapter.outbound.relational_db.models.role_assignment import (
 )
 from app.access.adapter.outbound.relational_db.models.user import User
 from app.activity.adapter.outbound.relational_db.models.activity_log import ActivityLog
+from app.annotation.adapter.outbound.relational_db.models.attachment import Attachment
 from app.annotation.adapter.outbound.relational_db.models.comment import Comment
 from app.finance.adapter.outbound.relational_db.models.expense import Expense
 from app.finance.adapter.outbound.relational_db.models.funding import Funding
@@ -30,6 +31,7 @@ from app.task.adapter.outbound.relational_db.models.task_status import TaskStatu
 
 __all__ = [
     "ActivityLog",
+    "Attachment",
     "Comment",
     "MemberGroup",
     "MemberGroupMember",

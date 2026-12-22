@@ -14,3 +14,8 @@ class PermissionEnum(StrEnum):
     UPDATE_COMMENT = "annotation.update_comment"
     DELETE_COMMENT = "annotation.delete_comment"
     MODERATE_COMMENTS = "annotation.moderate_comments"
+    GET_ATTACHMENT_LIST = "annotation.get_attachment_list"
+    CREATE_ATTACHMENT = "annotation.create_attachment"
+    DOWNLOAD_ATTACHMENT = "annotation.download_attachment"
+    DELETE_ATTACHMENT = "annotation.delete_attachment"
+    MODERATE_ATTACHMENTS = "annotation.moderate_attachments"

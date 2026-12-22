@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from app.annotation.core.domain.entities.attachment import Attachment
 from app.annotation.core.domain.entities.comment import Comment
 
 
@@ -8,6 +9,7 @@ class CommentWithAuthor:
     comment: Comment
     author_first_name: str
     author_last_name: str
+    attachments: tuple[Attachment, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

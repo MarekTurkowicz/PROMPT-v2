@@ -1,5 +1,6 @@
 from dataclasses import replace
 from datetime import date
+from typing import BinaryIO
 
 import pytest
 
@@ -12,14 +13,16 @@ from app.annotation.core.application.create_comment_use_case import CreateCommen
 from app.annotation.core.application.delete_comment_use_case import DeleteCommentUseCase
 from app.annotation.core.application.get_comment_list_use_case import GetCommentListUseCase
 from app.annotation.core.application.update_comment_use_case import UpdateCommentUseCase
+from app.annotation.core.domain.attachment_list import AttachmentListItem
 from app.annotation.core.domain.comment_thread import CommentThread
+from app.annotation.core.domain.entities.attachment import Attachment
 from app.annotation.core.domain.entities.comment import Comment
 from app.annotation.core.domain.exceptions import (
-    CommentAuthorNotMemberError,
     CommentNotFoundError,
     InvalidCommentContentError,
     InvalidCommentTargetError,
     InvalidParentCommentError,
+    NotActiveMemberError,
     NotCommentAuthorError,
 )
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
@@ -71,6 +74,37 @@ class CommentRepositoryFake:
 
     def delete_with_replies(self, comment_id: int) -> None:
         self.deleted.append(comment_id)
+
+
+class AttachmentRepositoryFake:
+    def get_by_id(self, organization_id: int, attachment_id: int) -> Attachment | None:
+        raise AssertionError
+
+    def get_list_for_task(self, task_id: int) -> list[AttachmentListItem]:
+        raise AssertionError
+
+    def get_file_keys_for_thread(self, comment_id: int) -> list[str]:
+        return [f"attachments/{comment_id}.pdf"]
+
+    def create_obj(self, attachment: Attachment) -> Attachment:
+        raise AssertionError
+
+    def delete_by_id(self, attachment_id: int) -> None:
+        raise AssertionError
+
+
+class FileStorageFake:
+    def __init__(self) -> None:
+        self.deleted: list[str] = []
+
+    def save(self, content: BinaryIO, extension: str) -> str:
+        raise AssertionError
+
+    def open(self, key: str) -> BinaryIO:
+        raise AssertionError
+
+    def delete(self, key: str) -> None:
+        self.deleted.append(key)
 
 
 class TaskRepositoryFake:
@@ -263,7 +297,7 @@ def test_does_not_comment_on_a_task_of_another_organization() -> None:
 
 
 def test_superuser_outside_the_organization_cannot_be_an_author() -> None:
-    with pytest.raises(CommentAuthorNotMemberError):
+    with pytest.raises(NotActiveMemberError):
         _create_use_case(CommentRepositoryFake()).execute(
             SUPERUSER, CreateCommentCommand(ORGANIZATION_ID, "Hello", task_id=TASK_ID)
         )
@@ -272,7 +306,7 @@ def test_superuser_outside_the_organization_cannot_be_an_author() -> None:
 def test_superuser_with_a_suspended_membership_cannot_be_an_author() -> None:
     use_case = _create_use_case(CommentRepositoryFake(), member_status=MemberStatus.SUSPENDED)
 
-    with pytest.raises(CommentAuthorNotMemberError):
+    with pytest.raises(NotActiveMemberError):
         use_case.execute(
             Actor(user_id=ACTOR.user_id, is_superuser=True),
             CreateCommentCommand(ORGANIZATION_ID, "Hello", task_id=TASK_ID),
@@ -294,10 +328,16 @@ def _update_use_case(repository: CommentRepositoryFake, *permissions: Permission
     )
 
 
-def _delete_use_case(repository: CommentRepositoryFake, *permissions: PermissionEnum) -> DeleteCommentUseCase:
+def _delete_use_case(
+    repository: CommentRepositoryFake,
+    *permissions: PermissionEnum,
+    storage: FileStorageFake | None = None,
+) -> DeleteCommentUseCase:
     return DeleteCommentUseCase(
         repository,
+        AttachmentRepositoryFake(),
         MemberRepositoryFake(MemberStatus.ACTIVE),
+        storage or FileStorageFake(),
         Authorizer(AccessRepositoryFake(*permissions)),
     )
 
@@ -343,20 +383,25 @@ def test_does_not_change_a_comment_outside_the_organization(organization_id: int
 def test_author_deletes_own_comment() -> None:
     repository = CommentRepositoryFake(_root())
 
-    _delete_use_case(repository, PermissionEnum.DELETE_COMMENT).execute(
+    storage = FileStorageFake()
+
+    _delete_use_case(repository, PermissionEnum.DELETE_COMMENT, storage=storage).execute(
         ACTOR, DeleteCommentCommand(ORGANIZATION_ID, 50)
     )
 
     assert repository.deleted == [50]
+    assert storage.deleted == ["attachments/50.pdf"]
 
 
 def test_deleting_a_comment_of_another_member_requires_moderation() -> None:
     repository = CommentRepositoryFake(_root(author_id=MEMBER_ID + 1))
     command = DeleteCommentCommand(ORGANIZATION_ID, 50)
+    storage = FileStorageFake()
 
     with pytest.raises(AccessDeniedError):
-        _delete_use_case(repository, PermissionEnum.DELETE_COMMENT).execute(ACTOR, command)
+        _delete_use_case(repository, PermissionEnum.DELETE_COMMENT, storage=storage).execute(ACTOR, command)
     assert repository.deleted == []
+    assert storage.deleted == []
 
     _delete_use_case(repository, PermissionEnum.DELETE_COMMENT, PermissionEnum.MODERATE_COMMENTS).execute(
         ACTOR, command
