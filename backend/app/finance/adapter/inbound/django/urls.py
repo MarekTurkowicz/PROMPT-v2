@@ -1,6 +1,9 @@
 from django.urls import path
 
-from app.finance.adapter.inbound.django.funding_view import OrganizationFundingsView
+from app.finance.adapter.inbound.django.funding_view import (
+    FundingDetailsView,
+    OrganizationFundingsView,
+)
 from app.shared.adapter.inbound.django.container import get_container
 
 container = get_container()
@@ -13,5 +16,12 @@ urlpatterns = [
             create_funding=container.create_funding,
         ),
         name="get-organization-fundings-list",
+    ),
+    path(
+        "organizations/<int:organization_id>/fundings/<int:funding_id>/",
+        FundingDetailsView.as_view(
+            get_funding=container.get_funding,
+        ),
+        name="get-funding-details",
     ),
 ]
