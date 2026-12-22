@@ -11,7 +11,9 @@ from app.finance.adapter.inbound.django.funding_view import (
     FundingDetailsView,
     OrganizationFundingsView,
 )
+from app.finance.core.domain.delete_fundings_result import DeleteFundingsResult, SkippedFunding
 from app.finance.core.domain.entities.funding import Funding
+from app.finance.core.domain.enums.funding_skip_reason import FundingSkipReason
 from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import (
     FundingInUseError,
@@ -19,7 +21,7 @@ from app.finance.core.domain.exceptions import (
     InvalidFundingNameError,
 )
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
-from app.finance.core.ports.api.commands.delete_funding_command import DeleteFundingCommand
+from app.finance.core.ports.api.commands.delete_fundings_command import DeleteFundingsCommand
 from app.finance.core.ports.api.commands.update_funding_command import UpdateFundingCommand
 from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
@@ -407,58 +409,100 @@ def test_update_requires_authentication() -> None:
     assert fake.command is None
 
 
-class DeleteFundingFake:
-    def __init__(self, error: Exception | None = None) -> None:
+class DeleteFundingsFake:
+    def __init__(self, result: DeleteFundingsResult | None = None, error: Exception | None = None) -> None:
+        self.result = result or DeleteFundingsResult(deleted_funding_ids=(), skipped=())
         self.error = error
-        self.command: DeleteFundingCommand | None = None
+        self.command: DeleteFundingsCommand | None = None
         self.actor: Actor | None = None
 
-    def execute(self, actor: Actor, command: DeleteFundingCommand) -> None:
+    def execute(self, actor: Actor, command: DeleteFundingsCommand) -> DeleteFundingsResult:
         self.actor = actor
         self.command = command
         if self.error is not None:
             raise self.error
+        return self.result
 
 
-def _delete(user: AuthenticatedUser | None, fake: DeleteFundingFake) -> Response:
-    view = FundingDetailsView.as_view(delete_funding=fake)
-    request = APIRequestFactory().delete("/api/finance/organizations/4/fundings/8/")
+def _delete(query: str, user: AuthenticatedUser | None, fake: DeleteFundingsFake) -> Response:
+    view = OrganizationFundingsView.as_view(delete_fundings=fake)
+    request = APIRequestFactory().delete(f"/api/finance/organizations/4/fundings/{query}")
     if user is not None:
         force_authenticate(request, user=user)
-    response = view(request, organization_id=4, funding_id=8)
+    response = view(request, organization_id=4)
     assert isinstance(response, Response)
     return response
 
 
-def test_deletes_funding() -> None:
-    fake = DeleteFundingFake()
+def test_deletes_selected_fundings_and_reports_skipped() -> None:
+    fake = DeleteFundingsFake(
+        DeleteFundingsResult(
+            deleted_funding_ids=(3, 8),
+            skipped=(SkippedFunding(5, FundingSkipReason.FUNDING_IN_USE),),
+        )
+    )
 
-    response = _delete(AuthenticatedUser(), fake)
+    response = _delete("?funding_ids=3,5,8", AuthenticatedUser(), fake)
 
-    assert response.status_code == status.HTTP_204_NO_CONTENT
-    assert response.data is None
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data == {
+        "deleted_funding_ids": [3, 8],
+        "skipped": [{"funding_id": 5, "reason": "funding_in_use"}],
+    }
     assert fake.actor == Actor(user_id=4, is_superuser=False)
-    assert fake.command == DeleteFundingCommand(organization_id=4, funding_id=8)
+    assert fake.command == DeleteFundingsCommand(organization_id=4, funding_ids=(3, 5, 8))
+
+
+def test_deletes_a_single_funding() -> None:
+    fake = DeleteFundingsFake(DeleteFundingsResult(deleted_funding_ids=(8,), skipped=()))
+
+    response = _delete("?funding_ids=8", AuthenticatedUser(), fake)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert fake.command == DeleteFundingsCommand(organization_id=4, funding_ids=(8,))
 
 
 @pytest.mark.parametrize(
-    ("error", "status_code", "code"),
+    "query",
     [
-        (FundingInUseError(8), status.HTTP_409_CONFLICT, "finance.funding_in_use"),
-        (FundingNotFoundError(8), status.HTTP_404_NOT_FOUND, "finance.funding_not_found"),
+        "",
+        "?funding_ids=",
+        "?funding_ids=a,2",
+        "?funding_ids=0",
+        "?funding_ids=-1",
+        "?funding_ids=" + ",".join(["1"] * 101),
     ],
 )
-def test_delete_returns_domain_error(error: Exception, status_code: int, code: str) -> None:
-    response = _delete(AuthenticatedUser(), DeleteFundingFake(error))
+def test_delete_rejects_malformed_ids(query: str) -> None:
+    fake = DeleteFundingsFake()
 
-    assert response.status_code == status_code
-    assert response.data["code"] == code
+    response = _delete(query, AuthenticatedUser(), fake)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert fake.command is None
+
+
+def test_delete_race_with_an_attachment_is_a_conflict() -> None:
+    response = _delete("?funding_ids=8", AuthenticatedUser(), DeleteFundingsFake(error=FundingInUseError(8)))
+
+    assert response.status_code == status.HTTP_409_CONFLICT
+    assert response.data["code"] == "finance.funding_in_use"
 
 
 def test_delete_requires_authentication() -> None:
-    fake = DeleteFundingFake()
+    fake = DeleteFundingsFake()
 
-    response = _delete(None, fake)
+    response = _delete("?funding_ids=8", None, fake)
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert fake.command is None
+
+
+def test_details_url_has_no_delete() -> None:
+    view = FundingDetailsView.as_view()
+    request = APIRequestFactory().delete("/api/finance/organizations/4/fundings/8/")
+    force_authenticate(request, user=AuthenticatedUser())
+
+    response = view(request, organization_id=4, funding_id=8)
+
+    assert response.status_code == status.HTTP_405_METHOD_NOT_ALLOWED

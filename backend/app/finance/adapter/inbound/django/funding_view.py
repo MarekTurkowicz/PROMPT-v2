@@ -8,6 +8,9 @@ from rest_framework.views import APIView
 from app.finance.adapter.inbound.django.serializers.create_funding_deserializer import (
     CreateFundingDeserializer,
 )
+from app.finance.adapter.inbound.django.serializers.delete_fundings_deserializer import (
+    DeleteFundingsDeserializer,
+)
 from app.finance.adapter.inbound.django.serializers.get_organization_funding_list_deserializer import (
     GetOrganizationFundingListDeserializer,
 )
@@ -15,9 +18,8 @@ from app.finance.adapter.inbound.django.serializers.update_funding_deserializer 
     UpdateFundingDeserializer,
 )
 from app.finance.core.domain.entities.funding import Funding
-from app.finance.core.ports.api.commands.delete_funding_command import DeleteFundingCommand
 from app.finance.core.ports.api.create_funding_port import CreateFundingPort
-from app.finance.core.ports.api.delete_funding_port import DeleteFundingPort
+from app.finance.core.ports.api.delete_fundings_port import DeleteFundingsPort
 from app.finance.core.ports.api.get_funding_port import GetFundingPort
 from app.finance.core.ports.api.get_organization_funding_list_port import (
     GetOrganizationFundingListPort,
@@ -31,6 +33,7 @@ from app.shared.core.domain.entity_list_page import EntityListPage
 class OrganizationFundingsView(APIView):
     get_organization_funding_list: GetOrganizationFundingListPort = None  # type: ignore[assignment]
     create_funding: CreateFundingPort = None  # type: ignore[assignment]
+    delete_fundings: DeleteFundingsPort = None  # type: ignore[assignment]
 
     def get(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
         serializer = GetOrganizationFundingListDeserializer(data=request.query_params)
@@ -49,11 +52,25 @@ class OrganizationFundingsView(APIView):
         funding = self.create_funding.execute(get_actor(request), command)
         return Response(_item_payload(funding), status=status.HTTP_201_CREATED)
 
+    def delete(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
+        serializer = DeleteFundingsDeserializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        command = serializer.create_command(organization_id)
+        result = self.delete_fundings.execute(get_actor(request), command)
+        return Response(
+            {
+                "deleted_funding_ids": list(result.deleted_funding_ids),
+                "skipped": [
+                    {"funding_id": item.funding_id, "reason": item.reason.value} for item in result.skipped
+                ],
+            },
+            status=status.HTTP_200_OK,
+        )
+
 
 class FundingDetailsView(APIView):
     get_funding: GetFundingPort = None  # type: ignore[assignment]
     update_funding: UpdateFundingPort = None  # type: ignore[assignment]
-    delete_funding: DeleteFundingPort = None  # type: ignore[assignment]
 
     def get(
         self,
@@ -80,18 +97,6 @@ class FundingDetailsView(APIView):
         command = serializer.create_command(organization_id, funding_id)
         funding = self.update_funding.execute(get_actor(request), command)
         return Response(_item_payload(funding), status=status.HTTP_200_OK)
-
-    def delete(
-        self,
-        request: Request,
-        organization_id: int,
-        funding_id: int,
-        *args: object,
-        **kwargs: object,
-    ) -> Response:
-        command = DeleteFundingCommand(organization_id=organization_id, funding_id=funding_id)
-        self.delete_funding.execute(get_actor(request), command)
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def _page_payload(page: EntityListPage[Funding], **kwargs: object) -> dict[str, object]:
