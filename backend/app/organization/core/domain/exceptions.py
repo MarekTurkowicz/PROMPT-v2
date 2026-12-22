@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, ClassVar
 
 from app.shared.core.domain.error_kind import ErrorKind
-from app.shared.core.domain.exceptions import DomainError
+from app.shared.core.domain.exceptions import DomainError, InvalidValueError
 
 if TYPE_CHECKING:
     from app.organization.core.domain.entities.organization_member import (
@@ -115,3 +115,41 @@ class MemberAlreadyExistsError(DomainError):
             organization_id=organization_id,
             user_id=user_id,
         )
+
+
+class InvalidGroupNameError(InvalidValueError):
+    code = "organization.invalid_group_name"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("name", value, msg)
+
+
+class InvalidGroupParentError(InvalidValueError):
+    code = "organization.invalid_group_parent"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("parent_id", value, msg)
+
+
+class GroupNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "organization.group_not_found"
+
+    def __init__(self, group_id: int) -> None:
+        super().__init__(f"Group {group_id} does not exist.", group_id=group_id)
+
+
+class GroupNameDuplicationError(DomainError):
+    kind = ErrorKind.CONFLICT
+    code = "organization.group_name_duplication"
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"A group named {name!r} already exists in this organization.", name=name)
+
+
+class GroupHasSubgroupsError(DomainError):
+    kind = ErrorKind.CONFLICT
+    code = "organization.group_has_subgroups"
+
+    def __init__(self, group_id: int) -> None:
+        super().__init__(f"Group {group_id} has subgroups; delete or move them first.", group_id=group_id)

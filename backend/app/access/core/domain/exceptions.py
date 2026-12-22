@@ -44,3 +44,16 @@ class OrganizationAccessNotFoundError(DomainError):
             f"Organization {organization_id} does not exist.",
             organization_id=organization_id,
         )
+
+
+class PermissionEscalationError(DomainError):
+    kind = ErrorKind.FORBIDDEN
+    code = "access.permission_escalation"
+
+    def __init__(self, user_id: int, missing: frozenset[PermissionEnum], organization_id: int) -> None:
+        codes = sorted(permission.value for permission in missing)
+        super().__init__(
+            f"User {user_id} cannot grant permissions they lack in organization {organization_id}: {codes}.",
+            missing=codes,
+            organization_id=organization_id,
+        )

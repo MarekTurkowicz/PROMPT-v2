@@ -9,3 +9,7 @@ class PermissionEnum(StrEnum):
     GET_PROJECT_LIST = "project.get_project_list"
     CREATE_PROJECT = "project.create_project"
     GET_ACTIVITY_LIST = "activity.get_activity_list"
+    GET_GROUP_LIST = "organization.get_group_list"
+    CREATE_GROUP = "organization.create_group"
+    UPDATE_GROUP = "organization.update_group"
+    DELETE_GROUP = "organization.delete_group"
