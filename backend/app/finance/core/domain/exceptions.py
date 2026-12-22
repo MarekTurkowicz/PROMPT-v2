@@ -61,3 +61,10 @@ class FundingInUseError(DomainError):
             f"Funding {funding_id} is or was attached to a project and cannot be deleted.",
             funding_id=funding_id,
         )
+
+
+class InvalidTaskTemplateTitleError(InvalidValueError):
+    code = "finance.invalid_task_template_title"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("title", value, msg)

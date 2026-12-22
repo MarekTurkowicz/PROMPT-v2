@@ -1,0 +1,30 @@
+from dataclasses import dataclass
+
+from app.finance.core.domain.exceptions import InvalidTaskTemplateTitleError
+from app.finance.core.domain.value_objects.due_days import DueDays
+from app.task.core.domain.constants import TASK_TITLE_MAX_LENGTH
+from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
+from app.task.core.domain.value_objects.priority import Priority
+
+
+@dataclass(frozen=True, slots=True)
+class TaskTemplate:
+    """A mandatory requirement of a funding; attaching the funding to a project copies it into a task."""
+
+    id: int | None
+    funding_id: int
+    title: str
+    default_priority: Priority
+    description: str = ""
+    default_est_hours: EstimatedHours | None = None
+    default_due_days: DueDays | None = None
+
+    def __post_init__(self) -> None:
+        # The title becomes the task title, so it follows the task's limit.
+        title = self.title.strip()
+        if not title or len(title) > TASK_TITLE_MAX_LENGTH:
+            raise InvalidTaskTemplateTitleError(
+                self.title,
+                f"must be between 1 and {TASK_TITLE_MAX_LENGTH} characters.",
+            )
+        object.__setattr__(self, "title", title)
