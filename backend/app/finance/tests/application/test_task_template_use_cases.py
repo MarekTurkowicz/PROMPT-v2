@@ -427,6 +427,31 @@ def test_update_many_rejects_a_value_invalid_for_every_template(
     assert funding_repository.updated_templates == []
 
 
+@pytest.mark.parametrize(
+    ("changes", "error_type"),
+    [
+        ({"default_priority": 9}, InvalidPriorityError),
+        ({"default_est_hours": Decimal("0")}, InvalidEstimatedHoursError),
+        ({"default_due_days": -1}, InvalidDueDaysError),
+    ],
+    ids=["priority-out-of-range", "zero-hours", "negative-days"],
+)
+def test_update_many_rejects_an_invalid_value_even_when_no_template_is_found(
+    update_many: UpdateTaskTemplatesUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored: Funding,
+    actor: Actor,
+    changes: dict[str, object],
+    error_type: type[Exception],
+) -> None:
+    command = UpdateTaskTemplatesCommand(organization_id=4, funding_id=8, task_template_ids=(99,))
+
+    with pytest.raises(error_type):
+        update_many.execute(actor, replace(command, **changes))  # type: ignore[arg-type]
+
+    assert funding_repository.updated_templates == []
+
+
 def test_update_many_with_nothing_found_does_not_touch_the_database(
     update_many: UpdateTaskTemplatesUseCase,
     funding_repository: FundingRepositoryFake,
