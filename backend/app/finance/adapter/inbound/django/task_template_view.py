@@ -3,7 +3,11 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from app.finance.adapter.inbound.django.serializers.create_task_template_deserializer import (
+    CreateTaskTemplateDeserializer,
+)
 from app.finance.core.domain.entities.task_template import TaskTemplate
+from app.finance.core.ports.api.create_task_template_port import CreateTaskTemplatePort
 from app.finance.core.ports.api.get_task_template_list_port import GetTaskTemplateListPort
 from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
 from app.shared.adapter.inbound.django.actor import get_actor
@@ -11,6 +15,7 @@ from app.shared.adapter.inbound.django.actor import get_actor
 
 class FundingTaskTemplatesView(APIView):
     get_task_template_list: GetTaskTemplateListPort = None  # type: ignore[assignment]
+    create_task_template: CreateTaskTemplatePort = None  # type: ignore[assignment]
 
     def get(
         self,
@@ -23,6 +28,20 @@ class FundingTaskTemplatesView(APIView):
         query = GetTaskTemplateListQuery(organization_id=organization_id, funding_id=funding_id)
         templates = self.get_task_template_list.execute(get_actor(request), query)
         return Response({"items": [_item_payload(item) for item in templates]}, status=status.HTTP_200_OK)
+
+    def post(
+        self,
+        request: Request,
+        organization_id: int,
+        funding_id: int,
+        *args: object,
+        **kwargs: object,
+    ) -> Response:
+        serializer = CreateTaskTemplateDeserializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        command = serializer.create_command(organization_id, funding_id)
+        template = self.create_task_template.execute(get_actor(request), command)
+        return Response(_item_payload(template), status=status.HTTP_201_CREATED)
 
 
 def _item_payload(item: TaskTemplate) -> dict[str, object]:
