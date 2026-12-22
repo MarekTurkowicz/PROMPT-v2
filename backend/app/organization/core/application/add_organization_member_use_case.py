@@ -32,6 +32,8 @@ from app.shared.core.ports.api.actor import Actor
 
 
 class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
+    """Adds the member as invited; they become active only after accepting the invitation."""
+
     def __init__(
         self,
         organization_repository: OrganizationPort,

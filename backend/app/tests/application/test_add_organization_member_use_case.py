@@ -5,7 +5,6 @@ from datetime import datetime
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.domain.entities.organization_access import OrganizationAccess
 from app.access.core.domain.enums.permission_enum import PermissionEnum
-from app.activity.core.domain.activity_log_list import ActivityLogListPage
 from app.activity.core.domain.entities.activity_log import ActivityLog
 from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
@@ -21,6 +20,7 @@ from app.organization.core.domain.value_objects.organization_settings import Org
 from app.organization.core.ports.api.commands.add_organization_member_command import (
     AddOrganizationMemberCommand,
 )
+from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
 
 ORGANIZATION_ID = 7
@@ -55,6 +55,9 @@ class FakeMemberRepository:
     def exists(self, organization_id: int, user_id: int) -> bool:
         return user_id in self.members
 
+    def get_by_id(self, member_id: int) -> OrganizationMember | None:
+        raise AssertionError
+
     def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
         member_id = self.members.get(user_id)
         if member_id is None:
@@ -83,8 +86,8 @@ class FakeActivityLogRepository:
         self.entries.append(saved)
         return saved
 
-    def get_list(self, query: GetActivityListQuery) -> ActivityLogListPage:
-        return ActivityLogListPage(items=tuple(self.entries), total=len(self.entries))
+    def get_list(self, query: GetActivityListQuery) -> EntityListPage[ActivityLog]:
+        return EntityListPage[ActivityLog](items=tuple(self.entries), total=len(self.entries))
 
     def delete_older_than(self, organization_id: int, cutoff: datetime) -> int:
         return 0
