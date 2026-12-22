@@ -4,12 +4,16 @@ from app.organization.core.domain.entities.member_group import MemberGroup
 
 
 class MemberGroupRepositoryFake:
-    def __init__(self, groups: list[MemberGroup] | None = None) -> None:
+    def __init__(
+        self, groups: list[MemberGroup] | None = None, memberships: dict[int, set[int]] | None = None
+    ) -> None:
         self.groups: dict[int, MemberGroup] = {
             group.id: group for group in groups or [] if group.id is not None
         }
         self.deleted: list[int] = []
         self.updated_fields: list[frozenset[str]] = []
+        self.memberships = memberships or {}
+        self.added: list[frozenset[int]] = []
 
     def get_groups_for_organization(self, organization_id: int) -> list[MemberGroup]:
         groups = [g for g in self.groups.values() if g.organization_id == organization_id]
@@ -43,3 +47,13 @@ class MemberGroupRepositoryFake:
     def delete_by_id(self, group_id: int) -> None:
         self.deleted.append(group_id)
         self.groups.pop(group_id, None)
+
+    def get_member_ids(self, group_id: int) -> frozenset[int]:
+        return frozenset(self.memberships.get(group_id, set()))
+
+    def add_members(self, group_id: int, member_ids: frozenset[int]) -> None:
+        self.added.append(member_ids)
+        self.memberships.setdefault(group_id, set()).update(member_ids)
+
+    def remove_members(self, group_id: int, member_ids: frozenset[int]) -> None:
+        self.memberships.setdefault(group_id, set()).difference_update(member_ids)
