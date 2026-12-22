@@ -9,11 +9,9 @@ class UpdateTaskTemplateDeserializer(serializers.Serializer[UpdateTaskTemplateCo
     # Only the sent fields change; the domain checks title, priority, hours and days.
     title = serializers.CharField(required=False)
     description = serializers.CharField(required=False, allow_blank=True)
-    default_priority = serializers.IntegerField(required=False)
-    default_est_hours = serializers.DecimalField(
-        max_digits=6, decimal_places=2, required=False, allow_null=True
-    )
-    default_due_days = serializers.IntegerField(required=False, allow_null=True)
+    priority = serializers.IntegerField(required=False)
+    est_hours = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, allow_null=True)
+    due_days = serializers.IntegerField(required=False, allow_null=True)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if not attrs:

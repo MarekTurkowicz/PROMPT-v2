@@ -17,18 +17,18 @@ def test_strips_title_and_keeps_defaults(make_task_template: MakeTemplate) -> No
 
     assert template.title == "Final report"
     assert template.description == ""
-    assert template.default_est_hours is None
-    assert template.default_due_days is None
+    assert template.est_hours is None
+    assert template.due_days is None
 
 
 def test_accepts_all_defaults_for_the_task(make_task_template: MakeTemplate) -> None:
     template = make_task_template(
-        default_est_hours=EstimatedHours(Decimal("4.50")),
-        default_due_days=DueDays(0),
+        est_hours=EstimatedHours(Decimal("4.50")),
+        due_days=DueDays(0),
     )
 
-    assert template.default_est_hours == EstimatedHours(Decimal("4.50"))
-    assert template.default_due_days == DueDays(0)
+    assert template.est_hours == EstimatedHours(Decimal("4.50"))
+    assert template.due_days == DueDays(0)
 
 
 def test_accepts_title_at_task_title_limit(make_task_template: MakeTemplate) -> None:

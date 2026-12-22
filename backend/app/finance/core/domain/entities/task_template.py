@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from app.finance.core.domain.exceptions import InvalidTaskTemplateTitleError
 from app.finance.core.domain.value_objects.due_days import DueDays
+from app.project.core.domain.enums.status_category import StatusCategory
 from app.task.core.domain.constants import TASK_TITLE_MAX_LENGTH
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 from app.task.core.domain.value_objects.priority import Priority
@@ -9,15 +10,21 @@ from app.task.core.domain.value_objects.priority import Priority
 
 @dataclass(frozen=True, slots=True)
 class TaskTemplate:
-    """A mandatory requirement of a funding; attaching the funding to a project copies it into a task."""
+    """
+    A mandatory requirement of a funding; attaching the funding to a project copies it into a task.
+    The fields are named as in the task. Only the due date differs: the template knows just the
+    number of days, counted from the day the funding is attached.
+    """
 
     id: int | None
     funding_id: int
     title: str
-    default_priority: Priority
+    priority: Priority
+    status_id: int | None = None
+    status_category: StatusCategory = StatusCategory.TODO
     description: str = ""
-    default_est_hours: EstimatedHours | None = None
-    default_due_days: DueDays | None = None
+    est_hours: EstimatedHours | None = None
+    due_days: DueDays | None = None
 
     def __post_init__(self) -> None:
         # The title becomes the task title, so it follows the task's limit.

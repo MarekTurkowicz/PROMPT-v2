@@ -145,10 +145,10 @@ def test_creates_task_template_of_the_funding(
             organization_id=4,
             funding_id=8,
             title="  Final report  ",
-            default_priority=5,
+            priority=5,
             description="Opis",
-            default_est_hours=Decimal("4.50"),
-            default_due_days=30,
+            est_hours=Decimal("4.50"),
+            due_days=30,
         ),
     )
 
@@ -156,9 +156,9 @@ def test_creates_task_template_of_the_funding(
         id=None,
         title="Final report",
         description="Opis",
-        default_priority=Priority(5),
-        default_est_hours=EstimatedHours(Decimal("4.50")),
-        default_due_days=DueDays(30),
+        priority=Priority(5),
+        est_hours=EstimatedHours(Decimal("4.50")),
+        due_days=DueDays(30),
     )
     assert created == replace(expected, id=CREATED_TEMPLATE_ID)
     assert funding_repository.created_templates == [expected]
@@ -173,9 +173,9 @@ def test_create_uses_default_priority_and_no_optional_defaults(
     create.execute(actor, CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="Report"))
 
     (created,) = funding_repository.created_templates
-    assert created.default_priority == Priority(3)
-    assert created.default_est_hours is None
-    assert created.default_due_days is None
+    assert created.priority == Priority(3)
+    assert created.est_hours is None
+    assert created.due_days is None
 
 
 @pytest.mark.parametrize(
@@ -186,17 +186,15 @@ def test_create_uses_default_priority_and_no_optional_defaults(
             InvalidTaskTemplateTitleError,
         ),
         (
-            CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="R", default_priority=6),
+            CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="R", priority=6),
             InvalidPriorityError,
         ),
         (
-            CreateTaskTemplateCommand(
-                organization_id=4, funding_id=8, title="R", default_est_hours=Decimal("0")
-            ),
+            CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="R", est_hours=Decimal("0")),
             InvalidEstimatedHoursError,
         ),
         (
-            CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="R", default_due_days=-1),
+            CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="R", due_days=-1),
             InvalidDueDaysError,
         ),
     ],
@@ -254,8 +252,8 @@ def stored_template(
 ) -> TaskTemplate:
     template = make_task_template(
         description="Opis",
-        default_est_hours=EstimatedHours(Decimal("2.00")),
-        default_due_days=DueDays(14),
+        est_hours=EstimatedHours(Decimal("2.00")),
+        due_days=DueDays(14),
     )
     funding_repository.templates = [template]
     return template
@@ -279,14 +277,12 @@ def test_updates_only_sent_template_fields(
             funding_id=8,
             task_template_id=5,
             title="  Annual report  ",
-            default_priority=1,
-            default_est_hours=None,
+            priority=1,
+            est_hours=None,
         ),
     )
 
-    expected = replace(
-        stored_template, title="Annual report", default_priority=Priority(1), default_est_hours=None
-    )
+    expected = replace(stored_template, title="Annual report", priority=Priority(1), est_hours=None)
     assert updated == expected
     assert funding_repository.updated_templates == [(expected,)]
 
@@ -295,9 +291,9 @@ def test_updates_only_sent_template_fields(
     ("changes", "error_type"),
     [
         ({"title": " "}, InvalidTaskTemplateTitleError),
-        ({"default_priority": 0}, InvalidPriorityError),
-        ({"default_est_hours": Decimal("-1")}, InvalidEstimatedHoursError),
-        ({"default_due_days": -3}, InvalidDueDaysError),
+        ({"priority": 0}, InvalidPriorityError),
+        ({"est_hours": Decimal("-1")}, InvalidEstimatedHoursError),
+        ({"due_days": -3}, InvalidDueDaysError),
     ],
     ids=["blank-title", "priority-out-of-range", "negative-hours", "negative-days"],
 )
@@ -389,7 +385,7 @@ def test_applies_the_same_change_to_selected_templates(
     make_task_template: MakeTemplate,
     actor: Actor,
 ) -> None:
-    first = make_task_template(id=1, title="Report", default_due_days=DueDays(7))
+    first = make_task_template(id=1, title="Report", due_days=DueDays(7))
     second = make_task_template(id=2, title="Invoice")
     funding_repository.templates = [first, second, make_task_template(id=3, funding_id=9)]
 
@@ -399,13 +395,13 @@ def test_applies_the_same_change_to_selected_templates(
             organization_id=4,
             funding_id=8,
             task_template_ids=(2, 1, 3, 99),
-            default_priority=5,
-            default_due_days=None,
+            priority=5,
+            due_days=None,
         ),
     )
 
     def changed(template: TaskTemplate) -> TaskTemplate:
-        return replace(template, default_priority=Priority(5), default_due_days=None)
+        return replace(template, priority=Priority(5), due_days=None)
 
     assert result == UpdateTaskTemplatesResult(
         updated_task_template_ids=(2, 1),
@@ -426,9 +422,7 @@ def test_update_many_rejects_a_value_invalid_for_every_template(
     with pytest.raises(InvalidPriorityError):
         update_many.execute(
             actor,
-            UpdateTaskTemplatesCommand(
-                organization_id=4, funding_id=8, task_template_ids=(5,), default_priority=9
-            ),
+            UpdateTaskTemplatesCommand(organization_id=4, funding_id=8, task_template_ids=(5,), priority=9),
         )
 
     assert funding_repository.updated_templates == []
@@ -437,9 +431,9 @@ def test_update_many_rejects_a_value_invalid_for_every_template(
 @pytest.mark.parametrize(
     ("changes", "error_type"),
     [
-        ({"default_priority": 9}, InvalidPriorityError),
-        ({"default_est_hours": Decimal("0")}, InvalidEstimatedHoursError),
-        ({"default_due_days": -1}, InvalidDueDaysError),
+        ({"priority": 9}, InvalidPriorityError),
+        ({"est_hours": Decimal("0")}, InvalidEstimatedHoursError),
+        ({"due_days": -1}, InvalidDueDaysError),
     ],
     ids=["priority-out-of-range", "zero-hours", "negative-days"],
 )
@@ -467,9 +461,7 @@ def test_update_many_with_nothing_found_does_not_touch_the_database(
 ) -> None:
     result = update_many.execute(
         actor,
-        UpdateTaskTemplatesCommand(
-            organization_id=4, funding_id=8, task_template_ids=(99,), default_priority=2
-        ),
+        UpdateTaskTemplatesCommand(organization_id=4, funding_id=8, task_template_ids=(99,), priority=2),
     )
 
     assert result.updated_task_template_ids == ()
@@ -485,9 +477,7 @@ def test_update_many_in_foreign_funding_is_not_found(
     with pytest.raises(FundingNotFoundError):
         update_many.execute(
             actor,
-            UpdateTaskTemplatesCommand(
-                organization_id=5, funding_id=8, task_template_ids=(5,), default_priority=2
-            ),
+            UpdateTaskTemplatesCommand(organization_id=5, funding_id=8, task_template_ids=(5,), priority=2),
         )
 
     assert funding_repository.updated_templates == []
@@ -503,9 +493,7 @@ def test_update_many_templates_without_permission_is_denied(
     with pytest.raises(AccessDeniedError):
         update_many.execute(
             actor,
-            UpdateTaskTemplatesCommand(
-                organization_id=4, funding_id=8, task_template_ids=(5,), default_priority=2
-            ),
+            UpdateTaskTemplatesCommand(organization_id=4, funding_id=8, task_template_ids=(5,), priority=2),
         )
 
     assert funding_repository.updated_templates == []

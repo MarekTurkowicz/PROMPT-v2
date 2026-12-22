@@ -128,7 +128,9 @@ def _item_payload(item: TaskTemplate) -> dict[str, object]:
         "funding_id": item.funding_id,
         "title": item.title,
         "description": item.description,
-        "default_priority": item.default_priority.value,
-        "default_est_hours": None if item.default_est_hours is None else str(item.default_est_hours.value),
-        "default_due_days": None if item.default_due_days is None else item.default_due_days.value,
+        "status_id": item.status_id,
+        "status_category": item.status_category.value,
+        "priority": item.priority.value,
+        "est_hours": None if item.est_hours is None else str(item.est_hours.value),
+        "due_days": None if item.due_days is None else item.due_days.value,
     }

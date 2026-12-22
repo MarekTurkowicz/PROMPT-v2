@@ -11,6 +11,6 @@ class UpdateTaskTemplateCommand:
     task_template_id: int
     title: str | Unset = UNSET
     description: str | Unset = UNSET
-    default_priority: int | Unset = UNSET
-    default_est_hours: Decimal | None | Unset = UNSET
-    default_due_days: int | None | Unset = UNSET
+    priority: int | Unset = UNSET
+    est_hours: Decimal | None | Unset = UNSET
+    due_days: int | None | Unset = UNSET

@@ -30,9 +30,9 @@ class UpdateTaskTemplateUseCase(UpdateTaskTemplatePort):
             templates[0],
             title=command.title,
             description=command.description,
-            default_priority=command.default_priority,
-            default_est_hours=command.default_est_hours,
-            default_due_days=command.default_due_days,
+            priority=command.priority,
+            est_hours=command.est_hours,
+            due_days=command.due_days,
         )
         self._funding_repository.update_task_templates((updated,))
         return updated

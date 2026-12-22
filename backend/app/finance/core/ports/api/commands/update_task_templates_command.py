@@ -11,6 +11,6 @@ class UpdateTaskTemplatesCommand:
     organization_id: int
     funding_id: int
     task_template_ids: tuple[int, ...]
-    default_priority: int | Unset = UNSET
-    default_est_hours: Decimal | None | Unset = UNSET
-    default_due_days: int | None | Unset = UNSET
+    priority: int | Unset = UNSET
+    est_hours: Decimal | None | Unset = UNSET
+    due_days: int | None | Unset = UNSET
