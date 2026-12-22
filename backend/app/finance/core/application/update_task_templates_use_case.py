@@ -25,9 +25,9 @@ class UpdateTaskTemplatesUseCase(UpdateTaskTemplatesPort):
         get_organization_funding(self._funding_repository, command.organization_id, command.funding_id)
         # The values are the same for every template, so an invalid one rejects the whole request.
         check_task_template_defaults(
-            default_priority=command.default_priority,
-            default_est_hours=command.default_est_hours,
-            default_due_days=command.default_due_days,
+            priority=command.priority,
+            est_hours=command.est_hours,
+            due_days=command.due_days,
         )
         requested = tuple(dict.fromkeys(command.task_template_ids))
         found = {
@@ -40,9 +40,9 @@ class UpdateTaskTemplatesUseCase(UpdateTaskTemplatesPort):
                 found[template_id],
                 title=UNSET,
                 description=UNSET,
-                default_priority=command.default_priority,
-                default_est_hours=command.default_est_hours,
-                default_due_days=command.default_due_days,
+                priority=command.priority,
+                est_hours=command.est_hours,
+                due_days=command.due_days,
             )
             for template_id in requested
             if template_id in found

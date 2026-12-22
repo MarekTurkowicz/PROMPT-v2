@@ -9,6 +9,7 @@ from app.finance.adapter.outbound.relational_db.models.task_template import (
 )
 from app.finance.core.domain.entities.task_template import TaskTemplate
 from app.finance.core.domain.value_objects.due_days import DueDays
+from app.project.core.domain.enums.status_category import StatusCategory
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 from app.task.core.domain.value_objects.priority import Priority
 
@@ -19,9 +20,11 @@ def template_model() -> TaskTemplateModel:
         funding_id=8,
         title="  Final report  ",
         description="Opis",
-        default_priority=4,
-        default_est_hours=Decimal("2.50"),
-        default_due_days=30,
+        priority=4,
+        status_id=9,
+        status_category="in_progress",
+        est_hours=Decimal("2.50"),
+        due_days=30,
     )
     model.pk = 5
     return model
@@ -33,28 +36,32 @@ def test_maps_model_to_entity(template_model: TaskTemplateModel) -> None:
         funding_id=8,
         title="Final report",
         description="Opis",
-        default_priority=Priority(4),
-        default_est_hours=EstimatedHours(Decimal("2.50")),
-        default_due_days=DueDays(30),
+        priority=Priority(4),
+        status_id=9,
+        status_category=StatusCategory.IN_PROGRESS,
+        est_hours=EstimatedHours(Decimal("2.50")),
+        due_days=DueDays(30),
     )
 
 
 def test_maps_model_without_optional_defaults(template_model: TaskTemplateModel) -> None:
-    template_model.default_est_hours = None
-    template_model.default_due_days = None
+    template_model.est_hours = None
+    template_model.due_days = None
 
     entity = TaskTemplateMapper.to_entity(template_model)
 
-    assert entity.default_est_hours is None
-    assert entity.default_due_days is None
+    assert entity.est_hours is None
+    assert entity.due_days is None
 
 
 def test_maps_entity_to_model(make_task_template: Callable[..., TaskTemplate]) -> None:
     entity = make_task_template(
         description="Opis",
-        default_priority=Priority(2),
-        default_est_hours=EstimatedHours(Decimal("1.25")),
-        default_due_days=DueDays(7),
+        priority=Priority(2),
+        status_id=9,
+        status_category=StatusCategory.IN_PROGRESS,
+        est_hours=EstimatedHours(Decimal("1.25")),
+        due_days=DueDays(7),
     )
 
     model = TaskTemplateMapper.to_model(entity)
@@ -63,6 +70,7 @@ def test_maps_entity_to_model(make_task_template: Callable[..., TaskTemplate]) -
     assert model.funding_id == 8
     assert model.title == "Final report"
     assert model.description == "Opis"
-    assert model.default_priority == 2
-    assert model.default_est_hours == Decimal("1.25")
-    assert model.default_due_days == 7
+    assert model.priority == 2
+    assert (model.status_id, model.status_category) == (9, "in_progress")
+    assert model.est_hours == Decimal("1.25")
+    assert model.due_days == 7

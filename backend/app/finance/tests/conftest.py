@@ -64,7 +64,7 @@ def make_task_template() -> Callable[..., TaskTemplate]:
             id=5,
             funding_id=FUNDING_ID,
             title="Final report",
-            default_priority=Priority(3),
+            priority=Priority(3),
         )
         return replace(template, **overrides)
 

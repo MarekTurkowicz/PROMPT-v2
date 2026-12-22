@@ -14,39 +14,37 @@ def apply_task_template_changes(
     *,
     title: str | Unset,
     description: str | Unset,
-    default_priority: int | Unset,
-    default_est_hours: Decimal | None | Unset,
-    default_due_days: int | None | Unset,
+    priority: int | Unset,
+    est_hours: Decimal | None | Unset,
+    due_days: int | None | Unset,
 ) -> TaskTemplate:
     """Builds the changed template from the sent values only; the entity and value objects check them."""
-    est_hours = template.default_est_hours
-    if is_not_unset(default_est_hours):
-        est_hours = None if default_est_hours is None else EstimatedHours(default_est_hours)
-    due_days = template.default_due_days
-    if is_not_unset(default_due_days):
-        due_days = None if default_due_days is None else DueDays(default_due_days)
+    new_est_hours = template.est_hours
+    if is_not_unset(est_hours):
+        new_est_hours = None if est_hours is None else EstimatedHours(est_hours)
+    new_due_days = template.due_days
+    if is_not_unset(due_days):
+        new_due_days = None if due_days is None else DueDays(due_days)
     return replace(
         template,
         title=title if is_not_unset(title) else template.title,
         description=description if is_not_unset(description) else template.description,
-        default_priority=(
-            Priority(default_priority) if is_not_unset(default_priority) else template.default_priority
-        ),
-        default_est_hours=est_hours,
-        default_due_days=due_days,
+        priority=(Priority(priority) if is_not_unset(priority) else template.priority),
+        est_hours=new_est_hours,
+        due_days=new_due_days,
     )
 
 
 def check_task_template_defaults(
     *,
-    default_priority: int | Unset,
-    default_est_hours: Decimal | None | Unset,
-    default_due_days: int | None | Unset,
+    priority: int | Unset,
+    est_hours: Decimal | None | Unset,
+    due_days: int | None | Unset,
 ) -> None:
     """Checks the sent defaults alone, so a bulk change rejects a bad value even if no template is found."""
-    if is_not_unset(default_priority):
-        Priority(default_priority)
-    if is_not_unset(default_est_hours) and default_est_hours is not None:
-        EstimatedHours(default_est_hours)
-    if is_not_unset(default_due_days) and default_due_days is not None:
-        DueDays(default_due_days)
+    if is_not_unset(priority):
+        Priority(priority)
+    if is_not_unset(est_hours) and est_hours is not None:
+        EstimatedHours(est_hours)
+    if is_not_unset(due_days) and due_days is not None:
+        DueDays(due_days)

@@ -26,10 +26,8 @@ class CreateTaskTemplateUseCase(CreateTaskTemplatePort):
             funding_id=command.funding_id,
             title=command.title,
             description=command.description,
-            default_priority=Priority(command.default_priority),
-            default_est_hours=(
-                None if command.default_est_hours is None else EstimatedHours(command.default_est_hours)
-            ),
-            default_due_days=None if command.default_due_days is None else DueDays(command.default_due_days),
+            priority=Priority(command.priority),
+            est_hours=(None if command.est_hours is None else EstimatedHours(command.est_hours)),
+            due_days=None if command.due_days is None else DueDays(command.due_days),
         )
         return self._funding_repository.create_task_template(template)

@@ -10,11 +10,9 @@ class UpdateTaskTemplatesDeserializer(serializers.Serializer[UpdateTaskTemplates
     task_template_ids = serializers.ListField(
         child=serializers.IntegerField(min_value=1), min_length=1, max_length=BULK_IDS_MAX
     )
-    default_priority = serializers.IntegerField(required=False)
-    default_est_hours = serializers.DecimalField(
-        max_digits=6, decimal_places=2, required=False, allow_null=True
-    )
-    default_due_days = serializers.IntegerField(required=False, allow_null=True)
+    priority = serializers.IntegerField(required=False)
+    est_hours = serializers.DecimalField(max_digits=6, decimal_places=2, required=False, allow_null=True)
+    due_days = serializers.IntegerField(required=False, allow_null=True)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if set(attrs) == {"task_template_ids"}:

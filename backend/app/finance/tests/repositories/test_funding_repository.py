@@ -16,6 +16,8 @@ from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import FundingInUseError, FundingNotFoundError
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.organization.adapter.outbound.relational_db.models.organization import Organization
+from app.project.core.domain.enums.status_category import StatusCategory
+from app.task.adapter.outbound.relational_db.models.task_status import TaskStatus
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 from app.task.core.domain.value_objects.priority import Priority
 
@@ -239,7 +241,7 @@ def test_deletes_many_fundings_with_their_task_templates(
     first = create_funding_model(organization_model, "A")
     second = create_funding_model(organization_model, "B")
     kept = create_funding_model(organization_model, "Kept")
-    TaskTemplateModel.objects.create(funding=first, title="Report", default_priority=3)
+    TaskTemplateModel.objects.create(funding=first, title="Report", priority=3)
 
     repository.delete_many((first.pk, second.pk))
 
@@ -272,24 +274,24 @@ def test_returns_task_templates_of_one_funding_ordered_by_id(
 ) -> None:
     funding = create_funding_model(organization_model, "Grant")
     other = create_funding_model(organization_model, "Other")
-    second = TaskTemplateModel.objects.create(funding=funding, title="B", default_priority=3)
+    second = TaskTemplateModel.objects.create(funding=funding, title="B", priority=3)
     first = TaskTemplateModel.objects.create(
         funding=funding,
         title="A",
-        default_priority=5,
-        default_est_hours=Decimal("2.50"),
-        default_due_days=14,
+        priority=5,
+        est_hours=Decimal("2.50"),
+        due_days=14,
     )
-    TaskTemplateModel.objects.create(funding=other, title="C", default_priority=3)
+    TaskTemplateModel.objects.create(funding=other, title="C", priority=3)
 
     templates = repository.get_task_template_list(funding.pk)
 
     assert [template.id for template in templates] == [second.pk, first.pk]
-    assert templates[1].default_priority.value == 5
-    assert templates[1].default_est_hours is not None
-    assert templates[1].default_est_hours.value == Decimal("2.50")
-    assert templates[1].default_due_days is not None
-    assert templates[1].default_due_days.value == 14
+    assert templates[1].priority.value == 5
+    assert templates[1].est_hours is not None
+    assert templates[1].est_hours.value == Decimal("2.50")
+    assert templates[1].due_days is not None
+    assert templates[1].due_days.value == 14
 
 
 def test_creates_task_template(
@@ -304,9 +306,9 @@ def test_creates_task_template(
         make_task_template(
             id=None,
             funding_id=funding.pk,
-            default_priority=Priority(4),
-            default_est_hours=EstimatedHours(Decimal("2.50")),
-            default_due_days=DueDays(7),
+            priority=Priority(4),
+            est_hours=EstimatedHours(Decimal("2.50")),
+            due_days=DueDays(7),
         )
     )
 
@@ -314,9 +316,9 @@ def test_creates_task_template(
     stored = TaskTemplateModel.objects.get(pk=created.id)
     assert stored.funding_id == funding.pk
     assert stored.title == "Final report"
-    assert stored.default_priority == 4
-    assert stored.default_est_hours == Decimal("2.50")
-    assert stored.default_due_days == 7
+    assert stored.priority == 4
+    assert stored.est_hours == Decimal("2.50")
+    assert stored.due_days == 7
 
 
 def test_gets_task_templates_by_ids_within_one_funding(
@@ -324,9 +326,9 @@ def test_gets_task_templates_by_ids_within_one_funding(
 ) -> None:
     funding = create_funding_model(organization_model, "Grant")
     other = create_funding_model(organization_model, "Other")
-    second = TaskTemplateModel.objects.create(funding=funding, title="B", default_priority=3)
-    first = TaskTemplateModel.objects.create(funding=funding, title="A", default_priority=3)
-    foreign = TaskTemplateModel.objects.create(funding=other, title="C", default_priority=3)
+    second = TaskTemplateModel.objects.create(funding=funding, title="B", priority=3)
+    first = TaskTemplateModel.objects.create(funding=funding, title="A", priority=3)
+    foreign = TaskTemplateModel.objects.create(funding=other, title="C", priority=3)
 
     templates = repository.get_task_templates_by_ids(funding.pk, (first.pk, second.pk, foreign.pk, 999_999))
 
@@ -339,19 +341,17 @@ def test_updates_task_templates(
     create_funding_model: CreateFunding,
 ) -> None:
     funding = create_funding_model(organization_model, "Grant")
-    stored = TaskTemplateModel.objects.create(
-        funding=funding, title="Report", default_priority=3, default_due_days=7
-    )
+    stored = TaskTemplateModel.objects.create(funding=funding, title="Report", priority=3, due_days=7)
     (template,) = repository.get_task_templates_by_ids(funding.pk, (stored.pk,))
 
     repository.update_task_templates(
-        (replace(template, title="Annual report", default_priority=Priority(5), default_due_days=None),)
+        (replace(template, title="Annual report", priority=Priority(5), due_days=None),)
     )
 
     stored.refresh_from_db()
     assert stored.title == "Annual report"
-    assert stored.default_priority == 5
-    assert stored.default_due_days is None
+    assert stored.priority == 5
+    assert stored.due_days is None
     assert stored.funding_id == funding.pk
 
 
@@ -363,13 +363,13 @@ def test_updates_many_task_templates_in_one_query(
 ) -> None:
     funding = create_funding_model(organization_model, "Grant")
     for title in ("A", "B", "C"):
-        TaskTemplateModel.objects.create(funding=funding, title=title, default_priority=3)
+        TaskTemplateModel.objects.create(funding=funding, title=title, priority=3)
     templates = repository.get_task_template_list(funding.pk)
 
     with django_assert_num_queries(1):
-        repository.update_task_templates(tuple(replace(t, default_priority=Priority(1)) for t in templates))
+        repository.update_task_templates(tuple(replace(t, priority=Priority(1)) for t in templates))
 
-    assert set(TaskTemplateModel.objects.values_list("default_priority", flat=True)) == {1}
+    assert set(TaskTemplateModel.objects.values_list("priority", flat=True)) == {1}
 
 
 def test_deletes_task_templates_only_within_the_funding(
@@ -377,10 +377,29 @@ def test_deletes_task_templates_only_within_the_funding(
 ) -> None:
     funding = create_funding_model(organization_model, "Grant")
     other = create_funding_model(organization_model, "Other")
-    first = TaskTemplateModel.objects.create(funding=funding, title="A", default_priority=3)
-    kept = TaskTemplateModel.objects.create(funding=funding, title="B", default_priority=3)
-    foreign = TaskTemplateModel.objects.create(funding=other, title="C", default_priority=3)
+    first = TaskTemplateModel.objects.create(funding=funding, title="A", priority=3)
+    kept = TaskTemplateModel.objects.create(funding=funding, title="B", priority=3)
+    foreign = TaskTemplateModel.objects.create(funding=other, title="C", priority=3)
 
     repository.delete_task_templates(funding.pk, (first.pk, foreign.pk))
 
     assert set(TaskTemplateModel.objects.values_list("pk", flat=True)) == {kept.pk, foreign.pk}
+
+
+def test_template_keeps_its_category_and_survives_an_update_when_its_status_is_deleted(
+    repository: FundingRepository, organization_model: Organization, create_funding_model: CreateFunding
+) -> None:
+    funding = create_funding_model(organization_model, "Grant")
+    status = TaskStatus.objects.create(organization=organization_model, name="Review", category="in_progress")
+    model = TaskTemplateModel.objects.create(
+        funding=funding, title="Report", priority=3, status=status, status_category="in_progress"
+    )
+
+    (template,) = repository.get_task_template_list(funding.pk)
+    repository.update_task_templates((replace(template, title="Final report"),))
+    model.refresh_from_db()
+    assert (model.title, model.status_id, model.status_category) == ("Final report", status.pk, "in_progress")
+
+    status.delete()
+    (template,) = repository.get_task_template_list(funding.pk)
+    assert (template.status_id, template.status_category) == (None, StatusCategory.IN_PROGRESS)

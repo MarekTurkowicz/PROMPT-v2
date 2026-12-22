@@ -9,7 +9,7 @@ class CreateTaskTemplateCommand:
     organization_id: int
     funding_id: int
     title: str
-    default_priority: int = TASK_TEMPLATE_DEFAULT_PRIORITY
+    priority: int = TASK_TEMPLATE_DEFAULT_PRIORITY
     description: str = ""
-    default_est_hours: Decimal | None = None
-    default_due_days: int | None = None
+    est_hours: Decimal | None = None
+    due_days: int | None = None

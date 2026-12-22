@@ -41,9 +41,9 @@ CallView = Callable[..., Response]
 def template(make_task_template: Callable[..., TaskTemplate]) -> TaskTemplate:
     return make_task_template(
         description="Opis",
-        default_priority=Priority(4),
-        default_est_hours=EstimatedHours(Decimal("2.50")),
-        default_due_days=DueDays(30),
+        priority=Priority(4),
+        est_hours=EstimatedHours(Decimal("2.50")),
+        due_days=DueDays(30),
     )
 
 
@@ -80,9 +80,11 @@ def test_returns_task_templates(
                 "funding_id": 8,
                 "title": "Final report",
                 "description": "Opis",
-                "default_priority": 4,
-                "default_est_hours": "2.50",
-                "default_due_days": 30,
+                "status_id": None,
+                "status_category": "todo",
+                "priority": 4,
+                "est_hours": "2.50",
+                "due_days": 30,
             }
         ]
     }
@@ -113,9 +115,11 @@ def template_payload() -> dict[str, object]:
         "funding_id": 8,
         "title": "Final report",
         "description": "Opis",
-        "default_priority": 4,
-        "default_est_hours": "2.50",
-        "default_due_days": 30,
+        "status_id": None,
+        "status_category": "todo",
+        "priority": 4,
+        "est_hours": "2.50",
+        "due_days": 30,
     }
 
 
@@ -147,9 +151,9 @@ def test_creates_task_template(
         {
             "title": "Final report",
             "description": "Opis",
-            "default_priority": 4,
-            "default_est_hours": "2.50",
-            "default_due_days": 30,
+            "priority": 4,
+            "est_hours": "2.50",
+            "due_days": 30,
         }
     )
 
@@ -161,9 +165,9 @@ def test_creates_task_template(
         funding_id=8,
         title="Final report",
         description="Opis",
-        default_priority=4,
-        default_est_hours=Decimal("2.50"),
-        default_due_days=30,
+        priority=4,
+        est_hours=Decimal("2.50"),
+        due_days=30,
     )
 
 
@@ -177,10 +181,10 @@ def test_create_fills_defaults(create_template: Callable[..., Response], use_cas
     "body",
     [
         {},
-        {"title": "R", "default_priority": "high"},
-        {"title": "R", "default_est_hours": "1.234"},
-        {"title": "R", "default_est_hours": "10000.00"},
-        {"title": "R", "default_due_days": "soon"},
+        {"title": "R", "priority": "high"},
+        {"title": "R", "est_hours": "1.234"},
+        {"title": "R", "est_hours": "10000.00"},
+        {"title": "R", "due_days": "soon"},
     ],
     ids=[
         "no-title",
@@ -252,19 +256,19 @@ def test_template_url_is_nested_under_the_funding() -> None:
 def test_updates_only_sent_template_fields(
     update_template: Callable[..., Response], use_case: UseCaseFake, template_payload: dict[str, object]
 ) -> None:
-    response = update_template({"title": "Annual report", "default_est_hours": None})
+    response = update_template({"title": "Annual report", "est_hours": None})
 
     assert response.status_code == status.HTTP_200_OK
     assert response.data == template_payload
     assert use_case.actor == Actor(user_id=4, is_superuser=False)
     assert use_case.argument == UpdateTaskTemplateCommand(
-        organization_id=4, funding_id=8, task_template_id=5, title="Annual report", default_est_hours=None
+        organization_id=4, funding_id=8, task_template_id=5, title="Annual report", est_hours=None
     )
 
 
 @pytest.mark.parametrize(
     "body",
-    [{}, {"title": None}, {"default_priority": "high"}, {"default_est_hours": "1.234"}],
+    [{}, {"title": None}, {"priority": "high"}, {"est_hours": "1.234"}],
     ids=["empty", "null-title", "priority-not-a-number", "three-decimals"],
 )
 def test_update_template_rejects_malformed_body(
@@ -323,9 +327,7 @@ def test_updates_selected_templates_and_reports_skipped(
         skipped=(SkippedTaskTemplate(9, TaskTemplateSkipReason.TASK_TEMPLATE_NOT_FOUND),),
     )
 
-    response = update_templates(
-        {"task_template_ids": [1, 2, 9], "default_priority": 5, "default_due_days": None}
-    )
+    response = update_templates({"task_template_ids": [1, 2, 9], "priority": 5, "due_days": None})
 
     assert response.status_code == status.HTTP_200_OK
     assert response.data == {
@@ -337,8 +339,8 @@ def test_updates_selected_templates_and_reports_skipped(
         organization_id=4,
         funding_id=8,
         task_template_ids=(1, 2, 9),
-        default_priority=5,
-        default_due_days=None,
+        priority=5,
+        due_days=None,
     )
 
 
@@ -346,10 +348,10 @@ def test_updates_selected_templates_and_reports_skipped(
     "body",
     [
         {"task_template_ids": [1]},
-        {"default_priority": 5},
-        {"task_template_ids": [], "default_priority": 5},
-        {"task_template_ids": [0], "default_priority": 5},
-        {"task_template_ids": list(range(1, BULK_IDS_MAX + 2)), "default_priority": 5},
+        {"priority": 5},
+        {"task_template_ids": [], "priority": 5},
+        {"task_template_ids": [0], "priority": 5},
+        {"task_template_ids": list(range(1, BULK_IDS_MAX + 2)), "priority": 5},
     ],
     ids=["no-change", "no-ids", "empty-ids", "zero-id", "too-many-ids"],
 )
@@ -365,19 +367,17 @@ def test_update_templates_rejects_malformed_body(
 def test_update_templates_ignores_fields_that_differ_per_template(
     update_templates: Callable[..., Response], use_case: UseCaseFake
 ) -> None:
-    update_templates(
-        {"task_template_ids": [1], "default_priority": 2, "title": "Same", "description": "Same"}
-    )
+    update_templates({"task_template_ids": [1], "priority": 2, "title": "Same", "description": "Same"})
 
     assert use_case.argument == UpdateTaskTemplatesCommand(
-        organization_id=4, funding_id=8, task_template_ids=(1,), default_priority=2
+        organization_id=4, funding_id=8, task_template_ids=(1,), priority=2
     )
 
 
 def test_update_templates_requires_authentication(
     update_templates: Callable[..., Response], use_case: UseCaseFake
 ) -> None:
-    response = update_templates({"task_template_ids": [1], "default_priority": 2}, authenticated=False)
+    response = update_templates({"task_template_ids": [1], "priority": 2}, authenticated=False)
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert use_case.argument is None

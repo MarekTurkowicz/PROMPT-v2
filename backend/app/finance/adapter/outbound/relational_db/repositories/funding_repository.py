@@ -35,9 +35,9 @@ _EDITABLE_FIELDS = [
 _TASK_TEMPLATE_EDITABLE_FIELDS = [
     "title",
     "description",
-    "default_priority",
-    "default_est_hours",
-    "default_due_days",
+    "priority",
+    "est_hours",
+    "due_days",
 ]
 
 
