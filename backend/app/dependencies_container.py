@@ -36,19 +36,33 @@ from app.activity.core.ports.spi.db.repositories.activity_log_port import (
 from app.activity.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
+from app.annotation.adapter.outbound.file_storage.django_file_storage import DjangoFileStorage
+from app.annotation.adapter.outbound.relational_db.repositories.attachment_repository import (
+    AttachmentRepository,
+)
 from app.annotation.adapter.outbound.relational_db.repositories.comment_repository import (
     CommentRepository,
 )
 from app.annotation.core.application.comment_target_checker import CommentTargetChecker
 from app.annotation.core.application.create_comment_use_case import CreateCommentUseCase
+from app.annotation.core.application.create_task_attachment_use_case import CreateTaskAttachmentUseCase
+from app.annotation.core.application.delete_attachment_use_case import DeleteAttachmentUseCase
 from app.annotation.core.application.delete_comment_use_case import DeleteCommentUseCase
+from app.annotation.core.application.download_attachment_use_case import DownloadAttachmentUseCase
 from app.annotation.core.application.get_comment_list_use_case import GetCommentListUseCase
+from app.annotation.core.application.get_task_attachment_list_use_case import GetTaskAttachmentListUseCase
 from app.annotation.core.application.update_comment_use_case import UpdateCommentUseCase
 from app.annotation.core.ports.api.create_comment_port import CreateCommentPort
+from app.annotation.core.ports.api.create_task_attachment_port import CreateTaskAttachmentPort
+from app.annotation.core.ports.api.delete_attachment_port import DeleteAttachmentPort
 from app.annotation.core.ports.api.delete_comment_port import DeleteCommentPort
+from app.annotation.core.ports.api.download_attachment_port import DownloadAttachmentPort
 from app.annotation.core.ports.api.get_comment_list_port import GetCommentListPort
+from app.annotation.core.ports.api.get_task_attachment_list_port import GetTaskAttachmentListPort
 from app.annotation.core.ports.api.update_comment_port import UpdateCommentPort
+from app.annotation.core.ports.spi.db.repositories.attachment_port import AttachmentPort
 from app.annotation.core.ports.spi.db.repositories.comment_port import CommentPort
+from app.annotation.core.ports.spi.storage.file_storage_port import FileStoragePort
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (
     OrganizationMemberRepository,
 )
@@ -112,6 +126,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     ActivityLogPort: ActivityLogRepository,
     ProjectPort: ProjectRepository,
     CommentPort: CommentRepository,
+    AttachmentPort: AttachmentRepository,
 }
 
 
@@ -130,10 +145,16 @@ class DependenciesContainer:
     create_comment: CreateCommentPort
     update_comment: UpdateCommentPort
     delete_comment: DeleteCommentPort
+    get_task_attachment_list: GetTaskAttachmentListPort
+    create_task_attachment: CreateTaskAttachmentPort
+    download_attachment: DownloadAttachmentPort
+    delete_attachment: DeleteAttachmentPort
+    file_storage: FileStoragePort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
         self._create_repositories()
+        self.file_storage = DjangoFileStorage()
         self._build()
         self._verify_authorization()
 
@@ -205,6 +226,29 @@ class DependenciesContainer:
         self.delete_comment = DeleteCommentUseCase(
             comment_repository=self.repositories[CommentPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.get_task_attachment_list = GetTaskAttachmentListUseCase(
+            attachment_repository=self.repositories[AttachmentPort],
+            task_repository=self.repositories[TaskPort],
+            authorizer=self.authorizer,
+        )
+        self.create_task_attachment = CreateTaskAttachmentUseCase(
+            attachment_repository=self.repositories[AttachmentPort],
+            task_repository=self.repositories[TaskPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            file_storage=self.file_storage,
+            authorizer=self.authorizer,
+        )
+        self.download_attachment = DownloadAttachmentUseCase(
+            attachment_repository=self.repositories[AttachmentPort],
+            file_storage=self.file_storage,
+            authorizer=self.authorizer,
+        )
+        self.delete_attachment = DeleteAttachmentUseCase(
+            attachment_repository=self.repositories[AttachmentPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            file_storage=self.file_storage,
             authorizer=self.authorizer,
         )
 

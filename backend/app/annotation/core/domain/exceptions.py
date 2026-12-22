@@ -30,6 +30,43 @@ class InvalidFileSizeError(InvalidValueError):
         super().__init__("file size", value, msg)
 
 
+class InvalidAttachmentNameError(InvalidValueError):
+    code = "annotation.invalid_attachment_name"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("attachment name", value, msg)
+
+
+class InvalidAttachmentTypeError(InvalidValueError):
+    code = "annotation.invalid_attachment_type"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("attachment type", value, msg)
+
+
+class InvalidAttachmentTargetError(InvalidValueError):
+    code = "annotation.invalid_attachment_target"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("attachment target", value, msg)
+
+
+class AttachmentNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "annotation.attachment_not_found"
+
+    def __init__(self, attachment_id: int) -> None:
+        super().__init__(f"Attachment {attachment_id} does not exist.", attachment_id=attachment_id)
+
+
+class StoredFileNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "annotation.stored_file_not_found"
+
+    def __init__(self, key: str) -> None:
+        super().__init__(f"The stored file {key} does not exist.")
+
+
 class CommentNotFoundError(DomainError):
     kind = ErrorKind.NOT_FOUND
     code = "annotation.comment_not_found"
@@ -46,9 +83,9 @@ class NotCommentAuthorError(DomainError):
         super().__init__(f"Only the author can edit comment {comment_id}.", comment_id=comment_id)
 
 
-class CommentAuthorNotMemberError(DomainError):
+class NotActiveMemberError(DomainError):
     kind = ErrorKind.FORBIDDEN
-    code = "annotation.comment_author_not_member"
+    code = "annotation.not_active_member"
 
     def __init__(self, user_id: int, organization_id: int) -> None:
         super().__init__(

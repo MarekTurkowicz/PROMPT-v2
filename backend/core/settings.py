@@ -199,6 +199,9 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# Uploaded files live outside the repository and have no public URL (no MEDIA_URL on purpose).
+MEDIA_ROOT = os.getenv("MEDIA_ROOT") or BASE_DIR.parent / "PROMT-media"
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 

@@ -15,11 +15,11 @@ from app.annotation.core.application.update_comment_use_case import UpdateCommen
 from app.annotation.core.domain.comment_thread import CommentThread
 from app.annotation.core.domain.entities.comment import Comment
 from app.annotation.core.domain.exceptions import (
-    CommentAuthorNotMemberError,
     CommentNotFoundError,
     InvalidCommentContentError,
     InvalidCommentTargetError,
     InvalidParentCommentError,
+    NotActiveMemberError,
     NotCommentAuthorError,
 )
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
@@ -263,7 +263,7 @@ def test_does_not_comment_on_a_task_of_another_organization() -> None:
 
 
 def test_superuser_outside_the_organization_cannot_be_an_author() -> None:
-    with pytest.raises(CommentAuthorNotMemberError):
+    with pytest.raises(NotActiveMemberError):
         _create_use_case(CommentRepositoryFake()).execute(
             SUPERUSER, CreateCommentCommand(ORGANIZATION_ID, "Hello", task_id=TASK_ID)
         )
@@ -272,7 +272,7 @@ def test_superuser_outside_the_organization_cannot_be_an_author() -> None:
 def test_superuser_with_a_suspended_membership_cannot_be_an_author() -> None:
     use_case = _create_use_case(CommentRepositoryFake(), member_status=MemberStatus.SUSPENDED)
 
-    with pytest.raises(CommentAuthorNotMemberError):
+    with pytest.raises(NotActiveMemberError):
         use_case.execute(
             Actor(user_id=ACTOR.user_id, is_superuser=True),
             CreateCommentCommand(ORGANIZATION_ID, "Hello", task_id=TASK_ID),

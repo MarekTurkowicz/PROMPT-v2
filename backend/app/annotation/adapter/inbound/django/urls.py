@@ -1,5 +1,10 @@
 from django.urls import path
 
+from app.annotation.adapter.inbound.django.attachment_view import (
+    AttachmentDownloadView,
+    AttachmentView,
+    TaskAttachmentsView,
+)
 from app.annotation.adapter.inbound.django.comment_view import CommentsView, CommentView
 from app.shared.adapter.inbound.django.container import get_container
 
@@ -28,5 +33,23 @@ urlpatterns = [
             delete_comment=container.delete_comment,
         ),
         name="update-comment",
+    ),
+    path(
+        "organizations/<int:organization_id>/tasks/<int:task_id>/attachments/",
+        TaskAttachmentsView.as_view(
+            get_task_attachment_list=container.get_task_attachment_list,
+            create_task_attachment=container.create_task_attachment,
+        ),
+        name="get-task-attachments-list",
+    ),
+    path(
+        "organizations/<int:organization_id>/attachments/<int:attachment_id>/",
+        AttachmentView.as_view(delete_attachment=container.delete_attachment),
+        name="delete-attachment",
+    ),
+    path(
+        "organizations/<int:organization_id>/attachments/<int:attachment_id>/download/",
+        AttachmentDownloadView.as_view(download_attachment=container.download_attachment),
+        name="download-attachment",
     ),
 ]
