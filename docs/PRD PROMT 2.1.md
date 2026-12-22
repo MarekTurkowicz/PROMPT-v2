@@ -220,6 +220,7 @@ wbudowana jest zestawem tych kodów. `PermissionEnum` zawiera dziś tylko kody u
 | Funkcja                                                          | Obserwator | Użytkownik | PM | Dyr. projektu | Dyr. organizacji | Admin organizacji |
 |------------------------------------------------------------------|------------|------------|----|---------------|------------------|-------------------|
 | Podgląd projektów, zadań, dashboardów (w zakresie dostępu)       | ✔         | ✔         | ✔ | ✔            | ✔               | ✔                |
+| Własny profil służbowy (e-mail, telefon, stanowisko, avatar)     | ✔         | ✔         | ✔ | ✔            | ✔               | ✔                |
 | Własne zadania, czas pracy, checklisty, komentarze               |            | ✔         | ✔ | ✔            | ✔               | ✔                |
 | Tworzenie i edycja zadań, przypisywanie, planowanie na osi czasu |            |            | ✔ | ✔            | ✔               | ✔                |
 | Etapy, statusy projektu, grupy projektowe, dodawanie osób        |            |            | ✔ | ✔            | ✔               | ✔                |
@@ -270,6 +271,8 @@ Mapa ekranów odpowiada szkieletowi frontendu (artifact). Nazwy tras są robocze
 - **Grupy** (Administracja → Grupy) – drzewo. Kliknięcie grupy pokazuje jej podgrupy i osoby. Filtrowanie i wyszukiwanie
   jak na liście członków.
 - Statusy członkostwa, zaproszenia, blokady i ochrona ostatniego administratora – bez zmian względem FR-ORG-03…09.
+- **Profil służbowy:** każdy aktywny członek zmienia swój profil w organizacji (e-mail służbowy, telefon, stanowisko,
+  avatar); profil innych osób zmienia administrator. Imię i nazwisko należą do konta i zmienia się je w profilu konta.
 
 ### 4.2 Projekty
 
