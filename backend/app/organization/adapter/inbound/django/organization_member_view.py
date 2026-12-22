@@ -14,9 +14,11 @@ from app.organization.core.ports.api.commands.update_own_member_profile_command 
     UpdateOwnMemberProfileCommand,
 )
 from app.organization.core.ports.api.get_organization_member_port import GetOrganizationMemberPort
+from app.organization.core.ports.api.get_own_member_profile_port import GetOwnMemberProfilePort
 from app.organization.core.ports.api.queries.get_organization_member_query import (
     GetOrganizationMemberQuery,
 )
+from app.organization.core.ports.api.queries.get_own_member_profile_query import GetOwnMemberProfileQuery
 from app.organization.core.ports.api.update_member_profile_port import UpdateMemberProfilePort
 from app.organization.core.ports.api.update_own_member_profile_port import (
     UpdateOwnMemberProfilePort,
@@ -46,7 +48,14 @@ class OrganizationMemberView(APIView):
 
 
 class OwnMemberProfileView(APIView):
+    get_own_member_profile: GetOwnMemberProfilePort = None  # type: ignore[assignment]
     update_own_member_profile: UpdateOwnMemberProfilePort = None  # type: ignore[assignment]
+
+    def get(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
+        item = self.get_own_member_profile.execute(
+            get_actor(request), GetOwnMemberProfileQuery(organization_id)
+        )
+        return Response(member_payload(item), status=status.HTTP_200_OK)
 
     def patch(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
         serializer = UpdateMemberProfileDeserializer(data=request.data)

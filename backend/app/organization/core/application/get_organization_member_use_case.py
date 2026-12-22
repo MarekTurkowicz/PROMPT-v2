@@ -18,7 +18,7 @@ class GetOrganizationMemberUseCase(GetOrganizationMemberPort):
         self._member_repository = member_repository
         self._authorizer = authorizer
 
-    @requires_permission(PermissionEnum.GET_ORGANIZATION_MEMBER)
+    @requires_permission(PermissionEnum.GET_ORGANIZATION_MEMBER_LIST)
     def execute(self, actor: Actor, query: GetOrganizationMemberQuery) -> MemberListItem:
         item = self._member_repository.get_member_item(query.organization_id, query.member_id)
         if item is None:

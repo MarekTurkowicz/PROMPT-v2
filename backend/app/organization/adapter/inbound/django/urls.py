@@ -38,7 +38,10 @@ urlpatterns = [
     ),
     path(
         "<int:organization_id>/members/me/",
-        OwnMemberProfileView.as_view(update_own_member_profile=container.update_own_member_profile),
+        OwnMemberProfileView.as_view(
+            get_own_member_profile=container.get_own_member_profile,
+            update_own_member_profile=container.update_own_member_profile,
+        ),
         name="organization-own-member-profile",
     ),
     path(

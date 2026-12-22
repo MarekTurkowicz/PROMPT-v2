@@ -1,3 +1,4 @@
+from app.access.core.domain.constants import MEMBER_BASELINE_PERMISSIONS
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import (
     AccessDeniedError,
@@ -26,5 +27,5 @@ class Authorizer:
             raise OrganizationAccessNotFoundError(organization_id)
         if not access.is_active_member:
             raise InactiveMembershipError(actor.user_id, organization_id)
-        if permission not in access.permissions:
+        if permission not in access.permissions | MEMBER_BASELINE_PERMISSIONS:
             raise AccessDeniedError(actor.user_id, permission, organization_id)
