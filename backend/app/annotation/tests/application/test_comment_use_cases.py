@@ -83,6 +83,18 @@ class TaskRepositoryFake:
     def exists_in_organization(self, task_id: int, organization_id: int) -> bool:
         return (task_id, organization_id) == (TASK_ID, ORGANIZATION_ID)
 
+    def get_by_id(self, task_id: int) -> Task | None:
+        raise AssertionError
+
+    def get_descendants(self, task_id: int) -> tuple[Task, ...]:
+        raise AssertionError
+
+    def create_obj(self, task: Task) -> Task:
+        raise AssertionError
+
+    def update_obj(self, task: Task, fields: frozenset[str]) -> Task:
+        raise AssertionError
+
     def get_task_page_for_organization(
         self,
         organization_id: int,
@@ -99,6 +111,9 @@ class TaskRepositoryFake:
 class ProjectRepositoryFake:
     def exists_in_organization(self, project_id: int, organization_id: int) -> bool:
         return (project_id, organization_id) == (PROJECT_ID, ORGANIZATION_ID)
+
+    def get_by_id(self, project_id: int) -> Project | None:
+        raise AssertionError
 
     def get_project_page_for_organization(
         self, organization_id: int, limit: int, offset: int

@@ -36,3 +36,14 @@ class ProjectNotFoundError(DomainError):
 
     def __init__(self, project_id: int) -> None:
         super().__init__(f"Project {project_id} does not exist.", project_id=project_id)
+
+
+class ProjectReadOnlyError(DomainError):
+    kind = ErrorKind.CONFLICT
+    code = "project.project_read_only"
+
+    def __init__(self, project_id: int) -> None:
+        super().__init__(
+            f"Project {project_id} is closed, cancelled or archived, so it is read-only.",
+            project_id=project_id,
+        )

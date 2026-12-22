@@ -1,8 +1,10 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
+from typing import Self
 
 from app.project.core.domain.enums.status_category import StatusCategory
 from app.task.core.domain.constants import TASK_TITLE_MAX_LENGTH
+from app.task.core.domain.entities.task_status import TaskStatus
 from app.task.core.domain.exceptions import InvalidTaskDatesError, InvalidTaskTitleError
 from app.task.core.domain.task_overdue import task_is_overdue
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
@@ -29,6 +31,7 @@ class Task:
     created_at: datetime | None = None
     updated_at: datetime | None = None
     previous_status_name: str = ""
+    created_by_id: int | None = None
 
     def __post_init__(self) -> None:
         title = self.title.strip()
@@ -43,6 +46,9 @@ class Task:
                 (self.start_date, self.due_date),
                 "due date must be on or after the start date.",
             )
+
+    def with_status(self, status: TaskStatus) -> Self:
+        return replace(self, status_id=status.id, status_category=status.category, previous_status_name="")
 
     def is_overdue(self, today: date) -> bool:
         return task_is_overdue(self.due_date, today)
