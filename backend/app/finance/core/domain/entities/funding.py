@@ -4,6 +4,8 @@ from decimal import Decimal
 
 from app.finance.core.domain.constants import (
     FUNDING_AGREEMENT_NUMBER_MAX_LENGTH,
+    FUNDING_AMOUNT_DECIMAL_PLACES,
+    FUNDING_AMOUNT_MAX_DIGITS,
     FUNDING_FUNDER_MAX_LENGTH,
     FUNDING_NAME_MAX_LENGTH,
     FUNDING_PROGRAM_MAX_LENGTH,
@@ -11,6 +13,7 @@ from app.finance.core.domain.constants import (
 from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import (
     InvalidFundingAgreementNumberError,
+    InvalidFundingAmountError,
     InvalidFundingDatesError,
     InvalidFundingFunderError,
     InvalidFundingNameError,
@@ -63,6 +66,20 @@ class Funding:
 
         # The entity keeps amount and currency as separate fields like the table; Money only validates them.
         Money(self.amount_total, Currency(self.currency))
+        # The magnitude is checked first: quantize fails on numbers longer than the decimal context.
+        too_large = self.amount_total.adjusted() >= FUNDING_AMOUNT_MAX_DIGITS - FUNDING_AMOUNT_DECIMAL_PLACES
+        amount_total = (
+            self.amount_total
+            if too_large
+            else self.amount_total.quantize(Decimal(1).scaleb(-FUNDING_AMOUNT_DECIMAL_PLACES))
+        )
+        if too_large or amount_total != self.amount_total:
+            raise InvalidFundingAmountError(
+                self.amount_total,
+                f"must have at most {FUNDING_AMOUNT_MAX_DIGITS - FUNDING_AMOUNT_DECIMAL_PLACES} digits"
+                f" before and {FUNDING_AMOUNT_DECIMAL_PLACES} after the decimal point.",
+            )
+        object.__setattr__(self, "amount_total", amount_total)
 
         if self.start_date is not None and self.end_date is not None and self.end_date < self.start_date:
             raise InvalidFundingDatesError(
