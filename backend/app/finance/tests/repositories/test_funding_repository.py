@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from contextlib import AbstractContextManager as ContextManager
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -15,6 +16,7 @@ from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import FundingInUseError, FundingNotFoundError
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.organization.adapter.outbound.relational_db.models.organization import Organization
+from app.task.adapter.outbound.relational_db.models.task_status import TaskStatus
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 from app.task.core.domain.value_objects.priority import Priority
 
@@ -334,11 +336,18 @@ def test_gets_task_templates_by_ids_within_one_funding(
 
 
 def test_updates_task_templates_and_keeps_default_status(
-    repository: FundingRepository, organization_model: Organization, create_funding_model: CreateFunding
+    repository: FundingRepository,
+    organization_model: Organization,
+    create_funding_model: CreateFunding,
+    task_status_model: TaskStatus,
 ) -> None:
     funding = create_funding_model(organization_model, "Grant")
     stored = TaskTemplateModel.objects.create(
-        funding=funding, title="Report", default_priority=3, default_due_days=7
+        funding=funding,
+        title="Report",
+        default_priority=3,
+        default_due_days=7,
+        default_status=task_status_model,
     )
     (template,) = repository.get_task_templates_by_ids(funding.pk, (stored.pk,))
 
@@ -351,3 +360,21 @@ def test_updates_task_templates_and_keeps_default_status(
     assert stored.default_priority == 5
     assert stored.default_due_days is None
     assert stored.funding_id == funding.pk
+    assert stored.default_status_id == task_status_model.pk
+
+
+def test_updates_many_task_templates_in_one_query(
+    repository: FundingRepository,
+    organization_model: Organization,
+    create_funding_model: CreateFunding,
+    django_assert_num_queries: Callable[..., ContextManager[object]],
+) -> None:
+    funding = create_funding_model(organization_model, "Grant")
+    for title in ("A", "B", "C"):
+        TaskTemplateModel.objects.create(funding=funding, title=title, default_priority=3)
+    templates = repository.get_task_template_list(funding.pk)
+
+    with django_assert_num_queries(1):
+        repository.update_task_templates(tuple(replace(t, default_priority=Priority(1)) for t in templates))
+
+    assert set(TaskTemplateModel.objects.values_list("default_priority", flat=True)) == {1}
