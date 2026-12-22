@@ -54,6 +54,7 @@ from app.finance.core.application.get_task_template_list_use_case import (
 from app.finance.core.application.update_funding_use_case import UpdateFundingUseCase
 from app.finance.core.application.update_fundings_use_case import UpdateFundingsUseCase
 from app.finance.core.application.update_task_template_use_case import UpdateTaskTemplateUseCase
+from app.finance.core.application.update_task_templates_use_case import UpdateTaskTemplatesUseCase
 from app.finance.core.ports.api.create_funding_port import CreateFundingPort
 from app.finance.core.ports.api.create_task_template_port import CreateTaskTemplatePort
 from app.finance.core.ports.api.delete_fundings_port import DeleteFundingsPort
@@ -65,6 +66,7 @@ from app.finance.core.ports.api.get_task_template_list_port import GetTaskTempla
 from app.finance.core.ports.api.update_funding_port import UpdateFundingPort
 from app.finance.core.ports.api.update_fundings_port import UpdateFundingsPort
 from app.finance.core.ports.api.update_task_template_port import UpdateTaskTemplatePort
+from app.finance.core.ports.api.update_task_templates_port import UpdateTaskTemplatesPort
 from app.finance.core.ports.spi.db.repositories.funding_port import FundingPort
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (
     OrganizationMemberRepository,
@@ -152,6 +154,7 @@ class DependenciesContainer:
     get_task_template_list: GetTaskTemplateListPort
     create_task_template: CreateTaskTemplatePort
     update_task_template: UpdateTaskTemplatePort
+    update_task_templates: UpdateTaskTemplatesPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -238,6 +241,10 @@ class DependenciesContainer:
             authorizer=self.authorizer,
         )
         self.update_task_template = UpdateTaskTemplateUseCase(
+            funding_repository=self.repositories[FundingPort],
+            authorizer=self.authorizer,
+        )
+        self.update_task_templates = UpdateTaskTemplatesUseCase(
             funding_repository=self.repositories[FundingPort],
             authorizer=self.authorizer,
         )

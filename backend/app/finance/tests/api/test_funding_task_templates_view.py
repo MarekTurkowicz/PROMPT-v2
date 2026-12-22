@@ -11,16 +11,20 @@ from app.finance.adapter.inbound.django.task_template_view import (
     FundingTaskTemplatesView,
 )
 from app.finance.core.domain.entities.task_template import TaskTemplate
+from app.finance.core.domain.enums.task_template_skip_reason import TaskTemplateSkipReason
 from app.finance.core.domain.exceptions import (
     FundingNotFoundError,
     InvalidTaskTemplateTitleError,
     TaskTemplateNotFoundError,
 )
+from app.finance.core.domain.task_template_bulk_results import SkippedTaskTemplate, UpdateTaskTemplatesResult
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.finance.core.ports.api.commands.create_task_template_command import CreateTaskTemplateCommand
 from app.finance.core.ports.api.commands.update_task_template_command import UpdateTaskTemplateCommand
+from app.finance.core.ports.api.commands.update_task_templates_command import UpdateTaskTemplatesCommand
 from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
 from app.finance.tests.api.support import TASK_TEMPLATE_URL, TASK_TEMPLATES_URL, UseCaseFake
+from app.shared.core.domain.constants import BULK_IDS_MAX
 from app.shared.core.ports.api.actor import Actor
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 from app.task.core.domain.value_objects.priority import Priority
@@ -282,6 +286,93 @@ def test_update_template_requires_authentication(
     update_template: Callable[..., Response], use_case: UseCaseFake
 ) -> None:
     response = update_template({"title": "New"}, authenticated=False)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert use_case.argument is None
+
+
+@pytest.fixture
+def update_templates(call_view: CallView, use_case: UseCaseFake) -> Callable[..., Response]:
+    use_case.result = UpdateTaskTemplatesResult(updated_task_template_ids=(), skipped=())
+    view = FundingTaskTemplatesView.as_view(update_task_templates=use_case)
+
+    def patch(body: dict[str, object], authenticated: bool = True) -> Response:
+        return call_view(
+            view,
+            "patch",
+            TASK_TEMPLATES_URL,
+            body=body,
+            authenticated=authenticated,
+            organization_id=4,
+            funding_id=8,
+        )
+
+    return patch
+
+
+def test_updates_selected_templates_and_reports_skipped(
+    update_templates: Callable[..., Response], use_case: UseCaseFake
+) -> None:
+    use_case.result = UpdateTaskTemplatesResult(
+        updated_task_template_ids=(1, 2),
+        skipped=(SkippedTaskTemplate(9, TaskTemplateSkipReason.TASK_TEMPLATE_NOT_FOUND),),
+    )
+
+    response = update_templates(
+        {"task_template_ids": [1, 2, 9], "default_priority": 5, "default_due_days": None}
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data == {
+        "updated_task_template_ids": [1, 2],
+        "skipped": [{"task_template_id": 9, "reason": "task_template_not_found"}],
+    }
+    assert use_case.actor == Actor(user_id=4, is_superuser=False)
+    assert use_case.argument == UpdateTaskTemplatesCommand(
+        organization_id=4,
+        funding_id=8,
+        task_template_ids=(1, 2, 9),
+        default_priority=5,
+        default_due_days=None,
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"task_template_ids": [1]},
+        {"default_priority": 5},
+        {"task_template_ids": [], "default_priority": 5},
+        {"task_template_ids": [0], "default_priority": 5},
+        {"task_template_ids": list(range(1, BULK_IDS_MAX + 2)), "default_priority": 5},
+    ],
+    ids=["no-change", "no-ids", "empty-ids", "zero-id", "too-many-ids"],
+)
+def test_update_templates_rejects_malformed_body(
+    update_templates: Callable[..., Response], use_case: UseCaseFake, body: dict[str, object]
+) -> None:
+    response = update_templates(body)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert use_case.argument is None
+
+
+def test_update_templates_ignores_fields_that_differ_per_template(
+    update_templates: Callable[..., Response], use_case: UseCaseFake
+) -> None:
+    update_templates(
+        {"task_template_ids": [1], "default_priority": 2, "title": "Same", "description": "Same"}
+    )
+
+    assert use_case.argument == UpdateTaskTemplatesCommand(
+        organization_id=4, funding_id=8, task_template_ids=(1,), default_priority=2
+    )
+
+
+def test_update_templates_requires_authentication(
+    update_templates: Callable[..., Response], use_case: UseCaseFake
+) -> None:
+    response = update_templates({"task_template_ids": [1], "default_priority": 2}, authenticated=False)
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert use_case.argument is None

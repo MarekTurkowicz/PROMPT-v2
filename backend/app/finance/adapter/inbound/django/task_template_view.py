@@ -9,17 +9,23 @@ from app.finance.adapter.inbound.django.serializers.create_task_template_deseria
 from app.finance.adapter.inbound.django.serializers.update_task_template_deserializer import (
     UpdateTaskTemplateDeserializer,
 )
+from app.finance.adapter.inbound.django.serializers.update_task_templates_deserializer import (
+    UpdateTaskTemplatesDeserializer,
+)
 from app.finance.core.domain.entities.task_template import TaskTemplate
+from app.finance.core.domain.task_template_bulk_results import SkippedTaskTemplate
 from app.finance.core.ports.api.create_task_template_port import CreateTaskTemplatePort
 from app.finance.core.ports.api.get_task_template_list_port import GetTaskTemplateListPort
 from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
 from app.finance.core.ports.api.update_task_template_port import UpdateTaskTemplatePort
+from app.finance.core.ports.api.update_task_templates_port import UpdateTaskTemplatesPort
 from app.shared.adapter.inbound.django.actor import get_actor
 
 
 class FundingTaskTemplatesView(APIView):
     get_task_template_list: GetTaskTemplateListPort = None  # type: ignore[assignment]
     create_task_template: CreateTaskTemplatePort = None  # type: ignore[assignment]
+    update_task_templates: UpdateTaskTemplatesPort = None  # type: ignore[assignment]
 
     def get(
         self,
@@ -47,6 +53,26 @@ class FundingTaskTemplatesView(APIView):
         template = self.create_task_template.execute(get_actor(request), command)
         return Response(_item_payload(template), status=status.HTTP_201_CREATED)
 
+    def patch(
+        self,
+        request: Request,
+        organization_id: int,
+        funding_id: int,
+        *args: object,
+        **kwargs: object,
+    ) -> Response:
+        serializer = UpdateTaskTemplatesDeserializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        command = serializer.create_command(organization_id, funding_id)
+        result = self.update_task_templates.execute(get_actor(request), command)
+        return Response(
+            {
+                "updated_task_template_ids": list(result.updated_task_template_ids),
+                "skipped": _skipped_payload(result.skipped),
+            },
+            status=status.HTTP_200_OK,
+        )
+
 
 class FundingTaskTemplateDetailsView(APIView):
     update_task_template: UpdateTaskTemplatePort = None  # type: ignore[assignment]
@@ -65,6 +91,10 @@ class FundingTaskTemplateDetailsView(APIView):
         command = serializer.create_command(organization_id, funding_id, task_template_id)
         template = self.update_task_template.execute(get_actor(request), command)
         return Response(_item_payload(template), status=status.HTTP_200_OK)
+
+
+def _skipped_payload(skipped: tuple[SkippedTaskTemplate, ...]) -> list[dict[str, object]]:
+    return [{"task_template_id": item.task_template_id, "reason": item.reason.value} for item in skipped]
 
 
 def _item_payload(item: TaskTemplate) -> dict[str, object]:
