@@ -88,6 +88,7 @@ class FundingRepositoryFake:
         self.updated: Funding | None = None
         self.deleted: list[tuple[int, ...]] = []
         self.updated_many: list[tuple[Funding, ...]] = []
+        self.updated_fields: list[tuple[str, ...]] = []
 
     def get_funding_page_for_organization(
         self, organization_id: int, limit: int, offset: int
@@ -109,8 +110,9 @@ class FundingRepositoryFake:
         self.updated = funding_entity
         return funding_entity
 
-    def update_many(self, funding_entities: tuple[Funding, ...]) -> None:
+    def update_many(self, funding_entities: tuple[Funding, ...], fields: tuple[str, ...]) -> None:
         self.updated_many.append(funding_entities)
+        self.updated_fields.append(fields)
 
     def get_by_ids(self, funding_ids: tuple[int, ...]) -> tuple[Funding, ...]:
         known = (self.funding, *self.others) if self.funding is not None else self.others
@@ -622,6 +624,7 @@ def test_applies_the_same_change_to_selected_fundings() -> None:
             ),
         )
     ]
+    assert repository.updated_fields == [("type", "funder", "reporting_deadline")]
 
 
 def test_update_many_skips_missing_foreign_and_invalid_dates() -> None:

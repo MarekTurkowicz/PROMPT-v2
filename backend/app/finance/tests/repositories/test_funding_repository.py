@@ -264,7 +264,10 @@ def test_updates_many_fundings_in_one_call() -> None:
     entities = repository.get_by_ids((first.pk, second.pk))
 
     repository.update_many(
-        tuple(replace(entity, funder="Ministry", reporting_deadline=date(2027, 1, 31)) for entity in entities)
+        tuple(
+            replace(entity, funder="Ministry", reporting_deadline=date(2027, 1, 31)) for entity in entities
+        ),
+        ("funder", "reporting_deadline"),
     )
 
     first.refresh_from_db()

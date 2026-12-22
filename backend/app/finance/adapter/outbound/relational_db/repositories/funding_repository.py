@@ -1,3 +1,4 @@
+from django.db import IntegrityError
 from django.db.models import ProtectedError
 
 from app.finance.adapter.outbound.relational_db.mappers.funding_mapper import FundingMapper
@@ -48,15 +49,21 @@ class FundingRepository(FundingPort):
         return FundingMapper.to_entity(model)
 
     def update_obj(self, funding_entity: FundingEntity) -> FundingEntity:
-        if funding_entity.id is None or not FundingModel.objects.filter(pk=funding_entity.id).exists():
-            raise FundingNotFoundError(funding_entity.id or 0)
         model = FundingMapper.to_model(funding_entity)
-        model.save(force_update=True)
-        return FundingMapper.to_entity(model)
+        values = {field: getattr(model, field) for field in _EDITABLE_FIELDS}
+        # One UPDATE: a funding deleted in the meantime gives 404 instead of a failed save.
+        if funding_entity.id is None or not FundingModel.objects.filter(pk=funding_entity.id).update(
+            **values
+        ):
+            raise FundingNotFoundError(funding_entity.id or 0)
+        return funding_entity
 
-    def update_many(self, funding_entities: tuple[FundingEntity, ...]) -> None:
+    def update_many(self, funding_entities: tuple[FundingEntity, ...], fields: tuple[str, ...]) -> None:
+        # Only the changed columns are written, so a parallel edit of other fields is not undone.
         models = [FundingMapper.to_model(entity) for entity in funding_entities]
-        FundingModel.objects.bulk_update(models, fields=_EDITABLE_FIELDS)
+        FundingModel.objects.bulk_update(
+            models, fields=[field for field in _EDITABLE_FIELDS if field in fields]
+        )
 
     def get_by_ids(self, funding_ids: tuple[int, ...]) -> tuple[FundingEntity, ...]:
         models = FundingModel.objects.filter(pk__in=funding_ids).order_by("id")
@@ -72,6 +79,6 @@ class FundingRepository(FundingPort):
     def delete_many(self, funding_ids: tuple[int, ...]) -> None:
         try:
             FundingModel.objects.filter(pk__in=funding_ids).delete()
-        except ProtectedError as error:
+        except (ProtectedError, IntegrityError) as error:
             # Attached between the check and the delete; the whole request is refused.
-            raise FundingInUseError(funding_ids[0]) from error
+            raise FundingInUseError from error

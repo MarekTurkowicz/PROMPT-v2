@@ -53,7 +53,7 @@ class UpdateFundingsUseCase(UpdateFundingsPort):
                 skipped.append(SkippedFunding(funding_id, FundingSkipReason.INVALID_FUNDING_DATES))
 
         if updated:
-            self._funding_repository.update_many(tuple(updated))
+            self._funding_repository.update_many(tuple(updated), tuple(changes))
         return UpdateFundingsResult(
             updated_funding_ids=tuple(funding.id for funding in updated if funding.id is not None),
             skipped=tuple(skipped),
