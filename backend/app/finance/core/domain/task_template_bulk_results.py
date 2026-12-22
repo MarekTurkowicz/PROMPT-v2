@@ -13,9 +13,3 @@ class SkippedTaskTemplate:
 class UpdateTaskTemplatesResult:
     updated_task_template_ids: tuple[int, ...]
     skipped: tuple[SkippedTaskTemplate, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class DeleteTaskTemplatesResult:
-    deleted_task_template_ids: tuple[int, ...]
-    skipped: tuple[SkippedTaskTemplate, ...]
