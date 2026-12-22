@@ -127,7 +127,17 @@ def create_status(organization: Organization) -> Callable[..., TaskStatus]:
 @pytest.fixture
 def create_task(project: Project) -> Callable[..., Task]:
     def create(title: str, status: TaskStatus | None, **fields: Any) -> Task:
-        return Task.objects.create(project=project, title=title, status=status, priority=3, **fields)
+        category = StatusCategory.TODO.value if status is None else status.category
+        return Task.objects.create(
+            **{
+                "project": project,
+                "title": title,
+                "status": status,
+                "status_category": category,
+                "priority": 3,
+                **fields,
+            }
+        )
 
     return create
 

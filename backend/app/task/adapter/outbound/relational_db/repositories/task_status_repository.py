@@ -60,7 +60,10 @@ class TaskStatusRepository(TaskStatusPort):
             if status is None:
                 return 0
             cleared = TaskModel.objects.filter(status_id=status_id).update(
-                status=None, updated_at=timezone.now()
+                status=None,
+                status_category=status.category,
+                previous_status_name=status.name,
+                updated_at=timezone.now(),
             )
             status.delete()
         return cleared
