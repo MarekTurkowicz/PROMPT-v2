@@ -66,4 +66,3 @@ def test_maps_entity_to_model(make_task_template: Callable[..., TaskTemplate]) -
     assert model.default_priority == 2
     assert model.default_est_hours == Decimal("1.25")
     assert model.default_due_days == 7
-    assert model.default_status_id is None

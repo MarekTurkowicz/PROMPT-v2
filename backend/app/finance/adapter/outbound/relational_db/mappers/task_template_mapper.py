@@ -25,7 +25,6 @@ class TaskTemplateMapper(BaseMapper[TaskTemplateModel, TaskTemplateEntity]):
 
     @staticmethod
     def to_model(entity: TaskTemplateEntity) -> TaskTemplateModel:
-        # default_status is not managed by the domain yet, so the model leaves it as it is.
         model = TaskTemplateModel(
             funding_id=entity.funding_id,
             title=entity.title,

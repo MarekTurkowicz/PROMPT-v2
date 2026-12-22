@@ -27,9 +27,7 @@ from app.organization.adapter.outbound.relational_db.models.organization_member 
 from app.organization.core.domain.entities.organization import Organization
 from app.organization.core.domain.value_objects.organization_settings import OrganizationSettings
 from app.project.adapter.outbound.relational_db.models.project import Project
-from app.project.core.domain.enums.status_category import StatusCategory
 from app.shared.core.ports.api.actor import Actor
-from app.task.adapter.outbound.relational_db.models.task_status import TaskStatus
 from app.task.core.domain.value_objects.priority import Priority
 
 ORGANIZATION_ID = 4
@@ -185,13 +183,6 @@ def create_funding_model(db: None) -> Callable[..., FundingModel]:
         )
 
     return create
-
-
-@pytest.fixture
-def task_status_model(organization_model: OrganizationModel) -> TaskStatus:
-    return TaskStatus.objects.create(
-        organization=organization_model, category=StatusCategory.TODO.value, name="To do"
-    )
 
 
 @pytest.fixture
