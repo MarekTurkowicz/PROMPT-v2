@@ -49,6 +49,7 @@ class FundingRepositoryFake:
         self.updated_many: list[tuple[Funding, ...]] = []
         self.deleted_many: list[tuple[int, ...]] = []
         self.created_templates: list[TaskTemplate] = []
+        self.updated_templates: list[tuple[TaskTemplate, ...]] = []
 
     def add(self, *fundings: Funding) -> None:
         for funding in fundings:
@@ -92,6 +93,15 @@ class FundingRepositoryFake:
     def create_task_template(self, template_entity: TaskTemplate) -> TaskTemplate:
         self.created_templates.append(template_entity)
         return replace(template_entity, id=CREATED_TEMPLATE_ID)
+
+    def get_task_templates_by_ids(
+        self, funding_id: int, task_template_ids: tuple[int, ...]
+    ) -> tuple[TaskTemplate, ...]:
+        found = (t for t in self.templates if t.funding_id == funding_id and t.id in task_template_ids)
+        return tuple(sorted(found, key=lambda template: template.id or 0))
+
+    def update_task_templates(self, template_entities: tuple[TaskTemplate, ...]) -> None:
+        self.updated_templates.append(template_entities)
 
 
 class AccessRepositoryFake:

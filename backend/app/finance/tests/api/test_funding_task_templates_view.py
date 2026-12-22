@@ -6,13 +6,21 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.response import Response
 
-from app.finance.adapter.inbound.django.task_template_view import FundingTaskTemplatesView
+from app.finance.adapter.inbound.django.task_template_view import (
+    FundingTaskTemplateDetailsView,
+    FundingTaskTemplatesView,
+)
 from app.finance.core.domain.entities.task_template import TaskTemplate
-from app.finance.core.domain.exceptions import FundingNotFoundError, InvalidTaskTemplateTitleError
+from app.finance.core.domain.exceptions import (
+    FundingNotFoundError,
+    InvalidTaskTemplateTitleError,
+    TaskTemplateNotFoundError,
+)
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.finance.core.ports.api.commands.create_task_template_command import CreateTaskTemplateCommand
+from app.finance.core.ports.api.commands.update_task_template_command import UpdateTaskTemplateCommand
 from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
-from app.finance.tests.api.support import TASK_TEMPLATES_URL, UseCaseFake
+from app.finance.tests.api.support import TASK_TEMPLATE_URL, TASK_TEMPLATES_URL, UseCaseFake
 from app.shared.core.ports.api.actor import Actor
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 from app.task.core.domain.value_objects.priority import Priority
@@ -197,6 +205,83 @@ def test_create_requires_authentication(
     create_template: Callable[..., Response], use_case: UseCaseFake
 ) -> None:
     response = create_template({"title": "Report"}, authenticated=False)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert use_case.argument is None
+
+
+@pytest.fixture
+def update_template(
+    call_view: CallView, use_case: UseCaseFake, template: TaskTemplate
+) -> Callable[..., Response]:
+    use_case.result = template
+    view = FundingTaskTemplateDetailsView.as_view(update_task_template=use_case)
+
+    def patch(body: dict[str, object], authenticated: bool = True) -> Response:
+        return call_view(
+            view,
+            "patch",
+            TASK_TEMPLATE_URL,
+            body=body,
+            authenticated=authenticated,
+            organization_id=4,
+            funding_id=8,
+            task_template_id=5,
+        )
+
+    return patch
+
+
+def test_template_url_is_nested_under_the_funding() -> None:
+    url = reverse(
+        "funding-task-template-details", kwargs={"organization_id": 4, "funding_id": 8, "task_template_id": 5}
+    )
+
+    assert url == TASK_TEMPLATE_URL
+
+
+def test_updates_only_sent_template_fields(
+    update_template: Callable[..., Response], use_case: UseCaseFake, template_payload: dict[str, object]
+) -> None:
+    response = update_template({"title": "Annual report", "default_est_hours": None})
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data == template_payload
+    assert use_case.actor == Actor(user_id=4, is_superuser=False)
+    assert use_case.argument == UpdateTaskTemplateCommand(
+        organization_id=4, funding_id=8, task_template_id=5, title="Annual report", default_est_hours=None
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{}, {"title": None}, {"default_priority": "high"}, {"default_est_hours": "1.234"}],
+    ids=["empty", "null-title", "priority-not-a-number", "three-decimals"],
+)
+def test_update_template_rejects_malformed_body(
+    update_template: Callable[..., Response], use_case: UseCaseFake, body: dict[str, object]
+) -> None:
+    response = update_template(body)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert use_case.argument is None
+
+
+def test_update_of_missing_template_is_not_found(
+    update_template: Callable[..., Response], use_case: UseCaseFake
+) -> None:
+    use_case.error = TaskTemplateNotFoundError(5)
+
+    response = update_template({"title": "New"})
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.data["code"] == "finance.task_template_not_found"
+
+
+def test_update_template_requires_authentication(
+    update_template: Callable[..., Response], use_case: UseCaseFake
+) -> None:
+    response = update_template({"title": "New"}, authenticated=False)
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert use_case.argument is None
