@@ -95,6 +95,9 @@ class MemberRepositoryFake:
             return None
         return member
 
+    def get_by_ids(self, organization_id: int, member_ids: frozenset[int]) -> list[OrganizationMember]:
+        raise AssertionError
+
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
         raise AssertionError
 

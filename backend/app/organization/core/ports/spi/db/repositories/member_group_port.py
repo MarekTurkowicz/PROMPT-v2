@@ -20,3 +20,11 @@ class MemberGroupPort(Protocol):
         """Save only the given entity fields, so a concurrent change of another field is kept."""
 
     def delete_by_id(self, group_id: int) -> None: ...
+
+    def get_member_ids(self, group_id: int, among: frozenset[int] | None = None) -> frozenset[int]: ...
+
+    def add_members(self, group_id: int, member_ids: frozenset[int]) -> frozenset[int]:
+        """Return the ids this call added; members already in the group are left out."""
+
+    def remove_members(self, group_id: int, member_ids: frozenset[int]) -> frozenset[int]:
+        """Return the ids this call removed; ids not in the group are left out."""

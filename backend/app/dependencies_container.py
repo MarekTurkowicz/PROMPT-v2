@@ -49,6 +49,9 @@ from app.organization.adapter.outbound.relational_db.repositories.organization_m
 from app.organization.adapter.outbound.relational_db.repositories.organization_repository import (
     OrganizationRepository,
 )
+from app.organization.core.application.add_members_to_group_use_case import (
+    AddMembersToGroupUseCase,
+)
 from app.organization.core.application.add_organization_member_use_case import (
     AddOrganizationMemberUseCase,
 )
@@ -58,10 +61,14 @@ from app.organization.core.application.create_organization_use_case import (
 )
 from app.organization.core.application.delete_group_use_case import DeleteGroupUseCase
 from app.organization.core.application.get_group_list_use_case import GetGroupListUseCase
+from app.organization.core.application.remove_members_from_group_use_case import (
+    RemoveMembersFromGroupUseCase,
+)
 from app.organization.core.application.update_group_use_case import UpdateGroupUseCase
 from app.organization.core.application.update_organization_settings_use_case import (
     UpdateOrganizationSettingsUseCase,
 )
+from app.organization.core.ports.api.add_members_to_group_port import AddMembersToGroupPort
 from app.organization.core.ports.api.add_organization_member_port import (
     AddOrganizationMemberPort,
 )
@@ -71,6 +78,9 @@ from app.organization.core.ports.api.create_organization_port import (
 )
 from app.organization.core.ports.api.delete_group_port import DeleteGroupPort
 from app.organization.core.ports.api.get_group_list_port import GetGroupListPort
+from app.organization.core.ports.api.remove_members_from_group_port import (
+    RemoveMembersFromGroupPort,
+)
 from app.organization.core.ports.api.update_group_port import UpdateGroupPort
 from app.organization.core.ports.api.update_organization_settings_port import (
     UpdateOrganizationSettingsPort,
@@ -134,6 +144,8 @@ class DependenciesContainer:
     create_group: CreateGroupPort
     update_group: UpdateGroupPort
     delete_group: DeleteGroupPort
+    add_members_to_group: AddMembersToGroupPort
+    remove_members_from_group: RemoveMembersFromGroupPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -201,6 +213,16 @@ class DependenciesContainer:
             authorizer=self.authorizer,
         )
         self.delete_group = DeleteGroupUseCase(
+            group_repository=self.repositories[MemberGroupPort],
+            authorizer=self.authorizer,
+        )
+        self.add_members_to_group = AddMembersToGroupUseCase(
+            group_repository=self.repositories[MemberGroupPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            group_access=self.repositories[GroupAccessPort],
+            authorizer=self.authorizer,
+        )
+        self.remove_members_from_group = RemoveMembersFromGroupUseCase(
             group_repository=self.repositories[MemberGroupPort],
             authorizer=self.authorizer,
         )
