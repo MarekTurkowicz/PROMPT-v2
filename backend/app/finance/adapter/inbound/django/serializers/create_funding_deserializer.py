@@ -5,15 +5,15 @@ from app.finance.core.ports.api.commands.create_funding_command import CreateFun
 
 
 class CreateFundingDeserializer(serializers.Serializer[CreateFundingCommand]):
-    # Lengths, amount and currency rules are checked by the entity, so errors carry finance codes.
-    name = serializers.CharField()
+    # Lengths, amount precision and currency rules are checked by the entity, so errors carry finance codes.
+    name = serializers.CharField(allow_blank=True)
     type = serializers.ChoiceField(
         choices=[funding_type.value for funding_type in FundingType],
         required=False,
         default=FundingType.INTERNAL.value,
     )
-    amount_total = serializers.DecimalField(max_digits=14, decimal_places=2)
-    currency = serializers.CharField(required=False, default="PLN")
+    amount_total = serializers.DecimalField(max_digits=None, decimal_places=None)
+    currency = serializers.CharField(required=False, allow_blank=True, default="PLN")
     funder = serializers.CharField(required=False, allow_blank=True, default="")
     program = serializers.CharField(required=False, allow_blank=True, default="")
     agreement_number = serializers.CharField(required=False, allow_blank=True, default="")

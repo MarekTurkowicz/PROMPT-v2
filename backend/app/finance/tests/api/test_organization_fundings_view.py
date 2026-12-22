@@ -243,7 +243,6 @@ def test_create_fills_defaults_for_missing_fields() -> None:
         {"amount_total": "100"},
         {"name": "Grant"},
         {"name": "Grant", "amount_total": "abc"},
-        {"name": "Grant", "amount_total": "1.234"},
         {"name": "Grant", "amount_total": "100", "type": "loan"},
         {"name": "Grant", "amount_total": "100", "start_date": "01-02-2026"},
     ],
