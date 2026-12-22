@@ -7,6 +7,7 @@ from app.task.adapter.inbound.django.task_status_view import (
     TaskStatusOrderView,
     TaskStatusView,
 )
+from app.task.adapter.inbound.django.task_view import ProjectTasksView, TaskView
 
 container = get_container()
 
@@ -15,6 +16,19 @@ urlpatterns = [
         "organizations/<int:organization_id>/tasks/",
         OrganizationTasksView.as_view(get_organization_task_list=container.get_organization_task_list),
         name="get-organization-task-list",
+    ),
+    path(
+        "organizations/<int:organization_id>/projects/<int:project_id>/tasks/",
+        ProjectTasksView.as_view(create_task=container.create_task),
+        name="project-tasks",
+    ),
+    path(
+        "organizations/<int:organization_id>/tasks/<int:task_id>/",
+        TaskView.as_view(
+            get_task_details=container.get_task_details,
+            update_task=container.update_task,
+        ),
+        name="task-details",
     ),
     path(
         "organizations/<int:organization_id>/statuses/",

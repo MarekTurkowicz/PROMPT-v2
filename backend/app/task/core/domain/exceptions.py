@@ -97,3 +97,25 @@ class DefaultTaskStatusRequiredError(DomainError):
             f"Task status {status_id} is the default one. Choose another default status first.",
             status_id=status_id,
         )
+
+
+class InvalidTaskStatusError(InvalidValueError):
+    code = "task.invalid_status"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("status", value, msg)
+
+
+class InvalidParentTaskError(InvalidValueError):
+    code = "task.invalid_parent_task"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("parent task", value, msg)
+
+
+class TaskNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "task.task_not_found"
+
+    def __init__(self, task_id: int) -> None:
+        super().__init__(f"Task {task_id} does not exist.", task_id=task_id)

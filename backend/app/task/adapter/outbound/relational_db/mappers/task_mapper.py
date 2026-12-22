@@ -28,6 +28,7 @@ class TaskMapper(BaseMapper[TaskModel, TaskEntity]):
             created_at=model.created_at,
             updated_at=model.updated_at,
             previous_status_name=model.previous_status_name,
+            created_by_id=model.created_by_id,
         )
 
     @staticmethod
@@ -37,6 +38,7 @@ class TaskMapper(BaseMapper[TaskModel, TaskEntity]):
             status_id=entity.status_id,
             status_category=entity.status_category.value,
             previous_status_name=entity.previous_status_name,
+            created_by_id=entity.created_by_id,
             title=entity.title,
             priority=entity.priority.value,
             description=entity.description,

@@ -325,6 +325,13 @@ identyczny na trzech bazach dla tego samego zbioru danych.
 - **Brak wybranego statusu:** zadanie po usunięciu jego statusu zostaje w swojej kategorii, ale ma „Brak wybranego
   statusu” z podpowiedzią, jaki był poprzedni: jest na samej górze listy, a pasek nad listą pokazuje liczbę takich zadań
   z linkiem do nich i znika, gdy nie ma żadnego. Zadania zrobione i anulowane zachowują swój status.
+- Podzadanie należy do tego samego projektu co zadanie nadrzędne; można je przenieść pod inne zadanie, ale nie pod nie
+  samo ani pod jego podzadanie.
+- Zakończenie zadania z otwartymi podzadaniami jest dozwolone, ale z ostrzeżeniem, ile ich jest.
+- Usunięcie zadania usuwa też jego podzadania, z ostrzeżeniem, ile ich jest. Zadania z zarejestrowanym czasem (własnym
+  albo w podzadaniu) nie można usunąć, tylko anulować; jego czas dalej liczy się w raportach.
+- W projekcie zamkniętym, anulowanym lub zarchiwizowanym zadania są tylko do odczytu.
+- Zadanie zapamiętuje, kto je utworzył (Z11).
 - Usunięcie zadania utworzonego z szablonu finansowania wymaga uzasadnienia (P9).
 
 ### 4.5 Kanban

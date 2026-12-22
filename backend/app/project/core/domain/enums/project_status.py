@@ -7,3 +7,7 @@ class ProjectStatus(StrEnum):
     CLOSED = "closed"
     CANCELLED = "cancelled"
     ARCHIVED = "archived"
+
+    @property
+    def is_read_only(self) -> bool:
+        return self in {ProjectStatus.CLOSED, ProjectStatus.CANCELLED, ProjectStatus.ARCHIVED}
