@@ -10,6 +10,9 @@ from app.organization.adapter.outbound.relational_db.models.member_group import 
 from app.organization.adapter.outbound.relational_db.models.member_group import (
     MemberGroup as MemberGroupModel,
 )
+from app.organization.adapter.outbound.relational_db.models.member_group_member import (
+    MemberGroupMember,
+)
 from app.organization.core.domain.entities.member_group import MemberGroup as MemberGroupEntity
 from app.organization.core.domain.exceptions import (
     GroupHasSubgroupsError,
@@ -56,6 +59,19 @@ class MemberGroupRepository(MemberGroupPort):
             MemberGroupModel.objects.filter(pk=group_id).delete()
         except ProtectedError as error:
             raise GroupHasSubgroupsError(group_id) from error
+
+    def get_member_ids(self, group_id: int) -> frozenset[int]:
+        member_ids = MemberGroupMember.objects.filter(group_id=group_id).values_list("member_id", flat=True)
+        return frozenset(member_ids)
+
+    def add_members(self, group_id: int, member_ids: frozenset[int]) -> None:
+        MemberGroupMember.objects.bulk_create(
+            [MemberGroupMember(group_id=group_id, member_id=member_id) for member_id in sorted(member_ids)],
+            ignore_conflicts=True,
+        )
+
+    def remove_members(self, group_id: int, member_ids: frozenset[int]) -> None:
+        MemberGroupMember.objects.filter(group_id=group_id, member_id__in=member_ids).delete()
 
 
 # The check in the use case can lose a race with another request; the database constraint is the last guard.

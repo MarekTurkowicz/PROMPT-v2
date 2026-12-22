@@ -77,3 +77,7 @@ class OrganizationMemberRepository(OrganizationMemberPort):
             for model in queryset[offset : offset + limit]
         )
         return EntityListPage(items=items, total=total)
+
+    def get_by_ids(self, organization_id: int, member_ids: frozenset[int]) -> list[OrganizationMemberEntity]:
+        models = OrganizationMemberModel.objects.filter(organization_id=organization_id, pk__in=member_ids)
+        return [OrganizationMemberMapper.to_entity(model) for model in models]
