@@ -7,12 +7,14 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.test import APIClient
 
+from app.annotation.adapter.inbound.django.upload_view import MAX_UPLOAD_REQUEST_SIZE
 from app.annotation.adapter.outbound.relational_db.repositories.attachment_repository import (
     AttachmentRepository,
 )
 from app.annotation.core.domain.entities.attachment import Attachment as AttachmentEntity
 from app.models import (
     Attachment,
+    Comment,
     Organization,
     OrganizationMember,
     Project,
@@ -133,6 +135,20 @@ def test_rejects_invalid_file(
     assert _stored_files(media_root) == []
 
 
+def test_rejects_a_too_large_request_before_reading_it(uploader: OrganizationMember, task: Task) -> None:
+    # Without a CSRF token the request would get 403, if the body was read before the size check.
+    client = APIClient(enforce_csrf_checks=True)
+    client.force_login(uploader.user)
+    file = SimpleUploadedFile("a.pdf", b"x")
+
+    def post(size: int) -> int:
+        response = client.post(_list_url(task), {"file": file}, format="multipart", CONTENT_LENGTH=str(size))
+        return response.status_code
+
+    assert post(MAX_UPLOAD_REQUEST_SIZE + 1) == status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
+    assert post(100) == status.HTTP_403_FORBIDDEN
+
+
 def test_rejects_a_request_without_a_file(client: APIClient, task: Task) -> None:
     response = client.post(_list_url(task), {}, format="multipart")
     assert response.status_code == status.HTTP_400_BAD_REQUEST
@@ -234,4 +250,68 @@ def test_superuser_outside_the_organization_cannot_upload(task: Task, media_root
 
     assert response.status_code == status.HTTP_403_FORBIDDEN
     assert response.data["code"] == "annotation.not_active_member"
+    assert _stored_files(media_root) == []
+
+
+def _upload_to_comment(client: APIClient, comment: Comment, organization_id: int, name: str) -> Response:
+    url = f"/api/annotation/organizations/{organization_id}/comments/{comment.pk}/attachments/"
+    response: Response = client.post(url, {"file": SimpleUploadedFile(name, b"PDF")}, format="multipart")
+    return response
+
+
+@pytest.mark.parametrize("on_task", [True, False])
+def test_comment_files_are_listed_and_deleted_with_the_thread(
+    client: APIClient, uploader: OrganizationMember, task: Task, media_root: Path, on_task: bool
+) -> None:
+    _grant(uploader, "get_comment_list", "delete_comment")
+    organization_id = uploader.organization_id
+    target = {"task": task} if on_task else {"project": task.project}
+    root = Comment.objects.create(author=uploader, content="Root", **target)
+    reply = Comment.objects.create(author=uploader, content="Reply", parent=root, **target)
+    other = Comment.objects.create(author=uploader, content="Other", **target)
+
+    created = [
+        _upload_to_comment(client, comment, organization_id, f"{comment.content}.pdf")
+        for comment in (root, reply, other)
+    ]
+
+    assert {response.status_code for response in created} == {status.HTTP_201_CREATED}
+    path = f"tasks/{task.pk}" if on_task else f"projects/{task.project_id}"
+    threads = client.get(f"/api/annotation/organizations/{organization_id}/{path}/comments/").json()
+    assert threads["items"][0]["attachments"] == [created[0].json()]
+    assert threads["items"][0]["replies"][0]["attachments"] == [created[1].json()]
+    assert client.get(_list_url(task)).json() == {"items": []}
+
+    deleted = client.delete(f"/api/annotation/organizations/{organization_id}/comments/{root.pk}/")
+
+    assert deleted.status_code == status.HTTP_204_NO_CONTENT
+    remaining = Attachment.objects.get()
+    assert remaining.comment_id == other.pk
+    assert _stored_files(media_root) == [media_root / str(remaining.file.name)]
+
+
+@pytest.mark.parametrize("on_task", [True, False])
+def test_downloads_a_comment_file(
+    client: APIClient, uploader: OrganizationMember, task: Task, on_task: bool
+) -> None:
+    target = {"task": task} if on_task else {"project": task.project}
+    comment = Comment.objects.create(author=uploader, content="Hi", **target)
+    created = _upload_to_comment(client, comment, uploader.organization_id, "a.pdf")
+
+    download = client.get(_url(uploader.organization_id, created.data["id"]) + "download/")
+
+    assert b"".join(download.streaming_content) == b"PDF"
+
+
+def test_only_the_author_attaches_files_to_a_comment(
+    client: APIClient, uploader: OrganizationMember, task: Task, media_root: Path
+) -> None:
+    other = _member(uploader.organization, "bob@example.com", "Bob")
+    comment = Comment.objects.create(author=other, content="Bob", task=task)
+
+    response = _upload_to_comment(client, comment, uploader.organization_id, "a.pdf")
+    unknown = _upload_to_comment(client, comment, uploader.organization_id + 1, "a.pdf")
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert unknown.status_code == status.HTTP_404_NOT_FOUND
     assert _stored_files(media_root) == []

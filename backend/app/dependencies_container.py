@@ -38,7 +38,9 @@ from app.annotation.adapter.outbound.relational_db.repositories.attachment_repos
 from app.annotation.adapter.outbound.relational_db.repositories.comment_repository import (
     CommentRepository,
 )
+from app.annotation.core.application.attachment_uploader import AttachmentUploader
 from app.annotation.core.application.comment_target_checker import CommentTargetChecker
+from app.annotation.core.application.create_comment_attachment_use_case import CreateCommentAttachmentUseCase
 from app.annotation.core.application.create_comment_use_case import CreateCommentUseCase
 from app.annotation.core.application.create_task_attachment_use_case import CreateTaskAttachmentUseCase
 from app.annotation.core.application.delete_attachment_use_case import DeleteAttachmentUseCase
@@ -47,6 +49,7 @@ from app.annotation.core.application.download_attachment_use_case import Downloa
 from app.annotation.core.application.get_comment_list_use_case import GetCommentListUseCase
 from app.annotation.core.application.get_task_attachment_list_use_case import GetTaskAttachmentListUseCase
 from app.annotation.core.application.update_comment_use_case import UpdateCommentUseCase
+from app.annotation.core.ports.api.create_comment_attachment_port import CreateCommentAttachmentPort
 from app.annotation.core.ports.api.create_comment_port import CreateCommentPort
 from app.annotation.core.ports.api.create_task_attachment_port import CreateTaskAttachmentPort
 from app.annotation.core.ports.api.delete_attachment_port import DeleteAttachmentPort
@@ -193,6 +196,7 @@ class DependenciesContainer:
     create_funding: CreateFundingPort
     get_task_attachment_list: GetTaskAttachmentListPort
     create_task_attachment: CreateTaskAttachmentPort
+    create_comment_attachment: CreateCommentAttachmentPort
     download_attachment: DownloadAttachmentPort
     delete_attachment: DeleteAttachmentPort
     file_storage: FileStoragePort
@@ -296,7 +300,9 @@ class DependenciesContainer:
         )
         self.delete_comment = DeleteCommentUseCase(
             comment_repository=self.repositories[CommentPort],
+            attachment_repository=self.repositories[AttachmentPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            file_storage=self.file_storage,
             authorizer=self.authorizer,
         )
         self.get_organization_funding_list = GetOrganizationFundingListUseCase(
@@ -314,11 +320,20 @@ class DependenciesContainer:
             task_repository=self.repositories[TaskPort],
             authorizer=self.authorizer,
         )
-        self.create_task_attachment = CreateTaskAttachmentUseCase(
+        attachment_uploader = AttachmentUploader(
             attachment_repository=self.repositories[AttachmentPort],
+            file_storage=self.file_storage,
+        )
+        self.create_task_attachment = CreateTaskAttachmentUseCase(
             task_repository=self.repositories[TaskPort],
             member_repository=self.repositories[OrganizationMemberPort],
-            file_storage=self.file_storage,
+            uploader=attachment_uploader,
+            authorizer=self.authorizer,
+        )
+        self.create_comment_attachment = CreateCommentAttachmentUseCase(
+            comment_repository=self.repositories[CommentPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            uploader=attachment_uploader,
             authorizer=self.authorizer,
         )
         self.download_attachment = DownloadAttachmentUseCase(

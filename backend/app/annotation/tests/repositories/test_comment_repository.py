@@ -54,7 +54,7 @@ def test_pages_over_threads_with_all_their_replies(
     Comment.objects.create(task=task, author=author, content="reply", parent=first)
     Comment.objects.create(project=project, author=author, content="project comment")
 
-    with django_assert_num_queries(3):
+    with django_assert_num_queries(4):
         page = CommentRepository().get_thread_page(task_id=task.pk, project_id=None, limit=2, offset=1)
 
     assert page.total == 3
