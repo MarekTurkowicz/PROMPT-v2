@@ -6,6 +6,8 @@ from app.task.core.domain.entities.task import Task
 
 
 class TaskPort(Protocol):
+    def exists_in_organization(self, task_id: int, organization_id: int) -> bool: ...
+
     def get_task_page_for_organization(
         self,
         organization_id: int,

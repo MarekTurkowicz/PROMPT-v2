@@ -62,6 +62,9 @@ class ProjectRepositoryFake:
         self.calls: list[tuple[int, int, int]] = []
         self.created: Project | None = None
 
+    def exists_in_organization(self, project_id: int, organization_id: int) -> bool:
+        raise AssertionError
+
     def get_project_page_for_organization(
         self, organization_id: int, limit: int, offset: int
     ) -> EntityListPage[Project]:
@@ -94,6 +97,9 @@ class MemberRepositoryFake:
         if member is None or member.id != member_id:
             return None
         return member
+
+    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
+        raise AssertionError
 
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
         raise AssertionError

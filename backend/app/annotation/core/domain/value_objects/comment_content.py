@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from typing import ClassVar
 
-from app.task.core.domain.constants import COMMENT_CONTENT_MIN_LENGTH
-from app.task.core.domain.exceptions import InvalidCommentContentError
+from app.annotation.core.domain.constants import COMMENT_CONTENT_MIN_LENGTH
+from app.annotation.core.domain.exceptions import InvalidCommentContentError
 
 
 @dataclass(frozen=True, slots=True)
@@ -12,5 +12,5 @@ class CommentContent:
     value: str
 
     def __post_init__(self) -> None:
-        if len(self.value) < self.MIN_LENGTH:
+        if len(self.value.strip()) < self.MIN_LENGTH:
             raise InvalidCommentContentError(self.value, "must not be empty")
