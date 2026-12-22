@@ -18,7 +18,7 @@ class OrganizationTaxId:
     def _validate_pl_tax_id(self) -> None:
         normalized = re.sub(r"[\s-]", "", self.value)
 
-        if not re.fullmatch(r"\d{10}", normalized):
+        if not re.fullmatch(r"[0-9]{10}", normalized):
             raise InvalidTaxIdError(self.value, "Invalid tax_id format")
 
         checksum = (

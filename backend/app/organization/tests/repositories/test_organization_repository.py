@@ -6,7 +6,10 @@ from app.organization.adapter.outbound.relational_db.repositories.organization_r
     OrganizationRepository,
 )
 from app.organization.core.domain.entities.organization import Organization
-from app.organization.core.domain.exceptions import TaxIdDuplicationError
+from app.organization.core.domain.exceptions import (
+    OrganizationNotFoundError,
+    TaxIdDuplicationError,
+)
 from app.organization.core.domain.value_objects.organization_settings import (
     OrganizationSettings,
 )
@@ -52,3 +55,10 @@ def test_create_with_a_taken_tax_id_is_a_duplicate() -> None:
     repository.create_obj(_organization("Acme", TAX_ID))
     with pytest.raises(TaxIdDuplicationError):
         repository.create_obj(_organization("Other", TAX_ID))
+
+
+@pytest.mark.django_db
+def test_update_of_a_missing_organization_is_not_found() -> None:
+    organization = replace(_organization("Acme", None), id=999_999)
+    with pytest.raises(OrganizationNotFoundError):
+        OrganizationRepository().update_obj(organization)
