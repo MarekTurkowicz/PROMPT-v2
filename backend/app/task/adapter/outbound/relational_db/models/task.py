@@ -1,6 +1,9 @@
 from django.db import models
 from django.db.models import F, Q
 
+from app.project.core.domain.enums.status_category import StatusCategory
+from app.shared.adapter.outbound.relational_db.enums import enum_choices, enum_values
+
 
 class Task(models.Model):
     """
@@ -55,6 +58,13 @@ class Task(models.Model):
         blank=True,
         related_name="tasks",
     )
+    # Kept on the task too, so a task without a status still has its place on the Kanban board.
+    status_category = models.CharField(
+        max_length=12,
+        choices=enum_choices(StatusCategory),
+        default=StatusCategory.TODO.value,
+    )
+    previous_status_name = models.CharField(max_length=60, blank=True, default="")
     group = models.ForeignKey(
         "app.MemberGroup",
         on_delete=models.SET_NULL,
@@ -91,6 +101,10 @@ class Task(models.Model):
                     Q(start_date__isnull=True) | Q(due_date__isnull=True) | Q(due_date__gte=F("start_date"))
                 ),
                 name="task_dates_ok",
+            ),
+            models.CheckConstraint(
+                condition=Q(status_category__in=enum_values(StatusCategory)),
+                name="task_status_category_ok",
             ),
             models.CheckConstraint(
                 condition=Q(est_hours__isnull=True) | Q(est_hours__gt=0),

@@ -20,7 +20,7 @@ class TaskRepository(TaskPort):
         limit: int,
         offset: int,
     ) -> EntityListPage[Task]:
-        queryset = TaskModel.objects.filter(project__organization_id=organization_id).select_related("status")
+        queryset = TaskModel.objects.filter(project__organization_id=organization_id)
         if project_id is not None:
             queryset = queryset.filter(project_id=project_id)
         if only_overdue:

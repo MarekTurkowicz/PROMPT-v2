@@ -4,6 +4,7 @@ from datetime import date
 import pytest
 
 from app.models import Organization, Task, TaskStatus
+from app.project.core.domain.enums.status_category import StatusCategory
 from app.task.adapter.outbound.relational_db.repositories.task_repository import TaskRepository
 
 pytestmark = pytest.mark.django_db
@@ -39,4 +40,4 @@ def test_tasks_without_a_status_come_first(
 
     assert [task.title for task in page.items] == titles
     assert page.total == len(titles)
-    assert (page.items[0].status_id, page.items[0].status_category) == (None, None)
+    assert (page.items[0].status_id, page.items[0].status_category) == (None, StatusCategory.TODO)

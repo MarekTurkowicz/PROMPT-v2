@@ -72,7 +72,7 @@ Nazwy ról są przykładowe; organizacja może tworzyć własne.
 | FR-STAT-01 | Każdy status zadania należy do jednej z czterech stałych kategorii: do zrobienia, w toku, zrobione, anulowane. | M |
 | FR-STAT-02 | Organizacja definiuje własne statusy w każdej kategorii (nazwa, kolor, kolejność, domyślny). | M |
 | FR-STAT-03 | Projekt może dodać własne statusy oraz ukryć statusy organizacji, których nie używa. | S |
-| FR-STAT-04 | Nie można ukryć w projekcie statusu, w którym znajdują się zadania, ani usunąć statusu domyślnego. Usunięcie innego statusu organizacji zostawia jego niezakończone zadania z oznaczeniem „Brak wybranego statusu”; zadania zrobione i anulowane zachowują swój status, który przestaje być dostępny do wyboru. | M |
+| FR-STAT-04 | Nie można ukryć w projekcie statusu, w którym znajdują się zadania, ani usunąć statusu domyślnego. Usunięcie innego statusu organizacji zostawia jego niezakończone zadania w tej samej kategorii z oznaczeniem „Brak wybranego statusu”; zadania zrobione i anulowane zachowują swój status, który przestaje być dostępny do wyboru. | M |
 | FR-STAT-05 | Zadanie ma priorytet w skali 1–5; nazwy poziomów pochodzą z ustawień organizacji. | M |
 
 ### 2.5 Projekty i etapy (PRJ)

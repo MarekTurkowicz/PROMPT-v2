@@ -117,7 +117,7 @@ def test_deleting_a_status_leaves_its_tasks_without_one(
     create_status: Callable[..., TaskStatus],
     create_task: Callable[..., Task],
 ) -> None:
-    review, todo = create_status("Review"), create_status("Todo")
+    review, todo = create_status("Review", "in_progress"), create_status("Todo")
     cleared, untouched = create_task("a", review), create_task("b", todo)
 
     assert repository.delete_and_clear_tasks(review.pk) == 1
@@ -126,6 +126,8 @@ def test_deleting_a_status_leaves_its_tasks_without_one(
     cleared.refresh_from_db()
     untouched.refresh_from_db()
     assert (cleared.status_id, untouched.status_id) == (None, todo.pk)
+    assert (cleared.status_category, cleared.previous_status_name) == ("in_progress", "Review")
+    assert (untouched.status_category, untouched.previous_status_name) == ("todo", "")
     assert cleared.updated_at > updated_at
     assert not TaskStatus.objects.filter(pk=review.pk).exists()
     assert repository.delete_and_clear_tasks(review.pk) == 0

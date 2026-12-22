@@ -40,7 +40,6 @@ def _page_payload(page: EntityListPage[Task], **kwargs: object) -> dict[str, obj
 
 
 def _item_payload(item: Task) -> dict[str, object]:
-    status_category = item.status_category
     return {
         "id": item.id,
         "project_id": item.project_id,
@@ -49,5 +48,6 @@ def _item_payload(item: Task) -> dict[str, object]:
         "start_date": None if item.start_date is None else item.start_date.isoformat(),
         "due_date": None if item.due_date is None else item.due_date.isoformat(),
         "status_id": item.status_id,
-        "status_category": None if status_category is None else status_category.value,
+        "status_category": item.status_category.value,
+        "previous_status_name": item.previous_status_name,
     }

@@ -62,12 +62,13 @@ def test_deletes_statuses_and_shows_the_tasks_left_without_one(
     }
     tasks_url = f"/api/task/organizations/{organization.pk}/tasks/"
     waiting = client.get(tasks_url, {"without_status": "true"}).json()
-    assert [(task["title"], task["status_id"], task["status_category"]) for task in waiting["items"]] == [
-        ("open", None, None)
-    ]
+    assert [
+        (task["title"], task["status_id"], task["status_category"], task["previous_status_name"])
+        for task in waiting["items"]
+    ] == [("open", None, "in_progress", "Review")]
     everything = client.get(tasks_url).json()
     assert [(task["title"], task["status_category"]) for task in everything["items"]] == [
-        ("open", None),
+        ("open", "in_progress"),
         ("finished", "done"),
     ]
 

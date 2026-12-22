@@ -14,6 +14,7 @@ class Task:
     id: int | None
     project_id: int
     status_id: int | None
+    status_category: StatusCategory
     title: str
     priority: Priority
     description: str = ""
@@ -27,7 +28,7 @@ class Task:
     est_hours: EstimatedHours | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
-    status_category: StatusCategory | None = None
+    previous_status_name: str = ""
 
     def __post_init__(self) -> None:
         title = self.title.strip()
