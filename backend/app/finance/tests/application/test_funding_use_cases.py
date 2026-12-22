@@ -9,6 +9,7 @@ from app.access.core.domain.entities.organization_access import OrganizationAcce
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError
 from app.finance.core.application.create_funding_use_case import CreateFundingUseCase
+from app.finance.core.application.delete_funding_use_case import DeleteFundingUseCase
 from app.finance.core.application.get_funding_use_case import GetFundingUseCase
 from app.finance.core.application.get_organization_funding_list_use_case import (
     GetOrganizationFundingListUseCase,
@@ -22,6 +23,7 @@ from app.finance.core.domain.exceptions import (
     InvalidFundingNameError,
 )
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
+from app.finance.core.ports.api.commands.delete_funding_command import DeleteFundingCommand
 from app.finance.core.ports.api.commands.update_funding_command import UpdateFundingCommand
 from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
@@ -66,6 +68,7 @@ class FundingRepositoryFake:
         self.calls: list[tuple[int, int, int]] = []
         self.created: Funding | None = None
         self.updated: Funding | None = None
+        self.deleted: list[int] = []
 
     def get_funding_page_for_organization(
         self, organization_id: int, limit: int, offset: int
@@ -86,6 +89,9 @@ class FundingRepositoryFake:
     def update_obj(self, funding_entity: Funding) -> Funding:
         self.updated = funding_entity
         return funding_entity
+
+    def delete_obj(self, funding_id: int) -> None:
+        self.deleted.append(funding_id)
 
 
 class AccessRepositoryFake:
@@ -446,3 +452,49 @@ def test_update_without_permission_is_denied() -> None:
             UpdateFundingCommand(organization_id=4, funding_id=8, name="New"),
         )
     assert fundings.updated is None
+
+
+def _delete_use_case(
+    funding: Funding | None,
+    access: OrganizationAccess,
+) -> tuple[DeleteFundingUseCase, FundingRepositoryFake]:
+    fundings = FundingRepositoryFake(_page(), funding)
+    use_case = DeleteFundingUseCase(
+        funding_repository=fundings,
+        authorizer=Authorizer(AccessRepositoryFake(access)),
+    )
+    return use_case, fundings
+
+
+def test_deletes_funding_of_the_organization() -> None:
+    use_case, fundings = _delete_use_case(_funding(), _access(PermissionEnum.DELETE_FUNDING))
+
+    use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        DeleteFundingCommand(organization_id=4, funding_id=8),
+    )
+
+    assert fundings.deleted == [8]
+
+
+@pytest.mark.parametrize("funding", [None, _funding(organization_id=5), _funding(organization_id=None)])
+def test_delete_hides_missing_or_foreign_funding(funding: Funding | None) -> None:
+    use_case, fundings = _delete_use_case(funding, _access(PermissionEnum.DELETE_FUNDING))
+
+    with pytest.raises(FundingNotFoundError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            DeleteFundingCommand(organization_id=4, funding_id=8),
+        )
+    assert fundings.deleted == []
+
+
+def test_delete_without_permission_is_denied() -> None:
+    use_case, fundings = _delete_use_case(_funding(), _access(PermissionEnum.UPDATE_FUNDING))
+
+    with pytest.raises(AccessDeniedError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            DeleteFundingCommand(organization_id=4, funding_id=8),
+        )
+    assert fundings.deleted == []
