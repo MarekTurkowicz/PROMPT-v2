@@ -377,8 +377,9 @@ przeciągnięcie kafelka bez terminu na oś zapisuje daty jednym żądaniem `PAT
 - Szczegóły finansowania: opis, **szablony zadań** (wymogi), projekty, do których jest podpięte, zarejestrowany czas.
 - **Każdy szablon jest obowiązkowy.** Nie ma szablonów opcjonalnych; działania nieobowiązkowe PM dodaje jako zwykłe
   zadania.
-- Szablon jest tylko wzorem i nie ma statusu. Zadanie utworzone z niego po podpięciu finansowania zaczyna w kategorii
-  „do zrobienia” z „Brakiem wybranego statusu” (4.4) i pokazuje podpowiedzi z szablonu, np. priorytet.
+- Szablon ma te same pola i nazwy co zadanie (tytuł, opis, kategoria, status, priorytet, szacowany czas), a zamiast
+  terminu liczbę dni od podpięcia. Zadanie utworzone po podpięciu finansowania jest jego kopią. Szablon bez statusu
+  daje zadanie z „Brakiem wybranego statusu” (4.4) w kategorii szablonu, domyślnie „do zrobienia”.
 - Zmiana szablonu nie zmienia zadań już utworzonych w projektach.
 
 **Zakładka projektu „Finansowania”:**
@@ -722,7 +723,7 @@ powiadomienia; pozostałe procesy do zrobienia.
 
 | #   | Proces                                            | Kryteria akceptacji (skrót)                                                                                                                                                                                            |
 |-----|---------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| P1  | Podpięcie finansowania tworzy zadania z szablonów | po jednym zadaniu na szablon, z `from_template`, `project_funding`, terminem = początek alokacji + `default_due_days`, w kategorii „do zrobienia” bez wybranego statusu; błąd przy dowolnym zadaniu wycofuje całość; drugie podpięcie tego samego finansowania odrzucone |
+| P1  | Podpięcie finansowania tworzy zadania z szablonów | po jednym zadaniu na szablon, z `from_template`, `project_funding`, terminem = początek alokacji + `due_days`, ze statusem i kategorią szablonu; błąd przy dowolnym zadaniu wycofuje całość; drugie podpięcie tego samego finansowania odrzucone |
 | P2  | Założenie organizacji                             | statusy we wszystkich 4 kategoriach, jeden domyślny; role wbudowane z 3.2; grupy „Administratorzy” i „Kontroler finansowy”; twórca aktywnym administratorem                                                            |
 | P3  | Zaproszenie, przyjęcie, zmiana statusu członka    | `invited → active` z datą; zawieszenie ostatniego administratora odrzucone; zawieszony nie widzi danych organizacji                                                                                                    |
 | P4  | Nadanie roli i wyliczenie uprawnień               | dziedziczenie z grup nadrzędnych; rola projektu A nie działa w B; jedno zapytanie                                                                                                                                      |

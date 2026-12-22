@@ -640,7 +640,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 <li>Lista finansowań: typ (grant, sponsoring, darowizna, wewnętrzne), nazwa, grantodawca, program, numer umowy, kwota i waluta, okres, termin raportowania.</li>
 <li>Szczegóły finansowania: opis, <strong>szablony zadań</strong> (wymogi), projekty, do których jest podpięte, zarejestrowany czas.</li>
 <li><strong>Każdy szablon jest obowiązkowy.</strong> Nie ma szablonów opcjonalnych; działania nieobowiązkowe PM dodaje jako zwykłe zadania.</li>
-<li>Szablon jest tylko wzorem i nie ma statusu. Zadanie utworzone z niego po podpięciu finansowania zaczyna w kategorii „do zrobienia” z „Brakiem wybranego statusu” (4.4) i pokazuje podpowiedzi z szablonu, np. priorytet.</li>
+<li>Szablon ma te same pola i nazwy co zadanie (tytuł, opis, kategoria, status, priorytet, szacowany czas), a zamiast terminu liczbę dni od podpięcia. Zadanie utworzone po podpięciu finansowania jest jego kopią. Szablon bez statusu daje zadanie z „Brakiem wybranego statusu” (4.4) w kategorii szablonu, domyślnie „do zrobienia”.</li>
 <li>Zmiana szablonu nie zmienia zadań już utworzonych w projektach.</li>
 </ul>
 <p><strong>Zakładka projektu „Finansowania”:</strong></p>
@@ -1117,7 +1117,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 </thead><tbody><tr>
 <td>P1</td>
 <td>Podpięcie finansowania tworzy zadania z szablonów</td>
-<td>po jednym zadaniu na szablon, z <code>from_template</code>, <code>project_funding</code>, terminem = początek alokacji + <code>default_due_days</code>, w kategorii „do zrobienia” bez wybranego statusu; błąd przy dowolnym zadaniu wycofuje całość; drugie podpięcie tego samego finansowania odrzucone</td>
+<td>po jednym zadaniu na szablon, z <code>from_template</code>, <code>project_funding</code>, terminem = początek alokacji + <code>due_days</code>, ze statusem i kategorią szablonu; błąd przy dowolnym zadaniu wycofuje całość; drugie podpięcie tego samego finansowania odrzucone</td>
 </tr>
 <tr>
 <td>P2</td>
