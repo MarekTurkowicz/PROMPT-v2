@@ -92,7 +92,7 @@ class InvalidMemberProfileError(DomainError):
     def __init__(self, organization_member: OrganizationMember, msg: str) -> None:
         super().__init__(
             f"Invalid member profile field: {organization_member}\nReason: {msg}",
-            organization_member=organization_member,
+            organization_member=str(organization_member),
             msg=msg,
         )
 
@@ -115,3 +115,14 @@ class MemberAlreadyExistsError(DomainError):
             organization_id=organization_id,
             user_id=user_id,
         )
+
+
+class MemberNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "organization.member_not_found"
+
+    def __init__(self, member_id: int | None) -> None:
+        if member_id is None:
+            super().__init__("You are not a member of this organization.")
+        else:
+            super().__init__(f"Member {member_id} does not exist in this organization.", member_id=member_id)

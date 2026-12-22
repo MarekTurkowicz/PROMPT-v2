@@ -49,6 +49,7 @@ class OrganizationMemberRepositoryFake:
         self.members = list(members)
         self.list_items = list(list_items)
         self.page_calls: list[tuple[int, str | None, MemberStatus | None, int, int]] = []
+        self.updated_profiles: list[OrganizationMember] = []
 
     def exists(self, organization_id: int, user_id: int) -> bool:
         return any(m.organization_id == organization_id and m.user_id == user_id for m in self.members)
@@ -60,6 +61,33 @@ class OrganizationMemberRepositoryFake:
         created = replace(member_entity, id=len(self.members) + 1)
         self.members.append(created)
         return created
+
+    def get_member_item(self, organization_id: int, member_id: int) -> MemberListItem | None:
+        return next(
+            (
+                item
+                for item in self.list_items
+                if item.member.id == member_id and item.member.organization_id == organization_id
+            ),
+            None,
+        )
+
+    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
+        return next(
+            (
+                item.member
+                for item in self.list_items
+                if (item.member.organization_id, item.member.user_id) == (organization_id, user_id)
+            ),
+            None,
+        )
+
+    def update_profile(self, member_entity: OrganizationMember) -> None:
+        self.updated_profiles.append(member_entity)
+        self.list_items = [
+            replace(item, member=member_entity) if item.member.id == member_entity.id else item
+            for item in self.list_items
+        ]
 
     def get_member_page_for_organization(
         self,

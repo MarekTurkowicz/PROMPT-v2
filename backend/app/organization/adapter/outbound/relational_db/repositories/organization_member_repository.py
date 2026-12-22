@@ -60,13 +60,38 @@ class OrganizationMemberRepository(OrganizationMemberPort):
             Lower("user__last_name"), Lower("user__first_name"), "id"
         )
         total = queryset.count()
-        items = tuple(
-            MemberListItem(
-                member=OrganizationMemberMapper.to_entity(model),
-                first_name=model.user.first_name,
-                last_name=model.user.last_name,
-                account_email=model.user.email,
-            )
-            for model in queryset[offset : offset + limit]
-        )
+        items = tuple(_list_item(model) for model in queryset[offset : offset + limit])
         return EntityListPage(items=items, total=total)
+
+    def get_member_item(self, organization_id: int, member_id: int) -> MemberListItem | None:
+        model = (
+            OrganizationMemberModel.objects.select_related("user")
+            .filter(organization_id=organization_id, pk=member_id)
+            .first()
+        )
+        return None if model is None else _list_item(model)
+
+    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMemberEntity | None:
+        model = OrganizationMemberModel.objects.filter(
+            organization_id=organization_id, user_id=user_id
+        ).first()
+        return None if model is None else OrganizationMemberMapper.to_entity(model)
+
+    def update_profile(self, member_entity: OrganizationMemberEntity) -> None:
+        if member_entity.id is None:
+            raise ValueError("Only a saved member has a profile to update.")
+        OrganizationMemberModel.objects.filter(pk=member_entity.id).update(
+            email=member_entity.email,
+            phone=member_entity.phone,
+            job_title=member_entity.job_title,
+            avatar_url=member_entity.avatar_url,
+        )
+
+
+def _list_item(model: OrganizationMemberModel) -> MemberListItem:
+    return MemberListItem(
+        member=OrganizationMemberMapper.to_entity(model),
+        first_name=model.user.first_name,
+        last_name=model.user.last_name,
+        account_email=model.user.email,
+    )
