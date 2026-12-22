@@ -41,6 +41,7 @@ class CreateOrganizationUseCase(CreateOrganizationPort):
                 timezone=command.timezone,
                 currency=command.currency,
                 priority_levels=command.priority_levels,
+                working_days=command.working_days,
             ),
         )
         return self._repository.create_obj(organization)
