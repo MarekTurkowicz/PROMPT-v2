@@ -33,9 +33,7 @@ class ListProjectsFake:
         self.query: GetOrganizationProjectListQuery | None = None
         self.actor: Actor | None = None
 
-    def execute(
-        self, actor: Actor, query: GetOrganizationProjectListQuery
-    ) -> EntityListPage[Project]:
+    def execute(self, actor: Actor, query: GetOrganizationProjectListQuery) -> EntityListPage[Project]:
         self.actor = actor
         self.query = query
         return self.page
@@ -106,15 +104,11 @@ def test_returns_page_with_limit_and_offset() -> None:
         "limit": 2,
     }
     assert fake.actor == Actor(user_id=4, is_superuser=False)
-    assert fake.query == GetOrganizationProjectListQuery(
-        organization_id=4, limit=2, offset=1
-    )
+    assert fake.query == GetOrganizationProjectListQuery(organization_id=4, limit=2, offset=1)
 
 
 def test_uses_default_page_when_query_is_empty() -> None:
-    _response, fake = _get(
-        {}, AuthenticatedUser(), EntityListPage[Project](items=(), total=0)
-    )
+    _response, fake = _get({}, AuthenticatedUser(), EntityListPage[Project](items=(), total=0))
     assert fake.query == GetOrganizationProjectListQuery(
         organization_id=4,
         limit=PAGE_SIZE_DEFAULT,
@@ -204,4 +198,25 @@ def test_create_requires_authentication() -> None:
     response = view(request, organization_id=4)
     assert isinstance(response, Response)
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert fake.command is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"name": "Alpha"},
+        {"name": "Alpha", "owner_id": 2, "status": "unknown"},
+        {"name": "", "owner_id": 2},
+    ],
+)
+def test_create_rejects_invalid_body(body: dict[str, object]) -> None:
+    fake = CreateProjectFake(
+        Project(id=8, organization_id=4, owner_id=2, name="Alpha", status=ProjectStatus.PLANNED)
+    )
+    view = OrganizationProjectsView.as_view(create_project=fake)
+    request = APIRequestFactory().post("/api/project/organizations/4/projects/", body, format="json")
+    force_authenticate(request, user=AuthenticatedUser())
+    response = view(request, organization_id=4)
+    assert isinstance(response, Response)
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert fake.command is None

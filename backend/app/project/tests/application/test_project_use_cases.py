@@ -270,6 +270,55 @@ def test_rejects_owner_from_another_organization() -> None:
     assert projects.created is None
 
 
+@pytest.mark.parametrize("member_status", [MemberStatus.INVITED, MemberStatus.SUSPENDED, MemberStatus.LEFT])
+def test_rejects_owner_who_is_not_an_active_member(member_status: MemberStatus) -> None:
+    use_case, projects = _create_use_case(
+        _organization(),
+        OrganizationMember(id=2, user_id=1, organization_id=4, status=member_status),
+        OrganizationAccess(
+            is_active_member=True,
+            permissions=frozenset({PermissionEnum.CREATE_PROJECT}),
+        ),
+    )
+    with pytest.raises(InvalidProjectOwnerError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            CreateProjectCommand(organization_id=4, owner_id=2, name="Alpha"),
+        )
+    assert projects.created is None
+
+
+def test_create_in_missing_organization_is_not_found() -> None:
+    use_case, projects = _create_use_case(
+        None,
+        _member(),
+        OrganizationAccess(
+            is_active_member=True,
+            permissions=frozenset({PermissionEnum.CREATE_PROJECT}),
+        ),
+    )
+    with pytest.raises(OrganizationNotFoundError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            CreateProjectCommand(organization_id=4, owner_id=2, name="Alpha"),
+        )
+    assert projects.created is None
+
+
+def test_create_without_permission_denies_access() -> None:
+    use_case, projects = _create_use_case(
+        _organization(),
+        _member(),
+        OrganizationAccess(is_active_member=True, permissions=frozenset()),
+    )
+    with pytest.raises(AccessDeniedError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            CreateProjectCommand(organization_id=4, owner_id=2, name="Alpha"),
+        )
+    assert projects.created is None
+
+
 def test_create_rejects_end_date_before_start_date() -> None:
     use_case, projects = _create_use_case(
         _organization(),

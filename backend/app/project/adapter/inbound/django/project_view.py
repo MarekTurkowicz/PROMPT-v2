@@ -22,9 +22,7 @@ class OrganizationProjectsView(APIView):
     get_organization_project_list: GetOrganizationProjectListPort = None  # type: ignore[assignment]
     create_project: CreateProjectPort = None  # type: ignore[assignment]
 
-    def get(
-        self, request: Request, organization_id: int, *args: object, **kwargs: object
-    ) -> Response:
+    def get(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
         serializer = GetOrganizationProjectListDeserializer(data=request.query_params)
         serializer.is_valid(raise_exception=True)
         query = serializer.create_query(organization_id)
@@ -34,9 +32,7 @@ class OrganizationProjectsView(APIView):
             status=status.HTTP_200_OK,
         )
 
-    def post(
-        self, request: Request, organization_id: int, *args: object, **kwargs: object
-    ) -> Response:
+    def post(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
         serializer = CreateProjectDeserializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         command = serializer.create_command(organization_id)

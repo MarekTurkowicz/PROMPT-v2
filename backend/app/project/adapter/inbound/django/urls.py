@@ -14,6 +14,6 @@ urlpatterns = [
             get_organization_project_list=container.get_organization_project_list,
             create_project=container.create_project,
         ),
-        name="get-organization-projects",
+        name="get-organization-projects-list",
     ),
 ]

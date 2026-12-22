@@ -1,6 +1,7 @@
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import requires_permission
 from app.access.core.domain.enums.permission_enum import PermissionEnum
+from app.organization.core.domain.enums.member_status import MemberStatus
 from app.organization.core.domain.exceptions import OrganizationNotFoundError
 from app.organization.core.ports.spi.db.repositories.organization_member_port import (
     OrganizationMemberPort,
@@ -35,10 +36,14 @@ class CreateProjectUseCase(CreateProjectPort):
             raise OrganizationNotFoundError(command.organization_id)
 
         owner = self._member_repository.get_by_id(command.owner_id)
-        if owner is None or owner.organization_id != command.organization_id:
+        if (
+            owner is None
+            or owner.organization_id != command.organization_id
+            or owner.status is not MemberStatus.ACTIVE
+        ):
             raise InvalidProjectOwnerError(
                 command.owner_id,
-                "must be a member of the organization.",
+                "must be an active member of the organization.",
             )
 
         project = Project(
