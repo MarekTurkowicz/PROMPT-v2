@@ -10,6 +10,7 @@ from app.notification.core.domain.exceptions import NotOrganizationMemberError
 from app.notification.core.ports.api.queries.get_unseen_notification_count_query import (
     GetUnseenNotificationCountQuery,
 )
+from app.organization.core.domain.enums.member_status import MemberStatus
 from app.shared.core.ports.api.actor import Actor
 from app.tests.application.notification_fakes import (
     MEMBER_ID,
@@ -40,6 +41,23 @@ def test_counts_only_the_member_unseen_notifications() -> None:
 
 def test_a_user_outside_the_organization_is_refused() -> None:
     use_case = GetUnseenNotificationCountUseCase(InMemoryNotificationRepository(), FakeMemberRepository({}))
+
+    with pytest.raises(NotOrganizationMemberError):
+        use_case.execute(Actor(USER_ID, is_superuser=False), QUERY)
+
+
+def test_an_invited_member_sees_the_invitation_notification() -> None:
+    repository = InMemoryNotificationRepository([Notification(1, 100, MEMBER_ID)])
+    members = FakeMemberRepository({USER_ID: MEMBER_ID}, MemberStatus.INVITED)
+    use_case = GetUnseenNotificationCountUseCase(repository, members)
+
+    assert use_case.execute(Actor(USER_ID, is_superuser=False), QUERY) == 1
+
+
+@pytest.mark.parametrize("status", [MemberStatus.SUSPENDED, MemberStatus.LEFT])
+def test_a_suspended_or_former_member_is_refused(status: MemberStatus) -> None:
+    members = FakeMemberRepository({USER_ID: MEMBER_ID}, status)
+    use_case = GetUnseenNotificationCountUseCase(InMemoryNotificationRepository(), members)
 
     with pytest.raises(NotOrganizationMemberError):
         use_case.execute(Actor(USER_ID, is_superuser=False), QUERY)
