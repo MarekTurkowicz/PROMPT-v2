@@ -47,7 +47,7 @@ class InvalidOrganizationSettingsStateError(InvalidOrganizationSettingsError):
             f"Organization settings are invalid\n"
             f"Reason: {msg}\n"
             f"Organization_settings: {organization_settings}",
-            organization_settings=organization_settings,
+            organization_settings=str(organization_settings),
             msg=msg,
         )
 

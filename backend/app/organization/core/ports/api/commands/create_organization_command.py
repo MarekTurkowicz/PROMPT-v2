@@ -9,3 +9,4 @@ class CreateOrganizationCommand:
     timezone: str | None = None
     currency: str | None = None
     priority_levels: Sequence[str] | None = None
+    working_days: Sequence[int] | None = None

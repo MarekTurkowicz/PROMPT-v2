@@ -10,3 +10,4 @@ class UpdateOrganizationSettingsCommand:
     timezone: str | None | Unset = UNSET
     currency: str | None | Unset = UNSET
     priority_levels: Sequence[str] | None | Unset = UNSET
+    working_days: Sequence[int] | None | Unset = UNSET
