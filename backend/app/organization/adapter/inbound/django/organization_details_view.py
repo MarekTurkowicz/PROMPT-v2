@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -37,5 +39,11 @@ def _organization_payload(organization: Organization) -> dict[str, object]:
         "name": organization.name,
         "tax_id": None if organization.tax_id is None else organization.tax_id.value,
         "is_active": organization.is_active,
+        "created_at": _iso(organization.created_at),
+        "modified_at": _iso(organization.modified_at),
         "settings": settings_payload(organization.settings),
     }
+
+
+def _iso(value: datetime | None) -> str | None:
+    return None if value is None else value.isoformat()
