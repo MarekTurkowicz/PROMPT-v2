@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
 
@@ -10,7 +11,6 @@ from app.finance.core.domain.constants import (
     FUNDING_PROGRAM_MAX_LENGTH,
 )
 from app.finance.core.domain.entities.funding import Funding
-from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import (
     InvalidFundingAgreementNumberError,
     InvalidFundingDatesError,
@@ -24,20 +24,10 @@ from app.shared.core.domain.exceptions import (
     InvalidValueError,
 )
 
-
-def make_funding(**overrides: object) -> Funding:
-    fields: dict[str, object] = {
-        "id": None,
-        "organization_id": 1,
-        "type": FundingType.GRANT,
-        "name": "Culture grant",
-        "amount_total": Decimal("30000.00"),
-    }
-    fields.update(overrides)
-    return Funding(**fields)  # type: ignore[arg-type]
+MakeFunding = Callable[..., Funding]
 
 
-def test_strips_name_and_keeps_defaults() -> None:
+def test_strips_name_and_keeps_defaults(make_funding: MakeFunding) -> None:
     funding = make_funding(name="  Culture grant  ")
 
     assert funding.name == "Culture grant"
@@ -46,16 +36,15 @@ def test_strips_name_and_keeps_defaults() -> None:
     assert funding.start_date is None
 
 
-def test_accepts_funding_without_organization() -> None:
-    funding = make_funding(organization_id=None)
-
-    assert funding.organization_id is None
+def test_accepts_funding_without_organization(make_funding: MakeFunding) -> None:
+    assert make_funding(organization_id=None).organization_id is None
 
 
 @pytest.mark.parametrize("name", ["", "   ", "a" * (FUNDING_NAME_MAX_LENGTH + 1)])
-def test_rejects_invalid_name(name: str) -> None:
+def test_rejects_invalid_name(make_funding: MakeFunding, name: str) -> None:
     with pytest.raises(InvalidFundingNameError) as error:
         make_funding(name=name)
+
     assert error.value.code == "finance.invalid_funding_name"
 
 
@@ -68,7 +57,7 @@ def test_rejects_invalid_name(name: str) -> None:
         ("agreement_number", FUNDING_AGREEMENT_NUMBER_MAX_LENGTH),
     ],
 )
-def test_accepts_text_at_max_length(field: str, max_length: int) -> None:
+def test_accepts_text_at_max_length(make_funding: MakeFunding, field: str, max_length: int) -> None:
     funding = make_funding(**{field: "a" * max_length})
 
     assert getattr(funding, field) == "a" * max_length
@@ -93,6 +82,7 @@ def test_accepts_text_at_max_length(field: str, max_length: int) -> None:
     ],
 )
 def test_rejects_text_over_max_length(
+    make_funding: MakeFunding,
     field: str,
     max_length: int,
     error_type: type[InvalidValueError],
@@ -100,36 +90,40 @@ def test_rejects_text_over_max_length(
 ) -> None:
     with pytest.raises(error_type) as error:
         make_funding(**{field: "a" * (max_length + 1)})
+
     assert error.value.code == code
 
 
 @pytest.mark.parametrize("amount", [Decimal("0"), Decimal("-1.00"), Decimal("NaN")])
-def test_rejects_amount_not_greater_than_zero(amount: Decimal) -> None:
+def test_rejects_amount_not_greater_than_zero(make_funding: MakeFunding, amount: Decimal) -> None:
     with pytest.raises(InvalidMoneyAmountError) as error:
         make_funding(amount_total=amount)
+
     assert error.value.code == "shared.invalid_money_amount"
 
 
 @pytest.mark.parametrize("currency", ["pln", "PL", "PLNX", ""])
-def test_rejects_invalid_currency(currency: str) -> None:
+def test_rejects_invalid_currency(make_funding: MakeFunding, currency: str) -> None:
     with pytest.raises(InvalidCurrencyError) as error:
         make_funding(currency=currency)
+
     assert error.value.code == "shared.invalid_currency"
 
 
-def test_accepts_same_start_and_end_date() -> None:
+def test_accepts_same_start_and_end_date(make_funding: MakeFunding) -> None:
     funding = make_funding(start_date=date(2026, 1, 1), end_date=date(2026, 1, 1))
 
     assert funding.end_date == date(2026, 1, 1)
 
 
-def test_rejects_end_date_before_start_date() -> None:
+def test_rejects_end_date_before_start_date(make_funding: MakeFunding) -> None:
     with pytest.raises(InvalidFundingDatesError) as error:
         make_funding(start_date=date(2026, 2, 1), end_date=date(2026, 1, 1))
+
     assert error.value.code == "finance.invalid_funding_dates"
 
 
-def test_allows_reporting_deadline_without_period() -> None:
+def test_allows_reporting_deadline_without_period(make_funding: MakeFunding) -> None:
     funding = make_funding(reporting_deadline=date(2026, 6, 30))
 
     assert funding.reporting_deadline == date(2026, 6, 30)

@@ -1,14 +1,19 @@
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
+import pytest
+
 from app.finance.adapter.outbound.relational_db.mappers.funding_mapper import FundingMapper
 from app.finance.adapter.outbound.relational_db.models.funding import Funding as FundingModel
-from app.finance.core.domain.entities.funding import Funding as FundingEntity
+from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.enums.funding_type import FundingType
 
+CREATED_AT = datetime(2026, 1, 2, tzinfo=UTC)
 
-def test_maps_model_to_entity() -> None:
-    created_at = datetime(2026, 1, 2, tzinfo=UTC)
+
+@pytest.fixture
+def funding_model() -> FundingModel:
     model = FundingModel(
         organization_id=4,
         type=FundingType.GRANT.value,
@@ -24,11 +29,14 @@ def test_maps_model_to_entity() -> None:
         description="Opis",
     )
     model.pk = 9
-    model.created_at = created_at
+    model.created_at = CREATED_AT
+    return model
 
-    entity = FundingMapper.to_entity(model)
 
-    assert entity == FundingEntity(
+def test_maps_model_to_entity(funding_model: FundingModel) -> None:
+    entity = FundingMapper.to_entity(funding_model)
+
+    assert entity == Funding(
         id=9,
         organization_id=4,
         type=FundingType.GRANT,
@@ -42,39 +50,30 @@ def test_maps_model_to_entity() -> None:
         end_date=date(2026, 12, 31),
         reporting_deadline=date(2027, 1, 31),
         description="Opis",
-        created_at=created_at,
+        created_at=CREATED_AT,
     )
     assert isinstance(entity.type, FundingType)
 
 
-def test_maps_model_without_organization() -> None:
-    model = FundingModel(
-        organization_id=None,
-        type=FundingType.INTERNAL.value,
-        name="Own funds",
-        amount_total=Decimal("100.00"),
-    )
-    model.pk = 1
+def test_maps_model_without_organization(funding_model: FundingModel) -> None:
+    funding_model.organization_id = None
+    funding_model.type = FundingType.INTERNAL.value
 
-    entity = FundingMapper.to_entity(model)
+    entity = FundingMapper.to_entity(funding_model)
 
     assert entity.organization_id is None
     assert entity.type is FundingType.INTERNAL
 
 
-def test_maps_entity_to_model() -> None:
-    created_at = datetime(2026, 1, 2, tzinfo=UTC)
-    entity = FundingEntity(
+def test_maps_entity_to_model(make_funding: Callable[..., Funding]) -> None:
+    entity = make_funding(
         id=9,
-        organization_id=4,
         type=FundingType.SPONSORSHIP,
         name="Sponsor",
         amount_total=Decimal("1500.50"),
-        currency="PLN",
         funder="Company",
         start_date=date(2026, 2, 1),
-        end_date=None,
-        created_at=created_at,
+        created_at=CREATED_AT,
     )
 
     model = FundingMapper.to_model(entity)
@@ -92,18 +91,8 @@ def test_maps_entity_to_model() -> None:
     assert model.end_date is None
     assert model.reporting_deadline is None
     assert model.description == ""
-    assert model.created_at == created_at
+    assert model.created_at == CREATED_AT
 
 
-def test_new_entity_gives_model_without_pk() -> None:
-    entity = FundingEntity(
-        id=None,
-        organization_id=4,
-        type=FundingType.DONATION,
-        name="Donation",
-        amount_total=Decimal("10.00"),
-    )
-
-    model = FundingMapper.to_model(entity)
-
-    assert model.pk is None
+def test_new_entity_gives_model_without_pk(make_funding: Callable[..., Funding]) -> None:
+    assert FundingMapper.to_model(make_funding(id=None)).pk is None

@@ -1,11 +1,18 @@
 from django.db.models import ProtectedError
 
 from app.finance.adapter.outbound.relational_db.mappers.funding_mapper import FundingMapper
+from app.finance.adapter.outbound.relational_db.mappers.task_template_mapper import (
+    TaskTemplateMapper,
+)
 from app.finance.adapter.outbound.relational_db.models.funding import Funding as FundingModel
 from app.finance.adapter.outbound.relational_db.models.project_funding import (
     ProjectFunding as ProjectFundingModel,
 )
+from app.finance.adapter.outbound.relational_db.models.task_template import (
+    TaskTemplate as TaskTemplateModel,
+)
 from app.finance.core.domain.entities.funding import Funding as FundingEntity
+from app.finance.core.domain.entities.task_template import TaskTemplate as TaskTemplateEntity
 from app.finance.core.domain.exceptions import FundingInUseError, FundingNotFoundError
 from app.finance.core.ports.spi.db.repositories.funding_port import FundingPort
 from app.shared.core.domain.entity_list_page import EntityListPage
@@ -22,6 +29,15 @@ _EDITABLE_FIELDS = [
     "end_date",
     "reporting_deadline",
     "description",
+]
+
+
+_TASK_TEMPLATE_EDITABLE_FIELDS = [
+    "title",
+    "description",
+    "priority",
+    "est_hours",
+    "due_days",
 ]
 
 
@@ -75,3 +91,28 @@ class FundingRepository(FundingPort):
         except ProtectedError as error:
             # Attached between the check and the delete; the whole request is refused.
             raise FundingInUseError(funding_ids[0]) from error
+
+    def get_task_template_list(self, funding_id: int) -> tuple[TaskTemplateEntity, ...]:
+        models = TaskTemplateModel.objects.filter(funding_id=funding_id).order_by("id")
+        return tuple(TaskTemplateMapper.to_entity(model) for model in models)
+
+    def create_task_template(self, template_entity: TaskTemplateEntity) -> TaskTemplateEntity:
+        model = TaskTemplateMapper.to_model(template_entity)
+        model.pk = None
+        model.save(force_insert=True)
+        return TaskTemplateMapper.to_entity(model)
+
+    def get_task_templates_by_ids(
+        self, funding_id: int, task_template_ids: tuple[int, ...]
+    ) -> tuple[TaskTemplateEntity, ...]:
+        models = TaskTemplateModel.objects.filter(funding_id=funding_id, pk__in=task_template_ids).order_by(
+            "id"
+        )
+        return tuple(TaskTemplateMapper.to_entity(model) for model in models)
+
+    def update_task_templates(self, template_entities: tuple[TaskTemplateEntity, ...]) -> None:
+        models = [TaskTemplateMapper.to_model(entity) for entity in template_entities]
+        TaskTemplateModel.objects.bulk_update(models, fields=_TASK_TEMPLATE_EDITABLE_FIELDS)
+
+    def delete_task_templates(self, funding_id: int, task_template_ids: tuple[int, ...]) -> None:
+        TaskTemplateModel.objects.filter(funding_id=funding_id, pk__in=task_template_ids).delete()

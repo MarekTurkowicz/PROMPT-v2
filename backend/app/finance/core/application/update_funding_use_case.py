@@ -3,8 +3,8 @@ from dataclasses import fields, replace
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import requires_permission
 from app.access.core.domain.enums.permission_enum import PermissionEnum
+from app.finance.core.application.funding_lookup import get_organization_funding
 from app.finance.core.domain.entities.funding import Funding
-from app.finance.core.domain.exceptions import FundingNotFoundError
 from app.finance.core.ports.api.commands.update_funding_command import UpdateFundingCommand
 from app.finance.core.ports.api.update_funding_port import UpdateFundingPort
 from app.finance.core.ports.spi.db.repositories.funding_port import FundingPort
@@ -21,9 +21,9 @@ class UpdateFundingUseCase(UpdateFundingPort):
 
     @requires_permission(PermissionEnum.UPDATE_FUNDING)
     def execute(self, actor: Actor, command: UpdateFundingCommand) -> Funding:
-        funding = self._funding_repository.get_by_id(command.funding_id)
-        if funding is None or funding.organization_id != command.organization_id:
-            raise FundingNotFoundError(command.funding_id)
+        funding = get_organization_funding(
+            self._funding_repository, command.organization_id, command.funding_id
+        )
 
         changes = {
             field.name: getattr(command, field.name)
