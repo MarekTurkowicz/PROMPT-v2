@@ -8,13 +8,13 @@ from app.finance.core.ports.api.commands.update_funding_command import UpdateFun
 
 class UpdateFundingDeserializer(serializers.Serializer[UpdateFundingCommand]):
     # Only the sent fields change; lengths, amount and currency are checked by the entity.
-    name = serializers.CharField(required=False)
+    name = serializers.CharField(required=False, allow_blank=True)
     type = serializers.ChoiceField(
         choices=[funding_type.value for funding_type in FundingType],
         required=False,
     )
-    amount_total = serializers.DecimalField(max_digits=14, decimal_places=2, required=False)
-    currency = serializers.CharField(required=False)
+    amount_total = serializers.DecimalField(max_digits=None, decimal_places=None, required=False)
+    currency = serializers.CharField(required=False, allow_blank=True)
     funder = serializers.CharField(required=False, allow_blank=True)
     program = serializers.CharField(required=False, allow_blank=True)
     agreement_number = serializers.CharField(required=False, allow_blank=True)

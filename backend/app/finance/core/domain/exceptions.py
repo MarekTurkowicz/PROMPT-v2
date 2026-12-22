@@ -37,6 +37,13 @@ class InvalidFundingAgreementNumberError(InvalidValueError):
         super().__init__("agreement number", value, msg)
 
 
+class InvalidFundingAmountError(InvalidValueError):
+    code = "finance.invalid_funding_amount"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("amount total", value, msg)
+
+
 class InvalidFundingDatesError(InvalidValueError):
     code = "finance.invalid_funding_dates"
 
