@@ -5,8 +5,8 @@ from app.annotation.core.application.comment_target_checker import CommentTarget
 from app.annotation.core.domain.constants import THREAD_REPLIES_MAX_COUNT
 from app.annotation.core.domain.entities.comment import Comment
 from app.annotation.core.domain.exceptions import (
-    CommentAuthorNotMemberError,
     InvalidParentCommentError,
+    NotActiveMemberError,
     ThreadRepliesLimitReachedError,
 )
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
@@ -40,7 +40,7 @@ class CreateCommentUseCase(CreateCommentPort):
         # A superuser passes the permission check without being a member, but the author must be one.
         author = self._member_repository.get_member_by_user_id(command.organization_id, actor.user_id)
         if author is None or author.id is None or author.status is not MemberStatus.ACTIVE:
-            raise CommentAuthorNotMemberError(actor.user_id, command.organization_id)
+            raise NotActiveMemberError(actor.user_id, command.organization_id)
 
         if command.parent_id is not None:
             self._check_parent(command.parent_id, command)

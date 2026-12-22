@@ -142,6 +142,9 @@ services:
       SECRET_KEY: ${SECRET_KEY}
       DEBUG: ${DEBUG}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS}
+      MEDIA_ROOT: /media
+    volumes:
+      - media_data:/media
     networks:
       - my-network
     healthcheck:
@@ -179,3 +182,4 @@ volumes:
   postgres_data:
   ordb_data:
   mongo_data:
+  media_data:
