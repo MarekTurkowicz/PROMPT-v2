@@ -23,10 +23,16 @@ from app.activity.adapter.outbound.relational_db.repositories.notification_repos
 from app.activity.core.application.delete_old_activity_logs_use_case import (
     DeleteOldActivityLogsUseCase,
 )
-from app.activity.core.application.get_activity_list_use_case import GetActivityListUseCase
-from app.activity.core.ports.api.delete_old_activity_logs_port import DeleteOldActivityLogsPort
+from app.activity.core.application.get_activity_list_use_case import (
+    GetActivityListUseCase,
+)
+from app.activity.core.ports.api.delete_old_activity_logs_port import (
+    DeleteOldActivityLogsPort,
+)
 from app.activity.core.ports.api.get_activity_list_port import GetActivityListPort
-from app.activity.core.ports.spi.db.repositories.activity_log_port import ActivityLogPort
+from app.activity.core.ports.spi.db.repositories.activity_log_port import (
+    ActivityLogPort,
+)
 from app.activity.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
@@ -60,6 +66,18 @@ from app.organization.core.ports.spi.db.repositories.organization_member_port im
 from app.organization.core.ports.spi.db.repositories.organization_port import (
     OrganizationPort,
 )
+from app.project.adapter.outbound.relational_db.repositories.project_repository import (
+    ProjectRepository,
+)
+from app.project.core.application.create_project_use_case import CreateProjectUseCase
+from app.project.core.application.get_organization_project_list_use_case import (
+    GetOrganizationProjectListUseCase,
+)
+from app.project.core.ports.api.create_project_port import CreateProjectPort
+from app.project.core.ports.api.get_organization_project_list_port import (
+    GetOrganizationProjectListPort,
+)
+from app.project.core.ports.spi.db.repositories.project_port import ProjectPort
 from app.task.adapter.outbound.relational_db.repositories.task_repository import (
     TaskRepository,
 )
@@ -79,6 +97,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     OrganizationAccessPort: OrganizationAccessRepository,
     TaskPort: TaskRepository,
     ActivityLogPort: ActivityLogRepository,
+    ProjectPort: ProjectRepository,
 }
 
 
@@ -91,6 +110,8 @@ class DependenciesContainer:
     get_organization_task_list: GetOrganizationTaskListPort
     get_activity_list: GetActivityListPort
     delete_old_activity_logs: DeleteOldActivityLogsPort
+    get_organization_project_list: GetOrganizationProjectListPort
+    create_project: CreateProjectPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -130,6 +151,17 @@ class DependenciesContainer:
         self.delete_old_activity_logs = DeleteOldActivityLogsUseCase(
             activity_log_repository=self.repositories[ActivityLogPort],
             organization_repository=self.repositories[OrganizationPort],
+        )
+        self.get_organization_project_list = GetOrganizationProjectListUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            project_repository=self.repositories[ProjectPort],
+            authorizer=self.authorizer,
+        )
+        self.create_project = CreateProjectUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            project_repository=self.repositories[ProjectPort],
+            authorizer=self.authorizer,
         )
 
     def _verify_authorization(self) -> None:

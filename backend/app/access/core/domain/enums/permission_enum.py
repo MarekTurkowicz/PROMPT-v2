@@ -5,5 +5,7 @@ class PermissionEnum(StrEnum):
     CREATE_ORGANIZATION = "organization.create_organization"
     UPDATE_ORGANIZATION_SETTINGS = "organization.update_organization_settings"
     ADD_ORGANIZATION_MEMBER = "organization.add_organization_member"
-    GET_TASKS = "task.get_tasks_list"
+    GET_TASK_LIST = "task.get_tasks_list"
+    GET_PROJECT_LIST = "project.get_project_list"
+    CREATE_PROJECT = "project.create_project"
     GET_ACTIVITY_LIST = "activity.get_activity_list"

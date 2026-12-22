@@ -24,4 +24,5 @@ urlpatterns = [
     path("api/organization/", include("app.organization.adapter.inbound.django.urls")),
     path("api/task/", include("app.task.adapter.inbound.django.urls")),
     path("api/activity/", include("app.activity.adapter.inbound.django.urls")),
+    path("api/project/", include("app.project.adapter.inbound.django.urls")),
 ]
