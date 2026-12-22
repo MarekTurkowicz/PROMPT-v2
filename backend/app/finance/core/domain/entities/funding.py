@@ -66,11 +66,14 @@ class Funding:
 
         # The entity keeps amount and currency as separate fields like the table; Money only validates them.
         Money(self.amount_total, Currency(self.currency))
-        amount_total = self.amount_total.quantize(Decimal(1).scaleb(-FUNDING_AMOUNT_DECIMAL_PLACES))
-        if (
-            amount_total != self.amount_total
-            or amount_total.adjusted() >= FUNDING_AMOUNT_MAX_DIGITS - FUNDING_AMOUNT_DECIMAL_PLACES
-        ):
+        # The magnitude is checked first: quantize fails on numbers longer than the decimal context.
+        too_large = self.amount_total.adjusted() >= FUNDING_AMOUNT_MAX_DIGITS - FUNDING_AMOUNT_DECIMAL_PLACES
+        amount_total = (
+            self.amount_total
+            if too_large
+            else self.amount_total.quantize(Decimal(1).scaleb(-FUNDING_AMOUNT_DECIMAL_PLACES))
+        )
+        if too_large or amount_total != self.amount_total:
             raise InvalidFundingAmountError(
                 self.amount_total,
                 f"must have at most {FUNDING_AMOUNT_MAX_DIGITS - FUNDING_AMOUNT_DECIMAL_PLACES} digits"

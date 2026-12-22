@@ -111,7 +111,10 @@ def test_rejects_amount_not_greater_than_zero(amount: Decimal) -> None:
     assert error.value.code == "shared.invalid_money_amount"
 
 
-@pytest.mark.parametrize("amount", [Decimal("1.234"), Decimal("1000000000000"), Decimal("1E+12")])
+@pytest.mark.parametrize(
+    "amount",
+    [Decimal("1.234"), Decimal("1000000000000"), Decimal("1E+12"), Decimal("1E+30"), Decimal("9" * 40)],
+)
 def test_rejects_amount_beyond_the_stored_precision(amount: Decimal) -> None:
     with pytest.raises(InvalidFundingAmountError) as error:
         make_funding(amount_total=amount)
