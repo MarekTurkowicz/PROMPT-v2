@@ -488,7 +488,7 @@ def test_delete_rejects_malformed_ids(query: str) -> None:
 
 
 def test_delete_race_with_an_attachment_is_a_conflict() -> None:
-    response = _delete("?funding_ids=8", AuthenticatedUser(), DeleteFundingsFake(error=FundingInUseError(8)))
+    response = _delete("?funding_ids=8", AuthenticatedUser(), DeleteFundingsFake(error=FundingInUseError()))
 
     assert response.status_code == status.HTTP_409_CONFLICT
     assert response.data["code"] == "finance.funding_in_use"
