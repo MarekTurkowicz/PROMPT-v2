@@ -1,3 +1,5 @@
+from dataclasses import replace
+from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -6,11 +8,14 @@ from app.access.core.application.authorizer import Authorizer
 from app.access.core.domain.entities.organization_access import OrganizationAccess
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError
+from app.finance.core.application.create_funding_use_case import CreateFundingUseCase
 from app.finance.core.application.get_organization_funding_list_use_case import (
     GetOrganizationFundingListUseCase,
 )
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.enums.funding_type import FundingType
+from app.finance.core.domain.exceptions import InvalidFundingDatesError, InvalidFundingNameError
+from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
     GetOrganizationFundingListQuery,
 )
@@ -50,6 +55,7 @@ class FundingRepositoryFake:
     def __init__(self, page: EntityListPage[Funding]) -> None:
         self.page = page
         self.calls: list[tuple[int, int, int]] = []
+        self.created: Funding | None = None
 
     def get_funding_page_for_organization(
         self, organization_id: int, limit: int, offset: int
@@ -58,7 +64,8 @@ class FundingRepositoryFake:
         return self.page
 
     def create_obj(self, funding_entity: Funding) -> Funding:
-        raise AssertionError
+        self.created = funding_entity
+        return replace(funding_entity, id=8)
 
 
 class AccessRepositoryFake:
@@ -111,6 +118,19 @@ def _list_use_case(
     return use_case, fundings
 
 
+def _create_use_case(
+    organization: Organization | None,
+    access: OrganizationAccess,
+) -> tuple[CreateFundingUseCase, FundingRepositoryFake]:
+    fundings = FundingRepositoryFake(_page())
+    use_case = CreateFundingUseCase(
+        organization_repository=OrganizationRepositoryFake(organization),
+        funding_repository=fundings,
+        authorizer=Authorizer(AccessRepositoryFake(access)),
+    )
+    return use_case, fundings
+
+
 def test_returns_requested_page() -> None:
     use_case, fundings = _list_use_case(_organization(), _access(PermissionEnum.GET_FUNDING_LIST))
 
@@ -154,3 +174,107 @@ def test_missing_permission_denies_access_and_skips_fundings() -> None:
             GetOrganizationFundingListQuery(organization_id=4),
         )
     assert fundings.calls == []
+
+
+def test_creates_funding_in_the_organization() -> None:
+    use_case, fundings = _create_use_case(_organization(), _access(PermissionEnum.CREATE_FUNDING))
+
+    created = use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        CreateFundingCommand(
+            organization_id=4,
+            name="  Culture grant  ",
+            amount_total=Decimal("30000.00"),
+            type=FundingType.GRANT,
+            currency="EUR",
+            funder="Ministry",
+            program="Culture 2026",
+            agreement_number="MK/1",
+            start_date=date(2026, 1, 1),
+            end_date=date(2026, 12, 31),
+            reporting_deadline=date(2027, 1, 31),
+            description="Opis",
+        ),
+    )
+
+    assert created.id == 8
+    assert fundings.created == Funding(
+        id=None,
+        organization_id=4,
+        type=FundingType.GRANT,
+        name="Culture grant",
+        amount_total=Decimal("30000.00"),
+        currency="EUR",
+        funder="Ministry",
+        program="Culture 2026",
+        agreement_number="MK/1",
+        start_date=date(2026, 1, 1),
+        end_date=date(2026, 12, 31),
+        reporting_deadline=date(2027, 1, 31),
+        description="Opis",
+    )
+
+
+def test_create_uses_model_defaults() -> None:
+    use_case, fundings = _create_use_case(_organization(), _access(PermissionEnum.CREATE_FUNDING))
+
+    use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        CreateFundingCommand(organization_id=4, name="Own funds", amount_total=Decimal("100")),
+    )
+
+    assert fundings.created is not None
+    assert fundings.created.type is FundingType.INTERNAL
+    assert fundings.created.currency == "PLN"
+
+
+def test_create_in_missing_organization_is_not_found() -> None:
+    use_case, fundings = _create_use_case(None, _access(PermissionEnum.CREATE_FUNDING))
+
+    with pytest.raises(OrganizationNotFoundError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            CreateFundingCommand(organization_id=4, name="Grant", amount_total=Decimal("1")),
+        )
+    assert fundings.created is None
+
+
+def test_create_without_permission_is_denied() -> None:
+    use_case, fundings = _create_use_case(_organization(), _access(PermissionEnum.GET_FUNDING_LIST))
+
+    with pytest.raises(AccessDeniedError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            CreateFundingCommand(organization_id=4, name="Grant", amount_total=Decimal("1")),
+        )
+    assert fundings.created is None
+
+
+@pytest.mark.parametrize(
+    ("command", "error_type"),
+    [
+        (
+            CreateFundingCommand(organization_id=4, name="   ", amount_total=Decimal("1")),
+            InvalidFundingNameError,
+        ),
+        (
+            CreateFundingCommand(
+                organization_id=4,
+                name="Grant",
+                amount_total=Decimal("1"),
+                start_date=date(2026, 2, 1),
+                end_date=date(2026, 1, 1),
+            ),
+            InvalidFundingDatesError,
+        ),
+    ],
+)
+def test_create_rejects_invalid_funding_without_saving(
+    command: CreateFundingCommand,
+    error_type: type[Exception],
+) -> None:
+    use_case, fundings = _create_use_case(_organization(), _access(PermissionEnum.CREATE_FUNDING))
+
+    with pytest.raises(error_type):
+        use_case.execute(Actor(user_id=1, is_superuser=False), command)
+    assert fundings.created is None
