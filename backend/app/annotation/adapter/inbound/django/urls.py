@@ -3,6 +3,7 @@ from django.urls import path
 from app.annotation.adapter.inbound.django.attachment_view import (
     AttachmentDownloadView,
     AttachmentView,
+    CommentAttachmentsView,
     TaskAttachmentsView,
 )
 from app.annotation.adapter.inbound.django.comment_view import CommentsView, CommentView
@@ -41,6 +42,11 @@ urlpatterns = [
             create_task_attachment=container.create_task_attachment,
         ),
         name="get-task-attachments-list",
+    ),
+    path(
+        "organizations/<int:organization_id>/comments/<int:comment_id>/attachments/",
+        CommentAttachmentsView.as_view(create_comment_attachment=container.create_comment_attachment),
+        name="create-comment-attachment",
     ),
     path(
         "organizations/<int:organization_id>/attachments/<int:attachment_id>/",

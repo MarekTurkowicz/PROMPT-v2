@@ -9,4 +9,4 @@ class FileStoragePort(Protocol):
         """Raises StoredFileNotFoundError when there is no such file."""
 
     def delete(self, key: str) -> None:
-        """Deleting a file that does not exist is not an error."""
+        """Never raises: the data is already saved, so a leftover file is only logged."""

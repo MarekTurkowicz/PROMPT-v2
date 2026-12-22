@@ -3,9 +3,14 @@ from collections import defaultdict
 from django.db import transaction
 from django.db.models import Q
 
+from app.annotation.adapter.outbound.relational_db.mappers.attachment_mapper import AttachmentMapper
 from app.annotation.adapter.outbound.relational_db.mappers.comment_mapper import CommentMapper
+from app.annotation.adapter.outbound.relational_db.models.attachment import (
+    Attachment as AttachmentModel,
+)
 from app.annotation.adapter.outbound.relational_db.models.comment import Comment as CommentModel
 from app.annotation.core.domain.comment_thread import CommentThread, CommentWithAuthor
+from app.annotation.core.domain.entities.attachment import Attachment
 from app.annotation.core.domain.entities.comment import Comment as CommentEntity
 from app.annotation.core.domain.exceptions import CommentNotFoundError
 from app.annotation.core.ports.spi.db.repositories.comment_port import CommentPort
@@ -32,12 +37,16 @@ class CommentRepository(CommentPort):
         total = roots.count()
         page = list(roots[offset : offset + limit])
 
+        page_replies = list(comments.filter(parent_id__in=[root.pk for root in page]))
+        attachments = _attachments_by_comment([comment.pk for comment in page + page_replies])
+
         replies: defaultdict[int | None, list[CommentWithAuthor]] = defaultdict(list)
-        for reply in comments.filter(parent_id__in=[root.pk for root in page]):
-            replies[reply.parent_id].append(_with_author(reply))
+        for reply in page_replies:
+            replies[reply.parent_id].append(_with_author(reply, attachments))
 
         items = tuple(
-            CommentThread(root=_with_author(root), replies=tuple(replies[root.pk])) for root in page
+            CommentThread(root=_with_author(root, attachments), replies=tuple(replies[root.pk]))
+            for root in page
         )
         return EntityListPage(items=items, total=total)
 
@@ -61,10 +70,20 @@ class CommentRepository(CommentPort):
         CommentModel.objects.filter(pk=comment_id).delete()
 
 
-def _with_author(model: CommentModel) -> CommentWithAuthor:
+def _attachments_by_comment(comment_ids: list[int]) -> defaultdict[int | None, list[Attachment]]:
+    attachments: defaultdict[int | None, list[Attachment]] = defaultdict(list)
+    for model in AttachmentModel.objects.filter(comment_id__in=comment_ids).order_by("created_at", "id"):
+        attachments[model.comment_id].append(AttachmentMapper.to_entity(model))
+    return attachments
+
+
+def _with_author(
+    model: CommentModel, attachments: defaultdict[int | None, list[Attachment]]
+) -> CommentWithAuthor:
     user = model.author.user
     return CommentWithAuthor(
         comment=CommentMapper.to_entity(model),
         author_first_name=user.first_name,
         author_last_name=user.last_name,
+        attachments=tuple(attachments[model.pk]),
     )

@@ -1,15 +1,16 @@
 from django.http import FileResponse
 from rest_framework import status
-from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from app.annotation.adapter.inbound.django.serializers.create_task_attachment_deserializer import (
-    CreateTaskAttachmentDeserializer,
+from app.annotation.adapter.inbound.django.attachment_payload import attachment_payload
+from app.annotation.adapter.inbound.django.serializers.create_attachment_deserializer import (
+    CreateAttachmentDeserializer,
 )
-from app.annotation.core.domain.entities.attachment import Attachment
+from app.annotation.adapter.inbound.django.upload_view import UploadView
 from app.annotation.core.ports.api.commands.delete_attachment_command import DeleteAttachmentCommand
+from app.annotation.core.ports.api.create_comment_attachment_port import CreateCommentAttachmentPort
 from app.annotation.core.ports.api.create_task_attachment_port import CreateTaskAttachmentPort
 from app.annotation.core.ports.api.delete_attachment_port import DeleteAttachmentPort
 from app.annotation.core.ports.api.download_attachment_port import DownloadAttachmentPort
@@ -21,9 +22,7 @@ from app.annotation.core.ports.api.queries.get_task_attachment_list_query import
 from app.shared.adapter.inbound.django.actor import get_actor
 
 
-class TaskAttachmentsView(APIView):
-    parser_classes = (MultiPartParser,)
-
+class TaskAttachmentsView(UploadView):
     get_task_attachment_list: GetTaskAttachmentListPort = None  # type: ignore[assignment]
     create_task_attachment: CreateTaskAttachmentPort = None  # type: ignore[assignment]
 
@@ -34,7 +33,7 @@ class TaskAttachmentsView(APIView):
             {
                 "items": [
                     {
-                        **_attachment_payload(item.attachment),
+                        **attachment_payload(item.attachment),
                         "uploader_first_name": item.uploader_first_name,
                         "uploader_last_name": item.uploader_last_name,
                     }
@@ -45,11 +44,22 @@ class TaskAttachmentsView(APIView):
         )
 
     def post(self, request: Request, organization_id: int, task_id: int) -> Response:
-        serializer = CreateTaskAttachmentDeserializer(data=request.data)
+        serializer = CreateAttachmentDeserializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        command = serializer.create_command(organization_id, task_id)
+        command = serializer.create_task_command(organization_id, task_id)
         attachment = self.create_task_attachment.execute(get_actor(request), command)
-        return Response(_attachment_payload(attachment), status=status.HTTP_201_CREATED)
+        return Response(attachment_payload(attachment), status=status.HTTP_201_CREATED)
+
+
+class CommentAttachmentsView(UploadView):
+    create_comment_attachment: CreateCommentAttachmentPort = None  # type: ignore[assignment]
+
+    def post(self, request: Request, organization_id: int, comment_id: int) -> Response:
+        serializer = CreateAttachmentDeserializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        command = serializer.create_comment_command(organization_id, comment_id)
+        attachment = self.create_comment_attachment.execute(get_actor(request), command)
+        return Response(attachment_payload(attachment), status=status.HTTP_201_CREATED)
 
 
 class AttachmentView(APIView):
@@ -74,15 +84,3 @@ class AttachmentDownloadView(APIView):
             filename=download.attachment.original_name,
             content_type=download.attachment.mime_type,
         )
-
-
-def _attachment_payload(attachment: Attachment) -> dict[str, object]:
-    return {
-        "id": attachment.id,
-        "task_id": attachment.task_id,
-        "uploaded_by_id": attachment.uploaded_by_id,
-        "name": attachment.original_name,
-        "mime_type": attachment.mime_type,
-        "size_bytes": attachment.size.value,
-        "created_at": None if attachment.created_at is None else attachment.created_at.isoformat(),
-    }

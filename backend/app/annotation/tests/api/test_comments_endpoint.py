@@ -68,7 +68,7 @@ def test_creates_a_thread_and_lists_it(client: APIClient, author: OrganizationMe
     assert (root.status_code, reply.status_code) == (status.HTTP_201_CREATED, status.HTTP_201_CREATED)
     assert root.data["author_id"] == author.pk
     assert page.status_code == status.HTTP_200_OK
-    names = {"author_first_name": "Ann", "author_last_name": "Lee"}
+    names = {"author_first_name": "Ann", "author_last_name": "Lee", "attachments": []}
     assert page.json() == {
         "items": [{**root.json(), **names, "replies": [{**reply.json(), **names}]}],
         "total": 1,

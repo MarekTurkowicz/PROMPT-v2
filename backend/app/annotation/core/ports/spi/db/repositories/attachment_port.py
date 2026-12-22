@@ -9,6 +9,9 @@ class AttachmentPort(Protocol):
 
     def get_list_for_task(self, task_id: int) -> list[AttachmentListItem]: ...
 
+    def get_file_keys_for_thread(self, comment_id: int) -> list[str]:
+        """Storage keys of the files attached to the comment and to its replies."""
+
     def create_obj(self, attachment: Attachment) -> Attachment: ...
 
     def delete_by_id(self, attachment_id: int) -> None: ...
