@@ -18,4 +18,5 @@ class PermissionEnum(StrEnum):
     CREATE_TASK_TEMPLATE = "finance.create_task_template"
     UPDATE_TASK_TEMPLATE = "finance.update_task_template"
     UPDATE_TASK_TEMPLATES = "finance.update_task_templates"
+    DELETE_TASK_TEMPLATES = "finance.delete_task_templates"
     DELETE_FUNDINGS = "finance.delete_fundings"

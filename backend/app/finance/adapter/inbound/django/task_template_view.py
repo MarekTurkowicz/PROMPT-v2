@@ -6,6 +6,9 @@ from rest_framework.views import APIView
 from app.finance.adapter.inbound.django.serializers.create_task_template_deserializer import (
     CreateTaskTemplateDeserializer,
 )
+from app.finance.adapter.inbound.django.serializers.delete_task_templates_deserializer import (
+    DeleteTaskTemplatesDeserializer,
+)
 from app.finance.adapter.inbound.django.serializers.update_task_template_deserializer import (
     UpdateTaskTemplateDeserializer,
 )
@@ -15,6 +18,7 @@ from app.finance.adapter.inbound.django.serializers.update_task_templates_deseri
 from app.finance.core.domain.entities.task_template import TaskTemplate
 from app.finance.core.domain.task_template_bulk_results import SkippedTaskTemplate
 from app.finance.core.ports.api.create_task_template_port import CreateTaskTemplatePort
+from app.finance.core.ports.api.delete_task_templates_port import DeleteTaskTemplatesPort
 from app.finance.core.ports.api.get_task_template_list_port import GetTaskTemplateListPort
 from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
 from app.finance.core.ports.api.update_task_template_port import UpdateTaskTemplatePort
@@ -26,6 +30,7 @@ class FundingTaskTemplatesView(APIView):
     get_task_template_list: GetTaskTemplateListPort = None  # type: ignore[assignment]
     create_task_template: CreateTaskTemplatePort = None  # type: ignore[assignment]
     update_task_templates: UpdateTaskTemplatesPort = None  # type: ignore[assignment]
+    delete_task_templates: DeleteTaskTemplatesPort = None  # type: ignore[assignment]
 
     def get(
         self,
@@ -68,6 +73,26 @@ class FundingTaskTemplatesView(APIView):
         return Response(
             {
                 "updated_task_template_ids": list(result.updated_task_template_ids),
+                "skipped": _skipped_payload(result.skipped),
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(
+        self,
+        request: Request,
+        organization_id: int,
+        funding_id: int,
+        *args: object,
+        **kwargs: object,
+    ) -> Response:
+        serializer = DeleteTaskTemplatesDeserializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        command = serializer.create_command(organization_id, funding_id)
+        result = self.delete_task_templates.execute(get_actor(request), command)
+        return Response(
+            {
+                "deleted_task_template_ids": list(result.deleted_task_template_ids),
                 "skipped": _skipped_payload(result.skipped),
             },
             status=status.HTTP_200_OK,

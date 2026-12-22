@@ -17,9 +17,14 @@ from app.finance.core.domain.exceptions import (
     InvalidTaskTemplateTitleError,
     TaskTemplateNotFoundError,
 )
-from app.finance.core.domain.task_template_bulk_results import SkippedTaskTemplate, UpdateTaskTemplatesResult
+from app.finance.core.domain.task_template_bulk_results import (
+    DeleteTaskTemplatesResult,
+    SkippedTaskTemplate,
+    UpdateTaskTemplatesResult,
+)
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.finance.core.ports.api.commands.create_task_template_command import CreateTaskTemplateCommand
+from app.finance.core.ports.api.commands.delete_task_templates_command import DeleteTaskTemplatesCommand
 from app.finance.core.ports.api.commands.update_task_template_command import UpdateTaskTemplateCommand
 from app.finance.core.ports.api.commands.update_task_templates_command import UpdateTaskTemplatesCommand
 from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
@@ -373,6 +378,85 @@ def test_update_templates_requires_authentication(
     update_templates: Callable[..., Response], use_case: UseCaseFake
 ) -> None:
     response = update_templates({"task_template_ids": [1], "default_priority": 2}, authenticated=False)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert use_case.argument is None
+
+
+@pytest.fixture
+def delete_templates(call_view: CallView, use_case: UseCaseFake) -> Callable[..., Response]:
+    use_case.result = DeleteTaskTemplatesResult(deleted_task_template_ids=(), skipped=())
+    view = FundingTaskTemplatesView.as_view(delete_task_templates=use_case)
+
+    def delete(query: str, authenticated: bool = True) -> Response:
+        return call_view(
+            view,
+            "delete",
+            TASK_TEMPLATES_URL + query,
+            authenticated=authenticated,
+            organization_id=4,
+            funding_id=8,
+        )
+
+    return delete
+
+
+def test_deletes_selected_templates_and_reports_skipped(
+    delete_templates: Callable[..., Response], use_case: UseCaseFake
+) -> None:
+    use_case.result = DeleteTaskTemplatesResult(
+        deleted_task_template_ids=(1, 2),
+        skipped=(SkippedTaskTemplate(9, TaskTemplateSkipReason.TASK_TEMPLATE_NOT_FOUND),),
+    )
+
+    response = delete_templates("?task_template_ids=1,2,9")
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data == {
+        "deleted_task_template_ids": [1, 2],
+        "skipped": [{"task_template_id": 9, "reason": "task_template_not_found"}],
+    }
+    assert use_case.actor == Actor(user_id=4, is_superuser=False)
+    assert use_case.argument == DeleteTaskTemplatesCommand(
+        organization_id=4, funding_id=8, task_template_ids=(1, 2, 9)
+    )
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "",
+        "?task_template_ids=",
+        "?task_template_ids=a,2",
+        "?task_template_ids=0",
+        "?task_template_ids=" + ",".join(["1"] * (BULK_IDS_MAX + 1)),
+    ],
+    ids=["no-ids", "empty-ids", "not-a-number", "zero-id", "too-many-ids"],
+)
+def test_delete_templates_rejects_malformed_ids(
+    delete_templates: Callable[..., Response], use_case: UseCaseFake, query: str
+) -> None:
+    response = delete_templates(query)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert use_case.argument is None
+
+
+def test_delete_templates_of_missing_funding_is_not_found(
+    delete_templates: Callable[..., Response], use_case: UseCaseFake
+) -> None:
+    use_case.error = FundingNotFoundError(8)
+
+    response = delete_templates("?task_template_ids=1")
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.data["code"] == "finance.funding_not_found"
+
+
+def test_delete_templates_requires_authentication(
+    delete_templates: Callable[..., Response], use_case: UseCaseFake
+) -> None:
+    response = delete_templates("?task_template_ids=1", authenticated=False)
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert use_case.argument is None

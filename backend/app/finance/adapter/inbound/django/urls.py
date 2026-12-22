@@ -37,6 +37,7 @@ urlpatterns = [
             get_task_template_list=container.get_task_template_list,
             create_task_template=container.create_task_template,
             update_task_templates=container.update_task_templates,
+            delete_task_templates=container.delete_task_templates,
         ),
         name="get-funding-task-templates-list",
     ),

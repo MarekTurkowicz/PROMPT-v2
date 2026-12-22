@@ -113,3 +113,6 @@ class FundingRepository(FundingPort):
     def update_task_templates(self, template_entities: tuple[TaskTemplateEntity, ...]) -> None:
         models = [TaskTemplateMapper.to_model(entity) for entity in template_entities]
         TaskTemplateModel.objects.bulk_update(models, fields=_TASK_TEMPLATE_EDITABLE_FIELDS)
+
+    def delete_task_templates(self, funding_id: int, task_template_ids: tuple[int, ...]) -> None:
+        TaskTemplateModel.objects.filter(funding_id=funding_id, pk__in=task_template_ids).delete()

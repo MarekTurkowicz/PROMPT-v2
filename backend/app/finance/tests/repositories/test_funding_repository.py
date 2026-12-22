@@ -370,3 +370,17 @@ def test_updates_many_task_templates_in_one_query(
         repository.update_task_templates(tuple(replace(t, default_priority=Priority(1)) for t in templates))
 
     assert set(TaskTemplateModel.objects.values_list("default_priority", flat=True)) == {1}
+
+
+def test_deletes_task_templates_only_within_the_funding(
+    repository: FundingRepository, organization_model: Organization, create_funding_model: CreateFunding
+) -> None:
+    funding = create_funding_model(organization_model, "Grant")
+    other = create_funding_model(organization_model, "Other")
+    first = TaskTemplateModel.objects.create(funding=funding, title="A", default_priority=3)
+    kept = TaskTemplateModel.objects.create(funding=funding, title="B", default_priority=3)
+    foreign = TaskTemplateModel.objects.create(funding=other, title="C", default_priority=3)
+
+    repository.delete_task_templates(funding.pk, (first.pk, foreign.pk))
+
+    assert set(TaskTemplateModel.objects.values_list("pk", flat=True)) == {kept.pk, foreign.pk}
