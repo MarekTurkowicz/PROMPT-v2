@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 from rest_framework import status
 from rest_framework.response import Response
@@ -40,6 +42,8 @@ ORGANIZATION = Organization(
     name="Acme",
     tax_id=OrganizationTaxId("5260250274"),
     is_active=True,
+    created_at=datetime(2026, 1, 2, 8, 30, tzinfo=UTC),
+    modified_at=None,
     settings=OrganizationSettings(
         timezone="Europe/Warsaw", currency="PLN", priority_levels=["Low", "Mid", "High"]
     ),
@@ -50,6 +54,8 @@ PAYLOAD = {
     "name": "Acme",
     "tax_id": "5260250274",
     "is_active": True,
+    "created_at": "2026-01-02T08:30:00+00:00",
+    "modified_at": None,
     "settings": {
         "timezone": "Europe/Warsaw",
         "currency": "PLN",
