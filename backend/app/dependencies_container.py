@@ -51,8 +51,17 @@ from app.organization.core.application.create_organization_use_case import (
 from app.organization.core.application.get_organization_member_list_use_case import (
     GetOrganizationMemberListUseCase,
 )
+from app.organization.core.application.get_organization_member_use_case import (
+    GetOrganizationMemberUseCase,
+)
+from app.organization.core.application.update_member_profile_use_case import (
+    UpdateMemberProfileUseCase,
+)
 from app.organization.core.application.update_organization_settings_use_case import (
     UpdateOrganizationSettingsUseCase,
+)
+from app.organization.core.application.update_own_member_profile_use_case import (
+    UpdateOwnMemberProfileUseCase,
 )
 from app.organization.core.ports.api.add_organization_member_port import (
     AddOrganizationMemberPort,
@@ -63,8 +72,13 @@ from app.organization.core.ports.api.create_organization_port import (
 from app.organization.core.ports.api.get_organization_member_list_port import (
     GetOrganizationMemberListPort,
 )
+from app.organization.core.ports.api.get_organization_member_port import GetOrganizationMemberPort
+from app.organization.core.ports.api.update_member_profile_port import UpdateMemberProfilePort
 from app.organization.core.ports.api.update_organization_settings_port import (
     UpdateOrganizationSettingsPort,
+)
+from app.organization.core.ports.api.update_own_member_profile_port import (
+    UpdateOwnMemberProfilePort,
 )
 from app.organization.core.ports.spi.db.repositories.organization_member_port import (
     OrganizationMemberPort,
@@ -119,6 +133,9 @@ class DependenciesContainer:
     get_organization_project_list: GetOrganizationProjectListPort
     create_project: CreateProjectPort
     get_organization_member_list: GetOrganizationMemberListPort
+    get_organization_member: GetOrganizationMemberPort
+    update_member_profile: UpdateMemberProfilePort
+    update_own_member_profile: UpdateOwnMemberProfilePort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -172,6 +189,18 @@ class DependenciesContainer:
         )
         self.get_organization_member_list = GetOrganizationMemberListUseCase(
             organization_repository=self.repositories[OrganizationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.get_organization_member = GetOrganizationMemberUseCase(
+            member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.update_member_profile = UpdateMemberProfileUseCase(
+            member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.update_own_member_profile = UpdateOwnMemberProfileUseCase(
             member_repository=self.repositories[OrganizationMemberPort],
             authorizer=self.authorizer,
         )

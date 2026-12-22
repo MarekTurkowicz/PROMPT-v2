@@ -3,6 +3,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from app.organization.adapter.inbound.django.member_response import member_payload
 from app.organization.adapter.inbound.django.serializers.add_organization_member_deserializer import (
     AddOrganizationMemberDeserializer,
 )
@@ -56,21 +57,4 @@ class OrganizationMembersView(APIView):
 
 
 def _member_page_payload(page: EntityListPage[MemberListItem], **kwargs: object) -> dict[str, object]:
-    return {"items": [_member_item_payload(item) for item in page.items], "total": page.total, **kwargs}
-
-
-def _member_item_payload(item: MemberListItem) -> dict[str, object]:
-    member = item.member
-    return {
-        "id": member.id,
-        "user_id": member.user_id,
-        "first_name": item.first_name,
-        "last_name": item.last_name,
-        "email": member.email,
-        "account_email": item.account_email,
-        "phone": member.phone,
-        "job_title": member.job_title,
-        "avatar_url": member.avatar_url,
-        "status": member.status.value,
-        "joined_at": None if member.joined_at is None else member.joined_at.isoformat(),
-    }
+    return {"items": [member_payload(item) for item in page.items], "total": page.total, **kwargs}
