@@ -206,6 +206,9 @@ Kody są stałą listą w kodzie (`PermissionEnum`, `access/core/domain/enums/pe
 wbudowana jest zestawem tych kodów. `PermissionEnum` zawiera dziś tylko kody używane przez istniejące przypadki użycia
 (`org.create`, `org.settings`, `member.manage`); pozostałe kody z tabeli dochodzą razem z przypadkami użycia.
 `org.create` jest sprawdzany poza kontekstem organizacji, więc na razie ma go tylko superuser.
+Każdy aktywny członek ma w swojej organizacji, niezależnie od ról, uprawnienia bazowe: odczyt i zmianę własnego
+profilu służbowego (`organization.get_own_member_profile`, `organization.update_own_member_profile`; lista
+`MEMBER_BASELINE_PERMISSIONS` w `access/core/domain/constants.py`).
 
 | Obszar      | Kody                                                                                                                                                           |
 |-------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|

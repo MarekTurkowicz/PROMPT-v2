@@ -7,6 +7,7 @@ from app.access.core.domain.exceptions import AccessDeniedError
 from app.organization.core.application.get_organization_member_use_case import (
     GetOrganizationMemberUseCase,
 )
+from app.organization.core.application.get_own_member_profile_use_case import GetOwnMemberProfileUseCase
 from app.organization.core.application.update_member_profile_use_case import (
     UpdateMemberProfileUseCase,
 )
@@ -27,6 +28,7 @@ from app.organization.core.ports.api.commands.update_own_member_profile_command 
 from app.organization.core.ports.api.queries.get_organization_member_query import (
     GetOrganizationMemberQuery,
 )
+from app.organization.core.ports.api.queries.get_own_member_profile_query import GetOwnMemberProfileQuery
 from app.organization.tests.fakes import AccessRepositoryFake, OrganizationMemberRepositoryFake
 from app.shared.core.ports.api.actor import Actor
 
@@ -61,12 +63,16 @@ def _authorizer(*permissions: PermissionEnum) -> Authorizer:
 
 
 def test_get_returns_the_member_of_the_organization() -> None:
-    use_case = GetOrganizationMemberUseCase(_members(), _authorizer(PermissionEnum.GET_ORGANIZATION_MEMBER))
+    use_case = GetOrganizationMemberUseCase(
+        _members(), _authorizer(PermissionEnum.GET_ORGANIZATION_MEMBER_LIST)
+    )
     assert use_case.execute(ADMIN, GetOrganizationMemberQuery(4, 2)) == _item(2, 9)
 
 
 def test_get_a_member_of_another_organization_is_not_found() -> None:
-    use_case = GetOrganizationMemberUseCase(_members(), _authorizer(PermissionEnum.GET_ORGANIZATION_MEMBER))
+    use_case = GetOrganizationMemberUseCase(
+        _members(), _authorizer(PermissionEnum.GET_ORGANIZATION_MEMBER_LIST)
+    )
     with pytest.raises(MemberNotFoundError):
         use_case.execute(ADMIN, GetOrganizationMemberQuery(4, 3))
 
@@ -94,9 +100,9 @@ def test_a_too_long_value_is_invalid() -> None:
         use_case.execute(ADMIN, UpdateMemberProfileCommand(4, 2, MemberProfileChanges(phone="1" * 33)))
 
 
-def test_a_member_updates_their_own_profile() -> None:
+def test_a_member_without_any_role_updates_their_own_profile() -> None:
     members = _members()
-    use_case = UpdateOwnMemberProfileUseCase(members, _authorizer(PermissionEnum.UPDATE_OWN_MEMBER_PROFILE))
+    use_case = UpdateOwnMemberProfileUseCase(members, _authorizer())
     item = use_case.execute(
         JAN, UpdateOwnMemberProfileCommand(4, MemberProfileChanges(avatar_url="https://a.pl/j.png"))
     )
@@ -110,3 +116,15 @@ def test_own_profile_of_someone_outside_the_organization_is_not_found() -> None:
     )
     with pytest.raises(MemberNotFoundError):
         use_case.execute(ADMIN, UpdateOwnMemberProfileCommand(4, MemberProfileChanges(phone="555")))
+
+
+def test_a_member_without_any_role_reads_their_own_profile() -> None:
+    use_case = GetOwnMemberProfileUseCase(_members(), _authorizer())
+    assert use_case.execute(JAN, GetOwnMemberProfileQuery(4)) == _item(2, 9)
+
+
+def test_reading_own_profile_outside_the_organization_is_not_found() -> None:
+    use_case = GetOwnMemberProfileUseCase(_members(), _authorizer())
+    with pytest.raises(MemberNotFoundError) as error:
+        use_case.execute(ADMIN, GetOwnMemberProfileQuery(4))
+    assert error.value.message == "You are not a member of this organization."

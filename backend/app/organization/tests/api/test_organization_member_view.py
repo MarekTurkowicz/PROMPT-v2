@@ -20,6 +20,7 @@ from app.organization.core.ports.api.commands.update_own_member_profile_command 
 from app.organization.core.ports.api.queries.get_organization_member_query import (
     GetOrganizationMemberQuery,
 )
+from app.organization.core.ports.api.queries.get_own_member_profile_query import GetOwnMemberProfileQuery
 from app.shared.core.ports.api.actor import Actor
 from app.shared.core.ports.api.unset import UNSET
 
@@ -94,3 +95,12 @@ def test_own_profile_patch_uses_the_logged_in_member() -> None:
     response = _call(view, "patch", {"phone": "777"}, organization_id=4)
     assert response.status_code == status.HTTP_200_OK
     assert fake.argument == UpdateOwnMemberProfileCommand(4, MemberProfileChanges(phone="777"))
+
+
+def test_own_profile_get_returns_the_logged_in_member() -> None:
+    fake = UseCaseFake()
+    view = OwnMemberProfileView.as_view(get_own_member_profile=fake)
+    response = _call(view, "get", None, organization_id=4)
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["id"] == 2
+    assert fake.argument == GetOwnMemberProfileQuery(4)

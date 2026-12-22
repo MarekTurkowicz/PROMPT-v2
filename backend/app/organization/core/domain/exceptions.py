@@ -122,4 +122,7 @@ class MemberNotFoundError(DomainError):
     code = "organization.member_not_found"
 
     def __init__(self, member_id: int | None) -> None:
-        super().__init__(f"Member {member_id} does not exist in this organization.", member_id=member_id)
+        if member_id is None:
+            super().__init__("You are not a member of this organization.")
+        else:
+            super().__init__(f"Member {member_id} does not exist in this organization.", member_id=member_id)

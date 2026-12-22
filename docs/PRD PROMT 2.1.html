@@ -341,6 +341,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 </ul>
 <h3 id="34-katalog-uprawnień">3.4 Katalog uprawnień</h3>
 <p>Kody są stałą listą w kodzie (<code>Permission</code>), nie tabelą. Każda rola wbudowana jest zestawem tych kodów.</p>
+<p>Każdy aktywny członek ma w swojej organizacji, niezależnie od ról, uprawnienia bazowe: odczyt i zmianę własnego profilu służbowego (<code>organization.get_own_member_profile</code>, <code>organization.update_own_member_profile</code>; lista <code>MEMBER_BASELINE_PERMISSIONS</code> w <code>access/core/domain/constants.py</code>).</p>
 <div class="tw"><table><thead><tr>
 <th>Obszar</th>
 <th>Kody</th>

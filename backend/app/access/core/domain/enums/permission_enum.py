@@ -10,6 +10,6 @@ class PermissionEnum(StrEnum):
     CREATE_PROJECT = "project.create_project"
     GET_ACTIVITY_LIST = "activity.get_activity_list"
     GET_ORGANIZATION_MEMBER_LIST = "organization.get_organization_member_list"
-    GET_ORGANIZATION_MEMBER = "organization.get_organization_member"
+    GET_OWN_MEMBER_PROFILE = "organization.get_own_member_profile"
     UPDATE_MEMBER_PROFILE = "organization.update_member_profile"
     UPDATE_OWN_MEMBER_PROFILE = "organization.update_own_member_profile"
