@@ -1,4 +1,5 @@
 from django.db import DatabaseError, IntegrityError, transaction
+from django.db.models import ProtectedError
 
 from app.organization.adapter.outbound.relational_db.mappers.member_group_mapper import (
     MemberGroupMapper,
@@ -10,7 +11,11 @@ from app.organization.adapter.outbound.relational_db.models.member_group import 
     MemberGroup as MemberGroupModel,
 )
 from app.organization.core.domain.entities.member_group import MemberGroup as MemberGroupEntity
-from app.organization.core.domain.exceptions import GroupNameDuplicationError, GroupNotFoundError
+from app.organization.core.domain.exceptions import (
+    GroupHasSubgroupsError,
+    GroupNameDuplicationError,
+    GroupNotFoundError,
+)
 from app.organization.core.ports.spi.db.repositories.member_group_port import MemberGroupPort
 
 
@@ -44,7 +49,10 @@ class MemberGroupRepository(MemberGroupPort):
         return MemberGroupMapper.to_entity(model)
 
     def delete_by_id(self, group_id: int) -> None:
-        MemberGroupModel.objects.filter(pk=group_id).delete()
+        try:
+            MemberGroupModel.objects.filter(pk=group_id).delete()
+        except ProtectedError as error:
+            raise GroupHasSubgroupsError(group_id) from error
 
 
 # The check in the use case can lose a race with another request; the database constraint is the last guard.
@@ -57,6 +65,8 @@ def _save_with_unique_name(
     except IntegrityError as error:
         if GROUP_NAME_UNIQUE_CONSTRAINT in str(error):
             raise GroupNameDuplicationError(model.name) from error
+        if "foreign key" in str(error).lower() and model.parent_id is not None:
+            raise GroupNotFoundError(model.parent_id) from error
         raise
     except DatabaseError as error:
         if force_update and not MemberGroupModel.objects.filter(pk=model.pk).exists():

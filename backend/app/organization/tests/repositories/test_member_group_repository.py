@@ -17,7 +17,11 @@ from app.organization.adapter.outbound.relational_db.repositories.member_group_r
     MemberGroupRepository,
 )
 from app.organization.core.domain.entities.member_group import MemberGroup
-from app.organization.core.domain.exceptions import GroupNameDuplicationError, GroupNotFoundError
+from app.organization.core.domain.exceptions import (
+    GroupHasSubgroupsError,
+    GroupNameDuplicationError,
+    GroupNotFoundError,
+)
 
 
 @pytest.mark.django_db
@@ -74,3 +78,15 @@ def test_update_and_delete_remove_the_memberships() -> None:
     assert not MemberGroupModel.objects.filter(pk=group.id).exists()
     assert not MemberGroupMember.objects.filter(group_id=group.id).exists()
     assert OrganizationMember.objects.filter(pk=member.pk).exists()
+
+
+@pytest.mark.django_db
+def test_the_database_refuses_to_delete_a_group_with_subgroups() -> None:
+    acme = Organization.objects.create(name="Acme")
+    repository = MemberGroupRepository()
+    parent = repository.create_obj(MemberGroup(id=None, organization_id=acme.pk, name="Dział IT"))
+    assert parent.id is not None
+    repository.create_obj(MemberGroup(id=None, organization_id=acme.pk, name="Backend", parent_id=parent.id))
+    with pytest.raises(GroupHasSubgroupsError):
+        repository.delete_by_id(parent.id)
+    assert MemberGroupModel.objects.filter(pk=parent.id).exists()
