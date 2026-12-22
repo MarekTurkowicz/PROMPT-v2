@@ -1,4 +1,4 @@
-from django.db import DatabaseError, IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.models import ProtectedError
 
 from app.organization.adapter.outbound.relational_db.mappers.member_group_mapper import (
@@ -22,6 +22,19 @@ from app.organization.core.domain.exceptions import (
 from app.organization.core.ports.spi.db.repositories.member_group_port import MemberGroupPort
 
 MODEL_FIELDS = {"name": "name", "description": "description", "parent_id": "parent"}
+
+# RETURNING gives only the rows this request changed, so concurrent requests never report the same member.
+ADD_MEMBERS_QUERY = """
+INSERT INTO member_group_member (group_id, member_id, added_at)
+SELECT %(group_id)s, member_id, NOW() FROM UNNEST(%(member_ids)s::bigint[]) AS member_id
+ON CONFLICT DO NOTHING
+RETURNING member_id
+"""
+REMOVE_MEMBERS_QUERY = """
+DELETE FROM member_group_member
+WHERE group_id = %(group_id)s AND member_id = ANY(%(member_ids)s::bigint[])
+RETURNING member_id
+"""
 
 
 class MemberGroupRepository(MemberGroupPort):
@@ -60,18 +73,26 @@ class MemberGroupRepository(MemberGroupPort):
         except ProtectedError as error:
             raise GroupHasSubgroupsError(group_id) from error
 
-    def get_member_ids(self, group_id: int) -> frozenset[int]:
-        member_ids = MemberGroupMember.objects.filter(group_id=group_id).values_list("member_id", flat=True)
-        return frozenset(member_ids)
+    def get_member_ids(self, group_id: int, among: frozenset[int] | None = None) -> frozenset[int]:
+        queryset = MemberGroupMember.objects.filter(group_id=group_id)
+        if among is not None:
+            queryset = queryset.filter(member_id__in=among)
+        return frozenset(queryset.values_list("member_id", flat=True))
 
-    def add_members(self, group_id: int, member_ids: frozenset[int]) -> None:
-        MemberGroupMember.objects.bulk_create(
-            [MemberGroupMember(group_id=group_id, member_id=member_id) for member_id in sorted(member_ids)],
-            ignore_conflicts=True,
-        )
+    def add_members(self, group_id: int, member_ids: frozenset[int]) -> frozenset[int]:
+        try:
+            with transaction.atomic(), connection.cursor() as cursor:
+                cursor.execute(ADD_MEMBERS_QUERY, {"group_id": group_id, "member_ids": sorted(member_ids)})
+                return frozenset(row[0] for row in cursor.fetchall())
+        except IntegrityError as error:
+            if not MemberGroupModel.objects.filter(pk=group_id).exists():
+                raise GroupNotFoundError(group_id) from error
+            raise
 
-    def remove_members(self, group_id: int, member_ids: frozenset[int]) -> None:
-        MemberGroupMember.objects.filter(group_id=group_id, member_id__in=member_ids).delete()
+    def remove_members(self, group_id: int, member_ids: frozenset[int]) -> frozenset[int]:
+        with connection.cursor() as cursor:
+            cursor.execute(REMOVE_MEMBERS_QUERY, {"group_id": group_id, "member_ids": sorted(member_ids)})
+            return frozenset(row[0] for row in cursor.fetchall())
 
 
 # The check in the use case can lose a race with another request; the database constraint is the last guard.

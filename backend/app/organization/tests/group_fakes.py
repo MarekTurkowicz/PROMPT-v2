@@ -14,6 +14,7 @@ class MemberGroupRepositoryFake:
         self.updated_fields: list[frozenset[str]] = []
         self.memberships = memberships or {}
         self.added: list[frozenset[int]] = []
+        self.added_elsewhere: set[int] = set()
 
     def get_groups_for_organization(self, organization_id: int) -> list[MemberGroup]:
         groups = [g for g in self.groups.values() if g.organization_id == organization_id]
@@ -48,12 +49,19 @@ class MemberGroupRepositoryFake:
         self.deleted.append(group_id)
         self.groups.pop(group_id, None)
 
-    def get_member_ids(self, group_id: int) -> frozenset[int]:
-        return frozenset(self.memberships.get(group_id, set()))
+    def get_member_ids(self, group_id: int, among: frozenset[int] | None = None) -> frozenset[int]:
+        member_ids = frozenset(self.memberships.get(group_id, set()))
+        return member_ids if among is None else member_ids & among
 
-    def add_members(self, group_id: int, member_ids: frozenset[int]) -> None:
+    def add_members(self, group_id: int, member_ids: frozenset[int]) -> frozenset[int]:
+        current = self.memberships.setdefault(group_id, set())
+        inserted = frozenset(member_ids - current - self.added_elsewhere)
         self.added.append(member_ids)
-        self.memberships.setdefault(group_id, set()).update(member_ids)
+        current.update(member_ids)
+        return inserted
 
-    def remove_members(self, group_id: int, member_ids: frozenset[int]) -> None:
-        self.memberships.setdefault(group_id, set()).difference_update(member_ids)
+    def remove_members(self, group_id: int, member_ids: frozenset[int]) -> frozenset[int]:
+        current = self.memberships.setdefault(group_id, set())
+        removed = frozenset(member_ids & current)
+        current.difference_update(member_ids)
+        return removed

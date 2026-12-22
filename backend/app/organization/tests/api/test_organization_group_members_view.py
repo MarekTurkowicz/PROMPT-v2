@@ -7,7 +7,11 @@ from app.organization.adapter.inbound.django.organization_group_members_view imp
     OrganizationGroupMembersView,
 )
 from app.organization.core.domain.enums.group_member_skip_reason import GroupMemberSkipReason
-from app.organization.core.domain.group_members_result import AddGroupMembersResult, SkippedGroupMember
+from app.organization.core.domain.group_members_result import (
+    AddGroupMembersResult,
+    RemoveGroupMembersResult,
+    SkippedGroupMember,
+)
 from app.organization.core.ports.api.commands.add_members_to_group_command import (
     AddMembersToGroupCommand,
 )
@@ -53,7 +57,12 @@ def _post(body: dict[str, object]) -> tuple[Response, UseCaseFake]:
 
 
 def _delete(query: str) -> tuple[Response, UseCaseFake]:
-    fake = UseCaseFake()
+    fake = UseCaseFake(
+        RemoveGroupMembersResult(
+            removed_member_ids=(11,),
+            skipped=(SkippedGroupMember(12, GroupMemberSkipReason.NOT_IN_GROUP),),
+        )
+    )
     request = APIRequestFactory().delete(f"{URL}?{query}")
     force_authenticate(request, user=AuthenticatedUser())
     view = OrganizationGroupMembersView.as_view(remove_members_from_group=fake)
@@ -81,9 +90,18 @@ def test_post_rejects_an_invalid_body(body: dict[str, object]) -> None:
     assert fake.argument is None
 
 
-def test_delete_reads_the_ids_from_the_query() -> None:
+def test_delete_returns_the_removed_and_the_skipped_members() -> None:
     response, fake = _delete("member_ids=11, 12,13")
-    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data == {
+        "removed_member_ids": [11],
+        "skipped": [{"member_id": 12, "reason": "not_in_group"}],
+    }
+    assert fake.argument == RemoveMembersFromGroupCommand(4, 2, (11, 12, 13))
+
+
+def test_delete_accepts_repeated_query_params() -> None:
+    _, fake = _delete("member_ids=11&member_ids=12,13")
     assert fake.argument == RemoveMembersFromGroupCommand(4, 2, (11, 12, 13))
 
 
