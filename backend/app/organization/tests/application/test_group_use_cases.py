@@ -3,7 +3,7 @@ import pytest
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.domain.entities.organization_access import OrganizationAccess
 from app.access.core.domain.enums.permission_enum import PermissionEnum
-from app.access.core.domain.exceptions import AccessDeniedError
+from app.access.core.domain.exceptions import AccessDeniedError, PermissionEscalationError
 from app.organization.core.application.create_group_use_case import CreateGroupUseCase
 from app.organization.core.application.delete_group_use_case import DeleteGroupUseCase
 from app.organization.core.application.get_group_list_use_case import GetGroupListUseCase
@@ -141,9 +141,27 @@ def test_create_in_a_missing_organization_is_not_found() -> None:
         use_case.execute(ACTOR, CreateGroupCommand(organization_id=4, name="Zespół B"))
 
 
-def _update(command: UpdateGroupCommand) -> tuple[MemberGroup, MemberGroupRepositoryFake]:
+class GroupAccessFake:
+    def __init__(self, permissions: dict[int, frozenset[PermissionEnum]] | None = None) -> None:
+        self.permissions = permissions or {}
+
+    def get_group_permissions(self, organization_id: int, group_id: int) -> frozenset[PermissionEnum]:
+        return self.permissions.get(group_id, frozenset())
+
+
+ADMIN_PERMISSIONS = frozenset({PermissionEnum.UPDATE_ORGANIZATION_SETTINGS, PermissionEnum.DELETE_GROUP})
+
+
+def _update(
+    command: UpdateGroupCommand,
+    actor_permissions: frozenset[PermissionEnum] = ALL,
+    actor: Actor = ACTOR,
+) -> tuple[MemberGroup, MemberGroupRepositoryFake]:
     groups = _tree()
-    return UpdateGroupUseCase(groups, _authorizer()).execute(ACTOR, command), groups
+    use_case = UpdateGroupUseCase(
+        groups, GroupAccessFake({4: ADMIN_PERMISSIONS}), _authorizer(actor_permissions)
+    )
+    return use_case.execute(actor, command), groups
 
 
 def test_update_renames_and_keeps_the_rest() -> None:
@@ -164,8 +182,8 @@ def test_update_with_the_name_of_another_group_is_a_conflict() -> None:
 
 
 def test_update_moves_the_group_and_can_make_it_a_root() -> None:
-    moved, _ = _update(UpdateGroupCommand(organization_id=4, group_id=2, parent_id=4))
-    assert moved.parent_id == 4
+    moved, _ = _update(UpdateGroupCommand(organization_id=4, group_id=3, parent_id=1))
+    assert moved.parent_id == 1
     root, _ = _update(UpdateGroupCommand(organization_id=4, group_id=2, parent_id=None))
     assert root.parent_id is None
 
@@ -204,3 +222,22 @@ def test_delete_without_permission_denies_access() -> None:
     with pytest.raises(AccessDeniedError):
         use_case.execute(ACTOR, DeleteGroupCommand(organization_id=4, group_id=3))
     assert groups.deleted == []
+
+
+def test_moving_under_a_group_with_permissions_the_actor_lacks_is_forbidden() -> None:
+    with pytest.raises(PermissionEscalationError) as error:
+        _update(UpdateGroupCommand(organization_id=4, group_id=2, parent_id=4))
+    assert error.value.params["missing"] == ["organization.update_organization_settings"]
+
+
+def test_moving_under_a_group_whose_permissions_the_actor_holds_is_allowed() -> None:
+    moved, _ = _update(
+        UpdateGroupCommand(organization_id=4, group_id=2, parent_id=4), ALL | ADMIN_PERMISSIONS
+    )
+    assert moved.parent_id == 4
+
+
+def test_a_superuser_may_move_anywhere() -> None:
+    superuser = Actor(user_id=1, is_superuser=True)
+    moved, _ = _update(UpdateGroupCommand(organization_id=4, group_id=2, parent_id=4), frozenset(), superuser)
+    assert moved.parent_id == 4

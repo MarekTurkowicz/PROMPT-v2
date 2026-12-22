@@ -2,6 +2,9 @@ from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured
 
+from app.access.adapter.outbound.relational_db.repositories.group_access_repository import (
+    GroupAccessRepository,
+)
 from app.access.adapter.outbound.relational_db.repositories.organization_access_repository import (
     OrganizationAccessRepository,
 )
@@ -10,6 +13,7 @@ from app.access.adapter.outbound.relational_db.repositories.user_repository impo
 )
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import get_required_permission
+from app.access.core.ports.spi.db.repositories.group_access_port import GroupAccessPort
 from app.access.core.ports.spi.db.repositories.organization_access_port import (
     OrganizationAccessPort,
 )
@@ -111,6 +115,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     ActivityLogPort: ActivityLogRepository,
     ProjectPort: ProjectRepository,
     MemberGroupPort: MemberGroupRepository,
+    GroupAccessPort: GroupAccessRepository,
 }
 
 
@@ -192,6 +197,7 @@ class DependenciesContainer:
         )
         self.update_group = UpdateGroupUseCase(
             group_repository=self.repositories[MemberGroupPort],
+            group_access=self.repositories[GroupAccessPort],
             authorizer=self.authorizer,
         )
         self.delete_group = DeleteGroupUseCase(
