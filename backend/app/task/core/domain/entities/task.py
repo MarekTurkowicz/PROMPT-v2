@@ -13,7 +13,7 @@ from app.task.core.domain.value_objects.priority import Priority
 class Task:
     id: int | None
     project_id: int
-    status_id: int
+    status_id: int | None
     title: str
     priority: Priority
     description: str = ""

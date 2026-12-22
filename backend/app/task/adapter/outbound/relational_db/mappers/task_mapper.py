@@ -26,7 +26,7 @@ class TaskMapper(BaseMapper[TaskModel, TaskEntity]):
             est_hours=None if model.est_hours is None else EstimatedHours(model.est_hours),
             created_at=model.created_at,
             updated_at=model.updated_at,
-            status_category=StatusCategory(model.status.category),
+            status_category=None if model.status is None else StatusCategory(model.status.category),
         )
 
     @staticmethod

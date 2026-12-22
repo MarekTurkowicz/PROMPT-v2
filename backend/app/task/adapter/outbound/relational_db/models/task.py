@@ -51,6 +51,8 @@ class Task(models.Model):
     status = models.ForeignKey(
         "app.TaskStatus",
         on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="tasks",
     )
     group = models.ForeignKey(

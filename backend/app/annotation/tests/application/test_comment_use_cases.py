@@ -89,6 +89,7 @@ class TaskRepositoryFake:
         today: date,
         project_id: int | None,
         only_overdue: bool,
+        only_without_status: bool,
         limit: int,
         offset: int,
     ) -> EntityListPage[Task]:
