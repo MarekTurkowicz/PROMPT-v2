@@ -14,7 +14,7 @@ from app.organization.core.domain.member_list import MemberListItem
 from app.organization.core.ports.api.queries.get_organization_member_list_query import (
     GetOrganizationMemberListQuery,
 )
-from app.shared.core.domain.constants import PAGE_SIZE_DEFAULT
+from app.shared.core.domain.constants import PAGE_SIZE_DEFAULT, SEARCH_MAX_LENGTH
 from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
 
@@ -100,7 +100,14 @@ def test_uses_defaults_and_ignores_a_blank_search() -> None:
 
 
 @pytest.mark.parametrize(
-    "params", [{"status": "unknown"}, {"limit": "0"}, {"limit": "101"}, {"offset": "-1"}]
+    "params",
+    [
+        {"status": "unknown"},
+        {"limit": "0"},
+        {"limit": "101"},
+        {"offset": "-1"},
+        {"search": "a" * (SEARCH_MAX_LENGTH + 1)},
+    ],
 )
 def test_rejects_invalid_params(params: dict[str, str]) -> None:
     response, fake = _get(params)
