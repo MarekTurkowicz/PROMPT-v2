@@ -30,6 +30,6 @@ urlpatterns = [
             add_organization_member=container.add_organization_member,
             get_organization_member_list=container.get_organization_member_list,
         ),
-        name="get-organization-members-list",
+        name="organization-members",
     ),
 ]
