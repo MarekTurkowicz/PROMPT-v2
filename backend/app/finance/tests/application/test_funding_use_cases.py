@@ -15,18 +15,25 @@ from app.finance.core.application.get_organization_funding_list_use_case import 
     GetOrganizationFundingListUseCase,
 )
 from app.finance.core.application.update_funding_use_case import UpdateFundingUseCase
-from app.finance.core.domain.delete_fundings_result import DeleteFundingsResult, SkippedFunding
+from app.finance.core.application.update_fundings_use_case import UpdateFundingsUseCase
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.enums.funding_skip_reason import FundingSkipReason
 from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import (
     FundingNotFoundError,
     InvalidFundingDatesError,
+    InvalidFundingFunderError,
     InvalidFundingNameError,
+)
+from app.finance.core.domain.funding_bulk_results import (
+    DeleteFundingsResult,
+    SkippedFunding,
+    UpdateFundingsResult,
 )
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
 from app.finance.core.ports.api.commands.delete_fundings_command import DeleteFundingsCommand
 from app.finance.core.ports.api.commands.update_funding_command import UpdateFundingCommand
+from app.finance.core.ports.api.commands.update_fundings_command import UpdateFundingsCommand
 from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
     GetOrganizationFundingListQuery,
@@ -79,6 +86,7 @@ class FundingRepositoryFake:
         self.created: Funding | None = None
         self.updated: Funding | None = None
         self.deleted: list[tuple[int, ...]] = []
+        self.updated_many: list[tuple[Funding, ...]] = []
 
     def get_funding_page_for_organization(
         self, organization_id: int, limit: int, offset: int
@@ -99,6 +107,9 @@ class FundingRepositoryFake:
     def update_obj(self, funding_entity: Funding) -> Funding:
         self.updated = funding_entity
         return funding_entity
+
+    def update_many(self, funding_entities: tuple[Funding, ...]) -> None:
+        self.updated_many.append(funding_entities)
 
     def get_by_ids(self, funding_ids: tuple[int, ...]) -> tuple[Funding, ...]:
         known = (self.funding, *self.others) if self.funding is not None else self.others
@@ -569,3 +580,102 @@ def test_delete_without_permission_is_denied() -> None:
             DeleteFundingsCommand(organization_id=4, funding_ids=(8,)),
         )
     assert repository.deleted == []
+
+
+def _update_many_use_case(
+    fundings: tuple[Funding, ...],
+    access: OrganizationAccess,
+) -> tuple[UpdateFundingsUseCase, FundingRepositoryFake]:
+    repository = FundingRepositoryFake(_page(), others=fundings)
+    use_case = UpdateFundingsUseCase(
+        funding_repository=repository,
+        authorizer=Authorizer(AccessRepositoryFake(access)),
+    )
+    return use_case, repository
+
+
+def test_applies_the_same_change_to_selected_fundings() -> None:
+    first = replace(_funding_with(3), funder="Old")
+    second = replace(_funding_with(8), program="Keep")
+    use_case, repository = _update_many_use_case((first, second), _access(PermissionEnum.UPDATE_FUNDINGS))
+
+    result = use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        UpdateFundingsCommand(
+            organization_id=4,
+            funding_ids=(8, 3),
+            type=FundingType.DONATION,
+            funder="Ministry",
+            reporting_deadline=date(2027, 1, 31),
+        ),
+    )
+
+    assert result == UpdateFundingsResult(updated_funding_ids=(8, 3), skipped=())
+    assert repository.updated_many == [
+        (
+            replace(
+                second, type=FundingType.DONATION, funder="Ministry", reporting_deadline=date(2027, 1, 31)
+            ),
+            replace(
+                first, type=FundingType.DONATION, funder="Ministry", reporting_deadline=date(2027, 1, 31)
+            ),
+        )
+    ]
+
+
+def test_update_many_skips_missing_foreign_and_invalid_dates() -> None:
+    late_start = replace(_funding_with(5), start_date=date(2026, 9, 1))
+    use_case, repository = _update_many_use_case(
+        (_funding_with(3), late_start, _funding_with(6, organization_id=9), _funding_with(7, None)),
+        _access(PermissionEnum.UPDATE_FUNDINGS),
+    )
+
+    result = use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        UpdateFundingsCommand(organization_id=4, funding_ids=(3, 5, 6, 7, 99), end_date=date(2026, 6, 30)),
+    )
+
+    assert result == UpdateFundingsResult(
+        updated_funding_ids=(3,),
+        skipped=(
+            SkippedFunding(5, FundingSkipReason.INVALID_FUNDING_DATES),
+            SkippedFunding(6, FundingSkipReason.FUNDING_NOT_FOUND),
+            SkippedFunding(7, FundingSkipReason.FUNDING_NOT_FOUND),
+            SkippedFunding(99, FundingSkipReason.FUNDING_NOT_FOUND),
+        ),
+    )
+    assert repository.updated_many == [(replace(_funding_with(3), end_date=date(2026, 6, 30)),)]
+
+
+def test_update_many_rejects_a_value_invalid_for_every_funding() -> None:
+    use_case, repository = _update_many_use_case((_funding_with(3),), _access(PermissionEnum.UPDATE_FUNDINGS))
+
+    with pytest.raises(InvalidFundingFunderError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            UpdateFundingsCommand(organization_id=4, funding_ids=(3,), funder="a" * 201),
+        )
+    assert repository.updated_many == []
+
+
+def test_update_many_with_nothing_to_update_does_not_touch_the_database() -> None:
+    use_case, repository = _update_many_use_case((), _access(PermissionEnum.UPDATE_FUNDINGS))
+
+    result = use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        UpdateFundingsCommand(organization_id=4, funding_ids=(3,), program="New"),
+    )
+
+    assert result.updated_funding_ids == ()
+    assert repository.updated_many == []
+
+
+def test_update_many_without_permission_is_denied() -> None:
+    use_case, repository = _update_many_use_case((_funding_with(3),), _access(PermissionEnum.UPDATE_FUNDING))
+
+    with pytest.raises(AccessDeniedError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            UpdateFundingsCommand(organization_id=4, funding_ids=(3,), program="New"),
+        )
+    assert repository.updated_many == []
