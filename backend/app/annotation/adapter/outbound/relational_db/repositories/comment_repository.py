@@ -1,18 +1,23 @@
 from collections import defaultdict
 
+from django.db import transaction
 from django.db.models import Q
 
 from app.annotation.adapter.outbound.relational_db.mappers.comment_mapper import CommentMapper
 from app.annotation.adapter.outbound.relational_db.models.comment import Comment as CommentModel
 from app.annotation.core.domain.comment_thread import CommentThread, CommentWithAuthor
 from app.annotation.core.domain.entities.comment import Comment as CommentEntity
+from app.annotation.core.domain.exceptions import CommentNotFoundError
 from app.annotation.core.ports.spi.db.repositories.comment_port import CommentPort
 from app.shared.core.domain.entity_list_page import EntityListPage
 
 
 class CommentRepository(CommentPort):
-    def get_by_id(self, comment_id: int) -> CommentEntity | None:
-        model = CommentModel.objects.filter(pk=comment_id).first()
+    def get_by_id(self, organization_id: int, comment_id: int) -> CommentEntity | None:
+        in_organization = Q(task__project__organization_id=organization_id) | Q(
+            project__organization_id=organization_id
+        )
+        model = CommentModel.objects.filter(in_organization, pk=comment_id).first()
         return None if model is None else CommentMapper.to_entity(model)
 
     def get_thread_page(
@@ -41,6 +46,19 @@ class CommentRepository(CommentPort):
         model.pk = None
         model.save(force_insert=True)
         return CommentMapper.to_entity(model)
+
+    def update_content(self, comment: CommentEntity) -> CommentEntity:
+        model = CommentMapper.to_model(comment)
+        try:
+            with transaction.atomic():
+                model.save(update_fields=["content", "updated_at"])
+        except CommentModel.NotUpdated as error:
+            raise CommentNotFoundError(model.pk) from error
+        return CommentMapper.to_entity(model)
+
+    def delete_with_replies(self, comment_id: int) -> None:
+        # The replies go with their parent: Comment.parent is on_delete=CASCADE.
+        CommentModel.objects.filter(pk=comment_id).delete()
 
 
 def _with_author(model: CommentModel) -> CommentWithAuthor:

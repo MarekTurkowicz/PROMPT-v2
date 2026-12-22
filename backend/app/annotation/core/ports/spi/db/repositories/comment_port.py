@@ -6,7 +6,7 @@ from app.shared.core.domain.entity_list_page import EntityListPage
 
 
 class CommentPort(Protocol):
-    def get_by_id(self, comment_id: int) -> Comment | None: ...
+    def get_by_id(self, organization_id: int, comment_id: int) -> Comment | None: ...
 
     def get_thread_page(
         self,
@@ -18,3 +18,8 @@ class CommentPort(Protocol):
         """Page over the threads; every thread has all its replies."""
 
     def create_obj(self, comment: Comment) -> Comment: ...
+
+    def update_content(self, comment: Comment) -> Comment:
+        """Save the content only. Raises CommentNotFoundError when the comment was deleted meanwhile."""
+
+    def delete_with_replies(self, comment_id: int) -> None: ...

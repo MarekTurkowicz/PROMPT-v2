@@ -1,6 +1,6 @@
 from django.urls import path
 
-from app.annotation.adapter.inbound.django.comment_view import CommentsView
+from app.annotation.adapter.inbound.django.comment_view import CommentsView, CommentView
 from app.shared.adapter.inbound.django.container import get_container
 
 container = get_container()
@@ -20,5 +20,13 @@ urlpatterns = [
         "organizations/<int:organization_id>/projects/<int:project_id>/comments/",
         comments_view,
         name="get-project-comments-list",
+    ),
+    path(
+        "organizations/<int:organization_id>/comments/<int:comment_id>/",
+        CommentView.as_view(
+            update_comment=container.update_comment,
+            delete_comment=container.delete_comment,
+        ),
+        name="update-comment",
     ),
 ]

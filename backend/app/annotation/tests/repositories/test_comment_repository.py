@@ -1,10 +1,14 @@
+from dataclasses import replace
+
 import pytest
 from pytest_django import DjangoAssertNumQueries
 
+from app.annotation.adapter.outbound.relational_db.mappers.comment_mapper import CommentMapper
 from app.annotation.adapter.outbound.relational_db.repositories.comment_repository import (
     CommentRepository,
 )
 from app.annotation.core.domain.entities.comment import Comment as CommentEntity
+from app.annotation.core.domain.exceptions import CommentNotFoundError
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
 from app.models import Comment, Organization, OrganizationMember, Project, Task, TaskStatus, User
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (
@@ -86,8 +90,52 @@ def test_creates_and_reads_a_reply(author: OrganizationMember, task: Task) -> No
 
     assert created.id is not None
     assert created.created_at is not None
-    assert CommentRepository().get_by_id(created.id) == created
-    assert CommentRepository().get_by_id(created.id + 1) is None
+    assert CommentRepository().get_by_id(author.organization_id, created.id) == created
+    assert CommentRepository().get_by_id(author.organization_id, created.id + 1) is None
+
+
+def test_reads_comments_of_tasks_and_projects_only_in_their_organization(
+    author: OrganizationMember, project: Project, task: Task
+) -> None:
+    other_id = Organization.objects.create(name="Other").pk
+
+    for comment in (
+        Comment.objects.create(task=task, author=author, content="task"),
+        Comment.objects.create(project=project, author=author, content="project"),
+    ):
+        assert CommentRepository().get_by_id(author.organization_id, comment.pk) is not None
+        assert CommentRepository().get_by_id(other_id, comment.pk) is None
+
+
+def test_updates_the_content_and_its_date(author: OrganizationMember, task: Task) -> None:
+    before = CommentMapper.to_entity(Comment.objects.create(task=task, author=author, content="old"))
+
+    updated = CommentRepository().update_content(replace(before, content=CommentContent("new")))
+
+    assert before.id is not None and before.updated_at is not None and updated.updated_at is not None
+    assert CommentRepository().get_by_id(author.organization_id, before.id) == updated
+    assert (updated.content.value, updated.created_at) == ("new", before.created_at)
+    assert updated.updated_at > before.updated_at
+
+
+def test_does_not_recreate_a_deleted_comment(author: OrganizationMember, task: Task) -> None:
+    model = Comment.objects.create(task=task, author=author, content="old")
+    comment = CommentMapper.to_entity(model)
+    model.delete()
+
+    with pytest.raises(CommentNotFoundError):
+        CommentRepository().update_content(comment)
+    assert not Comment.objects.exists()
+
+
+def test_deletes_a_comment_with_its_replies(author: OrganizationMember, task: Task) -> None:
+    root = Comment.objects.create(task=task, author=author, content="root")
+    Comment.objects.create(task=task, author=author, content="reply", parent=root)
+    other = Comment.objects.create(task=task, author=author, content="other")
+
+    CommentRepository().delete_with_replies(root.pk)
+
+    assert list(Comment.objects.all()) == [other]
 
 
 def test_target_lookups_are_limited_to_the_organization(

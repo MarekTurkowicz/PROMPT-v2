@@ -9,10 +9,16 @@ from app.annotation.adapter.inbound.django.serializers.create_comment_deserializ
 from app.annotation.adapter.inbound.django.serializers.get_comment_list_deserializer import (
     GetCommentListDeserializer,
 )
+from app.annotation.adapter.inbound.django.serializers.update_comment_deserializer import (
+    UpdateCommentDeserializer,
+)
 from app.annotation.core.domain.comment_thread import CommentThread, CommentWithAuthor
 from app.annotation.core.domain.entities.comment import Comment
+from app.annotation.core.ports.api.commands.delete_comment_command import DeleteCommentCommand
 from app.annotation.core.ports.api.create_comment_port import CreateCommentPort
+from app.annotation.core.ports.api.delete_comment_port import DeleteCommentPort
 from app.annotation.core.ports.api.get_comment_list_port import GetCommentListPort
+from app.annotation.core.ports.api.update_comment_port import UpdateCommentPort
 from app.shared.adapter.inbound.django.actor import get_actor
 
 
@@ -55,6 +61,23 @@ class CommentsView(APIView):
         command = serializer.create_command(organization_id, task_id, project_id)
         comment = self.create_comment.execute(get_actor(request), command)
         return Response(_comment_payload(comment), status=status.HTTP_201_CREATED)
+
+
+class CommentView(APIView):
+    update_comment: UpdateCommentPort = None  # type: ignore[assignment]
+    delete_comment: DeleteCommentPort = None  # type: ignore[assignment]
+
+    def patch(self, request: Request, organization_id: int, comment_id: int) -> Response:
+        serializer = UpdateCommentDeserializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        command = serializer.create_command(organization_id, comment_id)
+        comment = self.update_comment.execute(get_actor(request), command)
+        return Response(_comment_payload(comment), status=status.HTTP_200_OK)
+
+    def delete(self, request: Request, organization_id: int, comment_id: int) -> Response:
+        command = DeleteCommentCommand(organization_id=organization_id, comment_id=comment_id)
+        self.delete_comment.execute(get_actor(request), command)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 def _thread_payload(thread: CommentThread) -> dict[str, object]:
