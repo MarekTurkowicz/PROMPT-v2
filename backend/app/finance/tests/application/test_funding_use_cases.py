@@ -13,6 +13,7 @@ from app.finance.core.application.get_funding_use_case import GetFundingUseCase
 from app.finance.core.application.get_organization_funding_list_use_case import (
     GetOrganizationFundingListUseCase,
 )
+from app.finance.core.application.update_funding_use_case import UpdateFundingUseCase
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import (
@@ -21,6 +22,7 @@ from app.finance.core.domain.exceptions import (
     InvalidFundingNameError,
 )
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
+from app.finance.core.ports.api.commands.update_funding_command import UpdateFundingCommand
 from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
     GetOrganizationFundingListQuery,
@@ -63,6 +65,7 @@ class FundingRepositoryFake:
         self.funding = funding
         self.calls: list[tuple[int, int, int]] = []
         self.created: Funding | None = None
+        self.updated: Funding | None = None
 
     def get_funding_page_for_organization(
         self, organization_id: int, limit: int, offset: int
@@ -79,6 +82,10 @@ class FundingRepositoryFake:
     def create_obj(self, funding_entity: Funding) -> Funding:
         self.created = funding_entity
         return replace(funding_entity, id=8)
+
+    def update_obj(self, funding_entity: Funding) -> Funding:
+        self.updated = funding_entity
+        return funding_entity
 
 
 class AccessRepositoryFake:
@@ -349,3 +356,93 @@ def test_get_without_permission_is_denied() -> None:
             Actor(user_id=1, is_superuser=False),
             GetFundingQuery(organization_id=4, funding_id=8),
         )
+
+
+def _update_use_case(
+    funding: Funding | None,
+    access: OrganizationAccess,
+) -> tuple[UpdateFundingUseCase, FundingRepositoryFake]:
+    fundings = FundingRepositoryFake(_page(), funding)
+    use_case = UpdateFundingUseCase(
+        funding_repository=fundings,
+        authorizer=Authorizer(AccessRepositoryFake(access)),
+    )
+    return use_case, fundings
+
+
+def test_updates_only_sent_fields() -> None:
+    current = replace(
+        _funding(),
+        funder="Ministry",
+        start_date=date(2026, 1, 1),
+        end_date=date(2026, 12, 31),
+    )
+    use_case, fundings = _update_use_case(current, _access(PermissionEnum.UPDATE_FUNDING))
+
+    updated = use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        UpdateFundingCommand(
+            organization_id=4,
+            funding_id=8,
+            name="  New name  ",
+            amount_total=Decimal("45000.00"),
+            end_date=None,
+        ),
+    )
+
+    assert updated == replace(current, name="New name", amount_total=Decimal("45000.00"), end_date=None)
+    assert fundings.updated == updated
+
+
+def test_update_can_change_type_and_clear_dates() -> None:
+    current = replace(_funding(), reporting_deadline=date(2027, 1, 31))
+    use_case, fundings = _update_use_case(current, _access(PermissionEnum.UPDATE_FUNDING))
+
+    use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        UpdateFundingCommand(
+            organization_id=4,
+            funding_id=8,
+            type=FundingType.SPONSORSHIP,
+            reporting_deadline=None,
+        ),
+    )
+
+    assert fundings.updated is not None
+    assert fundings.updated.type is FundingType.SPONSORSHIP
+    assert fundings.updated.reporting_deadline is None
+
+
+def test_update_checks_new_values_against_current_ones() -> None:
+    current = replace(_funding(), start_date=date(2026, 6, 1))
+    use_case, fundings = _update_use_case(current, _access(PermissionEnum.UPDATE_FUNDING))
+
+    with pytest.raises(InvalidFundingDatesError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            UpdateFundingCommand(organization_id=4, funding_id=8, end_date=date(2026, 1, 1)),
+        )
+    assert fundings.updated is None
+
+
+@pytest.mark.parametrize("funding", [None, _funding(organization_id=5), _funding(organization_id=None)])
+def test_update_hides_missing_or_foreign_funding(funding: Funding | None) -> None:
+    use_case, fundings = _update_use_case(funding, _access(PermissionEnum.UPDATE_FUNDING))
+
+    with pytest.raises(FundingNotFoundError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            UpdateFundingCommand(organization_id=4, funding_id=8, name="New"),
+        )
+    assert fundings.updated is None
+
+
+def test_update_without_permission_is_denied() -> None:
+    use_case, fundings = _update_use_case(_funding(), _access(PermissionEnum.GET_FUNDING))
+
+    with pytest.raises(AccessDeniedError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            UpdateFundingCommand(organization_id=4, funding_id=8, name="New"),
+        )
+    assert fundings.updated is None

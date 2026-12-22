@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -9,6 +10,7 @@ from app.finance.adapter.outbound.relational_db.repositories.funding_repository 
 )
 from app.finance.core.domain.entities.funding import Funding as FundingEntity
 from app.finance.core.domain.enums.funding_type import FundingType
+from app.finance.core.domain.exceptions import FundingNotFoundError
 from app.organization.adapter.outbound.relational_db.models.organization import Organization
 
 
@@ -142,3 +144,41 @@ def test_gets_funding_by_id() -> None:
 @pytest.mark.django_db
 def test_get_by_id_returns_none_for_missing_funding() -> None:
     assert FundingRepository().get_by_id(999_999) is None
+
+
+@pytest.mark.django_db
+def test_updates_funding_and_keeps_created_at() -> None:
+    organization = Organization.objects.create(name="Acme")
+    stored = create_funding(organization, "Grant", funder="Ministry", end_date=date(2026, 12, 31))
+    repository = FundingRepository()
+    current = repository.get_by_id(stored.pk)
+    assert current is not None
+
+    updated = repository.update_obj(
+        replace(current, name="Renamed", amount_total=Decimal("2000.00"), end_date=None)
+    )
+
+    stored.refresh_from_db()
+    assert updated.name == "Renamed"
+    assert stored.name == "Renamed"
+    assert stored.amount_total == Decimal("2000.00")
+    assert stored.end_date is None
+    assert stored.funder == "Ministry"
+    assert stored.organization_id == organization.pk
+    assert updated.created_at == current.created_at
+    assert Funding.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_update_of_missing_funding_is_not_found() -> None:
+    entity = FundingEntity(
+        id=999_999,
+        organization_id=None,
+        type=FundingType.GRANT,
+        name="Ghost",
+        amount_total=Decimal("1.00"),
+    )
+
+    with pytest.raises(FundingNotFoundError):
+        FundingRepository().update_obj(entity)
+    assert Funding.objects.count() == 0

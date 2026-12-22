@@ -12,3 +12,4 @@ class PermissionEnum(StrEnum):
     GET_FUNDING_LIST = "finance.get_funding_list"
     CREATE_FUNDING = "finance.create_funding"
     GET_FUNDING = "finance.get_funding"
+    UPDATE_FUNDING = "finance.update_funding"

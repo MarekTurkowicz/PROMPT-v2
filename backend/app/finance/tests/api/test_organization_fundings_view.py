@@ -15,6 +15,7 @@ from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import FundingNotFoundError, InvalidFundingNameError
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
+from app.finance.core.ports.api.commands.update_funding_command import UpdateFundingCommand
 from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
     GetOrganizationFundingListQuery,
@@ -319,3 +320,83 @@ def test_details_require_authentication() -> None:
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert fake.query is None
+
+
+class UpdateFundingFake:
+    def __init__(self, funding: Funding) -> None:
+        self.funding = funding
+        self.command: UpdateFundingCommand | None = None
+        self.actor: Actor | None = None
+
+    def execute(self, actor: Actor, command: UpdateFundingCommand) -> Funding:
+        self.actor = actor
+        self.command = command
+        return self.funding
+
+
+def _patch(body: dict[str, object], user: AuthenticatedUser | None, fake: UpdateFundingFake) -> Response:
+    view = FundingDetailsView.as_view(update_funding=fake)
+    request = APIRequestFactory().patch("/api/finance/organizations/4/fundings/8/", body, format="json")
+    if user is not None:
+        force_authenticate(request, user=user)
+    response = view(request, organization_id=4, funding_id=8)
+    assert isinstance(response, Response)
+    return response
+
+
+def test_updates_only_sent_fields() -> None:
+    fake = UpdateFundingFake(_page().items[0])
+
+    response = _patch(
+        {"name": "Renamed", "type": "donation", "amount_total": "100.10", "end_date": None},
+        AuthenticatedUser(),
+        fake,
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["id"] == 8
+    assert fake.actor == Actor(user_id=4, is_superuser=False)
+    assert fake.command == UpdateFundingCommand(
+        organization_id=4,
+        funding_id=8,
+        name="Renamed",
+        type=FundingType.DONATION,
+        amount_total=Decimal("100.10"),
+        end_date=None,
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"amount_total": "abc"},
+        {"type": "loan"},
+        {"name": None},
+        {"start_date": "01-02-2026"},
+    ],
+)
+def test_update_rejects_malformed_body(body: dict[str, object]) -> None:
+    fake = UpdateFundingFake(_page().items[0])
+
+    response = _patch(body, AuthenticatedUser(), fake)
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert fake.command is None
+
+
+def test_update_ignores_organization_in_body() -> None:
+    fake = UpdateFundingFake(_page().items[0])
+
+    _patch({"name": "Renamed", "organization_id": 9}, AuthenticatedUser(), fake)
+
+    assert fake.command == UpdateFundingCommand(organization_id=4, funding_id=8, name="Renamed")
+
+
+def test_update_requires_authentication() -> None:
+    fake = UpdateFundingFake(_page().items[0])
+
+    response = _patch({"name": "Renamed"}, None, fake)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert fake.command is None
