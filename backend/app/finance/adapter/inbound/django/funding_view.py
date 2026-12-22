@@ -1,0 +1,61 @@
+from datetime import date
+
+from rest_framework import status
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from app.finance.adapter.inbound.django.serializers.get_organization_funding_list_deserializer import (
+    GetOrganizationFundingListDeserializer,
+)
+from app.finance.core.domain.entities.funding import Funding
+from app.finance.core.ports.api.get_organization_funding_list_port import (
+    GetOrganizationFundingListPort,
+)
+from app.shared.adapter.inbound.django.actor import get_actor
+from app.shared.core.domain.entity_list_page import EntityListPage
+
+
+class OrganizationFundingsView(APIView):
+    get_organization_funding_list: GetOrganizationFundingListPort = None  # type: ignore[assignment]
+
+    def get(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
+        serializer = GetOrganizationFundingListDeserializer(data=request.query_params)
+        serializer.is_valid(raise_exception=True)
+        query = serializer.create_query(organization_id)
+        page = self.get_organization_funding_list.execute(get_actor(request), query)
+        return Response(
+            _page_payload(page, offset=query.offset, limit=query.limit),
+            status=status.HTTP_200_OK,
+        )
+
+
+def _page_payload(page: EntityListPage[Funding], **kwargs: object) -> dict[str, object]:
+    return {
+        "items": [_item_payload(item) for item in page.items],
+        "total": page.total,
+        **kwargs,
+    }
+
+
+def _item_payload(item: Funding) -> dict[str, object]:
+    return {
+        "id": item.id,
+        "organization_id": item.organization_id,
+        "type": item.type.value,
+        "name": item.name,
+        "funder": item.funder,
+        "program": item.program,
+        "agreement_number": item.agreement_number,
+        # A string keeps the exact amount; a JSON number would go through a float.
+        "amount_total": str(item.amount_total),
+        "currency": item.currency,
+        "start_date": _iso_date(item.start_date),
+        "end_date": _iso_date(item.end_date),
+        "reporting_deadline": _iso_date(item.reporting_deadline),
+        "description": item.description,
+    }
+
+
+def _iso_date(value: date | None) -> str | None:
+    return None if value is None else value.isoformat()

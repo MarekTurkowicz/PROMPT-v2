@@ -36,6 +36,16 @@ from app.activity.core.ports.spi.db.repositories.activity_log_port import (
 from app.activity.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
+from app.finance.adapter.outbound.relational_db.repositories.funding_repository import (
+    FundingRepository,
+)
+from app.finance.core.application.get_organization_funding_list_use_case import (
+    GetOrganizationFundingListUseCase,
+)
+from app.finance.core.ports.api.get_organization_funding_list_port import (
+    GetOrganizationFundingListPort,
+)
+from app.finance.core.ports.spi.db.repositories.funding_port import FundingPort
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (
     OrganizationMemberRepository,
 )
@@ -98,6 +108,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     TaskPort: TaskRepository,
     ActivityLogPort: ActivityLogRepository,
     ProjectPort: ProjectRepository,
+    FundingPort: FundingRepository,
 }
 
 
@@ -112,6 +123,7 @@ class DependenciesContainer:
     delete_old_activity_logs: DeleteOldActivityLogsPort
     get_organization_project_list: GetOrganizationProjectListPort
     create_project: CreateProjectPort
+    get_organization_funding_list: GetOrganizationFundingListPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -161,6 +173,11 @@ class DependenciesContainer:
             organization_repository=self.repositories[OrganizationPort],
             member_repository=self.repositories[OrganizationMemberPort],
             project_repository=self.repositories[ProjectPort],
+            authorizer=self.authorizer,
+        )
+        self.get_organization_funding_list = GetOrganizationFundingListUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            funding_repository=self.repositories[FundingPort],
             authorizer=self.authorizer,
         )
 
