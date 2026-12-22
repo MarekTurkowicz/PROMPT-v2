@@ -13,8 +13,13 @@ from app.finance.adapter.inbound.django.funding_view import (
 )
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.enums.funding_type import FundingType
-from app.finance.core.domain.exceptions import FundingNotFoundError, InvalidFundingNameError
+from app.finance.core.domain.exceptions import (
+    FundingInUseError,
+    FundingNotFoundError,
+    InvalidFundingNameError,
+)
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
+from app.finance.core.ports.api.commands.delete_funding_command import DeleteFundingCommand
 from app.finance.core.ports.api.commands.update_funding_command import UpdateFundingCommand
 from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
@@ -397,6 +402,63 @@ def test_update_requires_authentication() -> None:
     fake = UpdateFundingFake(_page().items[0])
 
     response = _patch({"name": "Renamed"}, None, fake)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert fake.command is None
+
+
+class DeleteFundingFake:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.command: DeleteFundingCommand | None = None
+        self.actor: Actor | None = None
+
+    def execute(self, actor: Actor, command: DeleteFundingCommand) -> None:
+        self.actor = actor
+        self.command = command
+        if self.error is not None:
+            raise self.error
+
+
+def _delete(user: AuthenticatedUser | None, fake: DeleteFundingFake) -> Response:
+    view = FundingDetailsView.as_view(delete_funding=fake)
+    request = APIRequestFactory().delete("/api/finance/organizations/4/fundings/8/")
+    if user is not None:
+        force_authenticate(request, user=user)
+    response = view(request, organization_id=4, funding_id=8)
+    assert isinstance(response, Response)
+    return response
+
+
+def test_deletes_funding() -> None:
+    fake = DeleteFundingFake()
+
+    response = _delete(AuthenticatedUser(), fake)
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert response.data is None
+    assert fake.actor == Actor(user_id=4, is_superuser=False)
+    assert fake.command == DeleteFundingCommand(organization_id=4, funding_id=8)
+
+
+@pytest.mark.parametrize(
+    ("error", "status_code", "code"),
+    [
+        (FundingInUseError(8), status.HTTP_409_CONFLICT, "finance.funding_in_use"),
+        (FundingNotFoundError(8), status.HTTP_404_NOT_FOUND, "finance.funding_not_found"),
+    ],
+)
+def test_delete_returns_domain_error(error: Exception, status_code: int, code: str) -> None:
+    response = _delete(AuthenticatedUser(), DeleteFundingFake(error))
+
+    assert response.status_code == status_code
+    assert response.data["code"] == code
+
+
+def test_delete_requires_authentication() -> None:
+    fake = DeleteFundingFake()
+
+    response = _delete(None, fake)
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert fake.command is None

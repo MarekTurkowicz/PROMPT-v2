@@ -24,3 +24,4 @@ class PermissionEnum(StrEnum):
     MODERATE_ATTACHMENTS = "annotation.moderate_attachments"
     GET_FUNDING = "finance.get_funding"
     UPDATE_FUNDING = "finance.update_funding"
+    DELETE_FUNDING = "finance.delete_funding"

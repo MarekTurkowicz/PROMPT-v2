@@ -50,3 +50,14 @@ class FundingNotFoundError(DomainError):
 
     def __init__(self, funding_id: int) -> None:
         super().__init__(f"Funding {funding_id} does not exist.", funding_id=funding_id)
+
+
+class FundingInUseError(DomainError):
+    kind = ErrorKind.CONFLICT
+    code = "finance.funding_in_use"
+
+    def __init__(self, funding_id: int) -> None:
+        super().__init__(
+            f"Funding {funding_id} is or was attached to a project and cannot be deleted.",
+            funding_id=funding_id,
+        )

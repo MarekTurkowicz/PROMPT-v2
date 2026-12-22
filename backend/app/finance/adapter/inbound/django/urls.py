@@ -22,6 +22,7 @@ urlpatterns = [
         FundingDetailsView.as_view(
             get_funding=container.get_funding,
             update_funding=container.update_funding,
+            delete_funding=container.delete_funding,
         ),
         name="get-funding-details",
     ),

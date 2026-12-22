@@ -1,17 +1,24 @@
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 import pytest
 
+from app.access.adapter.outbound.relational_db.models.user import User
 from app.finance.adapter.outbound.relational_db.models.funding import Funding
+from app.finance.adapter.outbound.relational_db.models.project_funding import ProjectFunding
+from app.finance.adapter.outbound.relational_db.models.task_template import TaskTemplate
 from app.finance.adapter.outbound.relational_db.repositories.funding_repository import (
     FundingRepository,
 )
 from app.finance.core.domain.entities.funding import Funding as FundingEntity
 from app.finance.core.domain.enums.funding_type import FundingType
-from app.finance.core.domain.exceptions import FundingNotFoundError
+from app.finance.core.domain.exceptions import FundingInUseError, FundingNotFoundError
 from app.organization.adapter.outbound.relational_db.models.organization import Organization
+from app.organization.adapter.outbound.relational_db.models.organization_member import (
+    OrganizationMember,
+)
+from app.project.adapter.outbound.relational_db.models.project import Project
 
 
 def create_funding(organization: Organization | None, name: str, **fields: object) -> Funding:
@@ -182,3 +189,46 @@ def test_update_of_missing_funding_is_not_found() -> None:
     with pytest.raises(FundingNotFoundError):
         FundingRepository().update_obj(entity)
     assert Funding.objects.count() == 0
+
+
+def attach_to_project(funding: Funding, detached_at: datetime | None = None) -> None:
+    organization = funding.organization
+    assert organization is not None
+    user = User.objects.create_user(email="owner@example.com", password="secret-pass")
+    owner = OrganizationMember.objects.create(organization=organization, user=user)
+    project = Project.objects.create(organization=organization, owner=owner, name="Festival")
+    ProjectFunding.objects.create(project=project, funding=funding, detached_at=detached_at)
+
+
+@pytest.mark.django_db
+def test_deletes_funding_with_its_task_templates() -> None:
+    organization = Organization.objects.create(name="Acme")
+    funding = create_funding(organization, "Grant")
+    other = create_funding(organization, "Other")
+    TaskTemplate.objects.create(funding=funding, title="Report", default_priority=3)
+
+    FundingRepository().delete_obj(funding.pk)
+
+    assert not Funding.objects.filter(pk=funding.pk).exists()
+    assert Funding.objects.filter(pk=other.pk).exists()
+    assert TaskTemplate.objects.count() == 0
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("detached_at", [None, datetime(2026, 5, 1, tzinfo=UTC)])
+def test_delete_of_attached_funding_is_in_use(detached_at: datetime | None) -> None:
+    organization = Organization.objects.create(name="Acme")
+    funding = create_funding(organization, "Grant")
+    attach_to_project(funding, detached_at)
+
+    with pytest.raises(FundingInUseError) as error:
+        FundingRepository().delete_obj(funding.pk)
+
+    assert error.value.code == "finance.funding_in_use"
+    assert Funding.objects.filter(pk=funding.pk).exists()
+
+
+@pytest.mark.django_db
+def test_delete_of_missing_funding_is_not_found() -> None:
+    with pytest.raises(FundingNotFoundError):
+        FundingRepository().delete_obj(999_999)
