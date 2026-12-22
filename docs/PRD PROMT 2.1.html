@@ -602,11 +602,14 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 <li><strong>Panel filtrów z boku:</strong> priorytety i statusy jako przełączane etykiety, etap, grupa, osoba, finansowanie, zakres terminów; pod filtrami małe wykresy dla przefiltrowanego zbioru (liczba wg statusu i priorytetu).</li>
 <li><strong>Szczegóły zadania</strong> otwierają się w <strong>panelu bocznym</strong> (szybki podgląd bez opuszczania listy, osi czasu czy Kanbanu): opis, osoby, daty, podzadania, checklisty z postępem, czas, załączniki, komentarze, historia zadania.</li>
 <li>Pula grupy, przypisania z datą rozpoczęcia i zakończenia pracy, zaległość – wg FR-TASK-04, 05, 10.</li>
+<li><strong>Kategoria i status:</strong> zadanie zawsze ma jedną z 4 kategorii, a dokładniejszy status (etykieta w tej kategorii) może być pusty. Nowe zadanie dostaje status domyślny organizacji.</li>
+<li><strong>Brak wybranego statusu:</strong> zadanie po usunięciu jego statusu zostaje w swojej kategorii, ale ma „Brak wybranego statusu” z podpowiedzią, jaki był poprzedni: jest na samej górze listy, a pasek nad listą pokazuje liczbę takich zadań z linkiem do nich i znika, gdy nie ma żadnego. Zadania zrobione i anulowane zachowują swój status.</li>
 <li>Usunięcie zadania utworzonego z szablonu finansowania wymaga uzasadnienia (P9).</li>
 </ul>
 <h3 id="45-kanban">4.5 Kanban</h3>
 <ul>
 <li>Kolumny = 4 kategorie statusów, sekcje = statusy widoczne w projekcie (FR-TASK-07).</li>
+<li>Zadanie bez wybranego statusu zostaje w kolumnie swojej kategorii, w sekcji „Brak wybranego statusu”; sekcja jest widoczna tylko wtedy, gdy są takie zadania.</li>
 <li>Przeciągnięcie karty zmienia status (zapis w historii, powiadomienia – P5).</li>
 <li>Karta: tytuł, lewy pasek koloru priorytetu, avatar osoby, termin (czerwony, gdy zaległe), postęp checklisty.</li>
 <li>Te same filtry co lista zadań.</li>
@@ -637,6 +640,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 <li>Lista finansowań: typ (grant, sponsoring, darowizna, wewnętrzne), nazwa, grantodawca, program, numer umowy, kwota i waluta, okres, termin raportowania.</li>
 <li>Szczegóły finansowania: opis, <strong>szablony zadań</strong> (wymogi), projekty, do których jest podpięte, zarejestrowany czas.</li>
 <li><strong>Każdy szablon jest obowiązkowy.</strong> Nie ma szablonów opcjonalnych; działania nieobowiązkowe PM dodaje jako zwykłe zadania.</li>
+<li>Szablon ma te same pola i nazwy co zadanie (tytuł, opis, kategoria, status, priorytet, szacowany czas), a zamiast terminu liczbę dni od podpięcia. Zadanie utworzone po podpięciu finansowania jest jego kopią. Szablon bez statusu daje zadanie z „Brakiem wybranego statusu” (4.4) w kategorii szablonu, domyślnie „do zrobienia”.</li>
 <li>Zmiana szablonu nie zmienia zadań już utworzonych w projektach.</li>
 </ul>
 <p><strong>Zakładka projektu „Finansowania”:</strong></p>
@@ -647,6 +651,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 <li><strong>Zadania</strong> – wszystkie realne zadania tego finansowania w projekcie: <strong>kopie szablonów</strong> (oznaczone „z szablonu”) i <strong>zadania dodatkowe</strong>, które PM podpiął do finansowania, bo są potrzebne do spełnienia wymogu (np. wymóg „transmisja wydarzenia” → zadanie dodatkowe „zakup kamery”).</li>
 </ul>
 </li>
+<li>Status zadania ustawia się od razu na tej liście: odpowiedź z zadaniami finansowania zawiera też statusy do wyboru.</li>
 <li>Z tego widoku edytuje się zadania (kopie), nie szablony.</li>
 <li>Pod listą: postęp zadań finansowania, budżet (alokacja, wydatki, pozostało), czas pracy.</li>
 </ul>
@@ -1089,6 +1094,16 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 <td><code>expense.project_id</code> zawsze wymagane, <code>project_funding</code> opcjonalne</td>
 <td>raport budżetu projektu bez <code>OR</code>; tak już w modelu dokumentowym</td>
 </tr>
+<tr>
+<td>Z15</td>
+<td><code>task.status</code> NULL, nowe <code>task.status_category</code> NOT NULL</td>
+<td>zadanie bez wybranego statusu zachowuje kategorię (4.4, 4.5); w modelu dokumentowym <code>status_category</code> już jest</td>
+</tr>
+<tr>
+<td>Z16</td>
+<td><code>task.previous_status_name</code></td>
+<td>podpowiedź po usunięciu statusu zadania (4.4)</td>
+</tr>
 </tbody></table></div>
 <p>Z5–Z11 i Z14 pochodzą z analizy <code>docs/analiza-prd-i-modeli.md</code> (A1, A3–A8, B2, B3), tam są pełne uzasadnienia. Z13 i Z14 są już w modelu dokumentowym (<code>nosql-mongodb-heksagonalny.drawio</code>).</p>
 <hr>
@@ -1102,7 +1117,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 </thead><tbody><tr>
 <td>P1</td>
 <td>Podpięcie finansowania tworzy zadania z szablonów</td>
-<td>po jednym zadaniu na szablon, z <code>from_template</code>, <code>project_funding</code>, terminem = początek alokacji + <code>default_due_days</code>; błąd przy dowolnym zadaniu wycofuje całość; drugie podpięcie tego samego finansowania odrzucone</td>
+<td>po jednym zadaniu na szablon, z <code>from_template</code>, <code>project_funding</code>, terminem = początek alokacji + <code>due_days</code>, ze statusem i kategorią szablonu; błąd przy dowolnym zadaniu wycofuje całość; drugie podpięcie tego samego finansowania odrzucone</td>
 </tr>
 <tr>
 <td>P2</td>

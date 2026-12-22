@@ -6,3 +6,7 @@ class StatusCategory(StrEnum):
     IN_PROGRESS = "in_progress"
     DONE = "done"
     CANCELLED = "cancelled"
+
+    @property
+    def is_closed(self) -> bool:
+        return self in {StatusCategory.DONE, StatusCategory.CANCELLED}

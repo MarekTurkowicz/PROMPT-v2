@@ -8,5 +8,6 @@ class GetOrganizationTaskListQuery:
     organization_id: int
     project_id: int | None = None
     overdue: bool | None = None
+    without_status: bool = False
     limit: int = PAGE_SIZE_DEFAULT
     offset: int = PAGE_OFFSET_MIN
