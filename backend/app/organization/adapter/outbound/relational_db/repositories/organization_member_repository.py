@@ -24,6 +24,7 @@ class OrganizationMemberRepository(OrganizationMemberPort):
         except OrganizationMemberModel.DoesNotExist:
             return None
         return OrganizationMemberMapper.to_entity(model)
+
     def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMemberEntity | None:
         model = OrganizationMemberModel.objects.filter(
             organization_id=organization_id, user_id=user_id

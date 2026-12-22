@@ -236,7 +236,7 @@ Obey these rules:
 - A use case of a module can import `Authorizer` and `requires_permission` from `access/core/application`
   and `PermissionEnum` from `access/core/domain`. This is the only permitted import from the application layer of a different module.
 - A use case can call `CreateNotificationPort` from the module `notification` to notify a member about its log entry.
-  Example: `SendOrganizationInvitationUseCase` saves the member, writes the log entry `INVITED`
+  Example: `AddOrganizationMemberUseCase` saves the member, writes the log entry `INVITED`
   and calls `create_notification.execute(entry, member_id, {"organization_name": ...})`.
   This is the only inbound port of a different module that a use case can call.
 - Only `dependencies_container.py` connects the ports to the adapters.

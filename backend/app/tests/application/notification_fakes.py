@@ -94,6 +94,9 @@ class FakeMemberRepository:
     def exists(self, organization_id: int, user_id: int) -> bool:
         return user_id in self.members
 
+    def get_by_id(self, member_id: int) -> OrganizationMember | None:
+        raise AssertionError
+
     def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
         member_id = self.members.get(user_id)
         if member_id is None:
