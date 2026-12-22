@@ -21,6 +21,7 @@ urlpatterns = [
         "organizations/<int:organization_id>/fundings/<int:funding_id>/",
         FundingDetailsView.as_view(
             get_funding=container.get_funding,
+            update_funding=container.update_funding,
         ),
         name="get-funding-details",
     ),

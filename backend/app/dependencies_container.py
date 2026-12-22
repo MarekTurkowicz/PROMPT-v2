@@ -69,11 +69,13 @@ from app.finance.core.application.get_funding_use_case import GetFundingUseCase
 from app.finance.core.application.get_organization_funding_list_use_case import (
     GetOrganizationFundingListUseCase,
 )
+from app.finance.core.application.update_funding_use_case import UpdateFundingUseCase
 from app.finance.core.ports.api.create_funding_port import CreateFundingPort
 from app.finance.core.ports.api.get_funding_port import GetFundingPort
 from app.finance.core.ports.api.get_organization_funding_list_port import (
     GetOrganizationFundingListPort,
 )
+from app.finance.core.ports.api.update_funding_port import UpdateFundingPort
 from app.finance.core.ports.spi.db.repositories.funding_port import FundingPort
 from app.notification.adapter.outbound.relational_db.repositories.notification_repository import (
     NotificationRepository,
@@ -203,6 +205,7 @@ class DependenciesContainer:
     delete_attachment: DeleteAttachmentPort
     file_storage: FileStoragePort
     get_funding: GetFundingPort
+    update_funding: UpdateFundingPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -351,6 +354,10 @@ class DependenciesContainer:
             authorizer=self.authorizer,
         )
         self.get_funding = GetFundingUseCase(
+            funding_repository=self.repositories[FundingPort],
+            authorizer=self.authorizer,
+        )
+        self.update_funding = UpdateFundingUseCase(
             funding_repository=self.repositories[FundingPort],
             authorizer=self.authorizer,
         )

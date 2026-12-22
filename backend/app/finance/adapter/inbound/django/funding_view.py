@@ -11,6 +11,9 @@ from app.finance.adapter.inbound.django.serializers.create_funding_deserializer 
 from app.finance.adapter.inbound.django.serializers.get_organization_funding_list_deserializer import (
     GetOrganizationFundingListDeserializer,
 )
+from app.finance.adapter.inbound.django.serializers.update_funding_deserializer import (
+    UpdateFundingDeserializer,
+)
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.ports.api.create_funding_port import CreateFundingPort
 from app.finance.core.ports.api.get_funding_port import GetFundingPort
@@ -18,6 +21,7 @@ from app.finance.core.ports.api.get_organization_funding_list_port import (
     GetOrganizationFundingListPort,
 )
 from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
+from app.finance.core.ports.api.update_funding_port import UpdateFundingPort
 from app.shared.adapter.inbound.django.actor import get_actor
 from app.shared.core.domain.entity_list_page import EntityListPage
 
@@ -46,6 +50,7 @@ class OrganizationFundingsView(APIView):
 
 class FundingDetailsView(APIView):
     get_funding: GetFundingPort = None  # type: ignore[assignment]
+    update_funding: UpdateFundingPort = None  # type: ignore[assignment]
 
     def get(
         self,
@@ -57,6 +62,20 @@ class FundingDetailsView(APIView):
     ) -> Response:
         query = GetFundingQuery(organization_id=organization_id, funding_id=funding_id)
         funding = self.get_funding.execute(get_actor(request), query)
+        return Response(_item_payload(funding), status=status.HTTP_200_OK)
+
+    def patch(
+        self,
+        request: Request,
+        organization_id: int,
+        funding_id: int,
+        *args: object,
+        **kwargs: object,
+    ) -> Response:
+        serializer = UpdateFundingDeserializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        command = serializer.create_command(organization_id, funding_id)
+        funding = self.update_funding.execute(get_actor(request), command)
         return Response(_item_payload(funding), status=status.HTTP_200_OK)
 
 
