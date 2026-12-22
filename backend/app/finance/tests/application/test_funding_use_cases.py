@@ -9,13 +9,19 @@ from app.access.core.domain.entities.organization_access import OrganizationAcce
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError
 from app.finance.core.application.create_funding_use_case import CreateFundingUseCase
+from app.finance.core.application.get_funding_use_case import GetFundingUseCase
 from app.finance.core.application.get_organization_funding_list_use_case import (
     GetOrganizationFundingListUseCase,
 )
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.enums.funding_type import FundingType
-from app.finance.core.domain.exceptions import InvalidFundingDatesError, InvalidFundingNameError
+from app.finance.core.domain.exceptions import (
+    FundingNotFoundError,
+    InvalidFundingDatesError,
+    InvalidFundingNameError,
+)
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
+from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
     GetOrganizationFundingListQuery,
 )
@@ -52,8 +58,9 @@ class OrganizationRepositoryFake:
 
 
 class FundingRepositoryFake:
-    def __init__(self, page: EntityListPage[Funding]) -> None:
+    def __init__(self, page: EntityListPage[Funding], funding: Funding | None = None) -> None:
         self.page = page
+        self.funding = funding
         self.calls: list[tuple[int, int, int]] = []
         self.created: Funding | None = None
 
@@ -62,6 +69,12 @@ class FundingRepositoryFake:
     ) -> EntityListPage[Funding]:
         self.calls.append((organization_id, limit, offset))
         return self.page
+
+    def get_by_id(self, funding_id: int) -> Funding | None:
+        funding = self.funding
+        if funding is None or funding.id != funding_id:
+            return None
+        return funding
 
     def create_obj(self, funding_entity: Funding) -> Funding:
         self.created = funding_entity
@@ -278,3 +291,61 @@ def test_create_rejects_invalid_funding_without_saving(
     with pytest.raises(error_type):
         use_case.execute(Actor(user_id=1, is_superuser=False), command)
     assert fundings.created is None
+
+
+def _funding(organization_id: int | None = 4) -> Funding:
+    return Funding(
+        id=8,
+        organization_id=organization_id,
+        type=FundingType.GRANT,
+        name="Culture grant",
+        amount_total=Decimal("30000.00"),
+    )
+
+
+def _get_use_case(funding: Funding | None, access: OrganizationAccess) -> GetFundingUseCase:
+    return GetFundingUseCase(
+        funding_repository=FundingRepositoryFake(_page(), funding),
+        authorizer=Authorizer(AccessRepositoryFake(access)),
+    )
+
+
+def test_gets_funding_of_the_organization() -> None:
+    use_case = _get_use_case(_funding(), _access(PermissionEnum.GET_FUNDING))
+
+    funding = use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        GetFundingQuery(organization_id=4, funding_id=8),
+    )
+
+    assert funding == _funding()
+
+
+@pytest.mark.parametrize(
+    ("funding", "funding_id"),
+    [
+        (None, 8),
+        (_funding(), 9),
+        (_funding(organization_id=5), 8),
+        (_funding(organization_id=None), 8),
+    ],
+)
+def test_get_hides_missing_or_foreign_funding(funding: Funding | None, funding_id: int) -> None:
+    use_case = _get_use_case(funding, _access(PermissionEnum.GET_FUNDING))
+
+    with pytest.raises(FundingNotFoundError) as error:
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            GetFundingQuery(organization_id=4, funding_id=funding_id),
+        )
+    assert error.value.code == "finance.funding_not_found"
+
+
+def test_get_without_permission_is_denied() -> None:
+    use_case = _get_use_case(_funding(), _access(PermissionEnum.GET_FUNDING_LIST))
+
+    with pytest.raises(AccessDeniedError):
+        use_case.execute(
+            Actor(user_id=1, is_superuser=False),
+            GetFundingQuery(organization_id=4, funding_id=8),
+        )

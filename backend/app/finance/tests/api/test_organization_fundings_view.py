@@ -7,11 +7,15 @@ from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.test import APIRequestFactory, force_authenticate
 
-from app.finance.adapter.inbound.django.funding_view import OrganizationFundingsView
+from app.finance.adapter.inbound.django.funding_view import (
+    FundingDetailsView,
+    OrganizationFundingsView,
+)
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.enums.funding_type import FundingType
-from app.finance.core.domain.exceptions import InvalidFundingNameError
+from app.finance.core.domain.exceptions import FundingNotFoundError, InvalidFundingNameError
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
+from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
     GetOrganizationFundingListQuery,
 )
@@ -256,3 +260,62 @@ def test_create_requires_authentication() -> None:
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
     assert fake.command is None
+
+
+class GetFundingFake:
+    def __init__(self, funding: Funding | None) -> None:
+        self.funding = funding
+        self.query: GetFundingQuery | None = None
+        self.actor: Actor | None = None
+
+    def execute(self, actor: Actor, query: GetFundingQuery) -> Funding:
+        self.actor = actor
+        self.query = query
+        if self.funding is None:
+            raise FundingNotFoundError(query.funding_id)
+        return self.funding
+
+
+def _get_details(user: AuthenticatedUser | None, fake: GetFundingFake) -> Response:
+    view = FundingDetailsView.as_view(get_funding=fake)
+    request = APIRequestFactory().get("/api/finance/organizations/4/fundings/8/")
+    if user is not None:
+        force_authenticate(request, user=user)
+    response = view(request, organization_id=4, funding_id=8)
+    assert isinstance(response, Response)
+    return response
+
+
+def test_details_url_is_mounted_under_finance() -> None:
+    url = reverse("get-funding-details", kwargs={"organization_id": 4, "funding_id": 8})
+
+    assert url == "/api/finance/organizations/4/fundings/8/"
+
+
+def test_returns_funding_details() -> None:
+    fake = GetFundingFake(_page().items[0])
+
+    response = _get_details(AuthenticatedUser(), fake)
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data["id"] == 8
+    assert response.data["name"] == "Culture grant"
+    assert response.data["amount_total"] == "30000.50"
+    assert fake.actor == Actor(user_id=4, is_superuser=False)
+    assert fake.query == GetFundingQuery(organization_id=4, funding_id=8)
+
+
+def test_details_of_missing_funding_is_not_found() -> None:
+    response = _get_details(AuthenticatedUser(), GetFundingFake(None))
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.data["code"] == "finance.funding_not_found"
+
+
+def test_details_require_authentication() -> None:
+    fake = GetFundingFake(_page().items[0])
+
+    response = _get_details(None, fake)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert fake.query is None

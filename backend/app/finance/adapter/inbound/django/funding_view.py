@@ -13,9 +13,11 @@ from app.finance.adapter.inbound.django.serializers.get_organization_funding_lis
 )
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.ports.api.create_funding_port import CreateFundingPort
+from app.finance.core.ports.api.get_funding_port import GetFundingPort
 from app.finance.core.ports.api.get_organization_funding_list_port import (
     GetOrganizationFundingListPort,
 )
+from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.shared.adapter.inbound.django.actor import get_actor
 from app.shared.core.domain.entity_list_page import EntityListPage
 
@@ -40,6 +42,22 @@ class OrganizationFundingsView(APIView):
         command = serializer.create_command(organization_id)
         funding = self.create_funding.execute(get_actor(request), command)
         return Response(_item_payload(funding), status=status.HTTP_201_CREATED)
+
+
+class FundingDetailsView(APIView):
+    get_funding: GetFundingPort = None  # type: ignore[assignment]
+
+    def get(
+        self,
+        request: Request,
+        organization_id: int,
+        funding_id: int,
+        *args: object,
+        **kwargs: object,
+    ) -> Response:
+        query = GetFundingQuery(organization_id=organization_id, funding_id=funding_id)
+        funding = self.get_funding.execute(get_actor(request), query)
+        return Response(_item_payload(funding), status=status.HTTP_200_OK)
 
 
 def _page_payload(page: EntityListPage[Funding], **kwargs: object) -> dict[str, object]:

@@ -17,6 +17,10 @@ class FundingRepository(FundingPort):
         items = tuple(FundingMapper.to_entity(funding) for funding in queryset[offset : offset + limit])
         return EntityListPage(items=items, total=total)
 
+    def get_by_id(self, funding_id: int) -> FundingEntity | None:
+        model = FundingModel.objects.filter(pk=funding_id).first()
+        return None if model is None else FundingMapper.to_entity(model)
+
     def create_obj(self, funding_entity: FundingEntity) -> FundingEntity:
         model = FundingMapper.to_model(funding_entity)
         model.pk = None

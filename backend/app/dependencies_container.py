@@ -40,10 +40,12 @@ from app.finance.adapter.outbound.relational_db.repositories.funding_repository 
     FundingRepository,
 )
 from app.finance.core.application.create_funding_use_case import CreateFundingUseCase
+from app.finance.core.application.get_funding_use_case import GetFundingUseCase
 from app.finance.core.application.get_organization_funding_list_use_case import (
     GetOrganizationFundingListUseCase,
 )
 from app.finance.core.ports.api.create_funding_port import CreateFundingPort
+from app.finance.core.ports.api.get_funding_port import GetFundingPort
 from app.finance.core.ports.api.get_organization_funding_list_port import (
     GetOrganizationFundingListPort,
 )
@@ -127,6 +129,7 @@ class DependenciesContainer:
     create_project: CreateProjectPort
     get_organization_funding_list: GetOrganizationFundingListPort
     create_funding: CreateFundingPort
+    get_funding: GetFundingPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -185,6 +188,10 @@ class DependenciesContainer:
         )
         self.create_funding = CreateFundingUseCase(
             organization_repository=self.repositories[OrganizationPort],
+            funding_repository=self.repositories[FundingPort],
+            authorizer=self.authorizer,
+        )
+        self.get_funding = GetFundingUseCase(
             funding_repository=self.repositories[FundingPort],
             authorizer=self.authorizer,
         )

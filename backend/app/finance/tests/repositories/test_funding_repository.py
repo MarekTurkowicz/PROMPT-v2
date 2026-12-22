@@ -124,3 +124,21 @@ def test_create_ignores_given_id() -> None:
 
     assert created.id != existing.pk
     assert Funding.objects.get(pk=existing.pk).name == "Existing"
+
+
+@pytest.mark.django_db
+def test_gets_funding_by_id() -> None:
+    organization = Organization.objects.create(name="Acme")
+    stored = create_funding(organization, "Grant", funder="Ministry")
+
+    funding = FundingRepository().get_by_id(stored.pk)
+
+    assert funding is not None
+    assert funding.id == stored.pk
+    assert funding.organization_id == organization.pk
+    assert funding.funder == "Ministry"
+
+
+@pytest.mark.django_db
+def test_get_by_id_returns_none_for_missing_funding() -> None:
+    assert FundingRepository().get_by_id(999_999) is None

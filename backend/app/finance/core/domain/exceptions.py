@@ -1,4 +1,5 @@
-from app.shared.core.domain.exceptions import InvalidValueError
+from app.shared.core.domain.error_kind import ErrorKind
+from app.shared.core.domain.exceptions import DomainError, InvalidValueError
 
 
 class InvalidDueDaysError(InvalidValueError):
@@ -41,3 +42,11 @@ class InvalidFundingDatesError(InvalidValueError):
 
     def __init__(self, value: object, msg: str) -> None:
         super().__init__("dates", value, msg)
+
+
+class FundingNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "finance.funding_not_found"
+
+    def __init__(self, funding_id: int) -> None:
+        super().__init__(f"Funding {funding_id} does not exist.", funding_id=funding_id)
