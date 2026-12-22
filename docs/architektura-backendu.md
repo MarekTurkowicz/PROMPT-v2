@@ -107,7 +107,7 @@ The dotted lines show adapters that are not available at this time.
 
 | Module | Business area | Models in `app` | Status |
 |---|---|---|---|
-| `organization` | Organization, members, member groups | `Organization`, `OrganizationMember`, `MemberGroup`, `MemberGroupMember` | 3 use cases and REST endpoints are available. The use cases check permissions. |
+| `organization` | Organization, members, member groups | `Organization`, `OrganizationMember`, `MemberGroup`, `MemberGroupMember` | Use cases and REST endpoints: create an organization, update its settings, add a member, list the members. The use cases check permissions. |
 | `access` | User accounts, roles, role assignments, login, permissions | `User`, `Role`, `RoleAssignment` | Models, the ports `UserPort` and `OrganizationAccessPort`, `PermissionEnum`, `Authorizer`, the decorator `requires_permission` and the login endpoints are available. There are no use cases. |
 | `project` | Projects | `Project` | Only the Django model is available. There are no ports and no use cases. |
 | `activity` | Activity log, notifications | `ActivityLog`, `Notification` | Models are available. The port `NotificationPort` is empty. |
@@ -435,5 +435,5 @@ The `Authorizer` does these checks in this sequence:
 | 6 | The permissions of `is_staff` are not decided. | `is_staff` gives no application permissions. |
 | 7 | `OrganizationAccessPort` has no project scope. | Role assignments with a project do not give permissions. |
 | 8 | The frontend (`frontend/src/features/auth/authApi.ts`) uses the paths `/api/auth/...`. | The frontend login does not work until the paths change to `/api/access/...`. |
-| 9 | `PermissionEnum` has only 3 codes. The PRD catalog (section 3.4) has more codes. | Add a code when a use case needs it. |
+| 9 | `PermissionEnum` has only the codes of the existing use cases. The PRD catalog (section 3.4) has more codes. | Add a code when a use case needs it. |
 | 10 | `requirements.txt` contains `djangorestframework_simplejwt`. | The application does not use the package. |

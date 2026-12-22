@@ -1,3 +1,6 @@
+from django.db.models import Q
+from django.db.models.functions import Lower
+
 from app.organization.adapter.outbound.relational_db.mappers.organization_member_mapper import (
     OrganizationMemberMapper,
 )
@@ -7,9 +10,12 @@ from app.organization.adapter.outbound.relational_db.models.organization_member 
 from app.organization.core.domain.entities.organization_member import (
     OrganizationMember as OrganizationMemberEntity,
 )
+from app.organization.core.domain.enums.member_status import MemberStatus
+from app.organization.core.domain.member_list import MemberListItem
 from app.organization.core.ports.spi.db.repositories.organization_member_port import (
     OrganizationMemberPort,
 )
+from app.shared.core.domain.entity_list_page import EntityListPage
 
 
 class OrganizationMemberRepository(OrganizationMemberPort):
@@ -30,3 +36,37 @@ class OrganizationMemberRepository(OrganizationMemberPort):
         model.pk = None
         model.save(force_insert=True)
         return OrganizationMemberMapper.to_entity(model)
+
+    def get_member_page_for_organization(
+        self,
+        organization_id: int,
+        search: str | None,
+        status: MemberStatus | None,
+        limit: int,
+        offset: int,
+    ) -> EntityListPage[MemberListItem]:
+        queryset = OrganizationMemberModel.objects.filter(organization_id=organization_id)
+        if status is not None:
+            queryset = queryset.filter(status=status.value)
+        if search:
+            queryset = queryset.filter(
+                Q(user__first_name__icontains=search)
+                | Q(user__last_name__icontains=search)
+                | Q(user__email__icontains=search)
+                | Q(email__icontains=search)
+                | Q(job_title__icontains=search)
+            )
+        queryset = queryset.select_related("user").order_by(
+            Lower("user__last_name"), Lower("user__first_name"), "id"
+        )
+        total = queryset.count()
+        items = tuple(
+            MemberListItem(
+                member=OrganizationMemberMapper.to_entity(model),
+                first_name=model.user.first_name,
+                last_name=model.user.last_name,
+                account_email=model.user.email,
+            )
+            for model in queryset[offset : offset + limit]
+        )
+        return EntityListPage(items=items, total=total)

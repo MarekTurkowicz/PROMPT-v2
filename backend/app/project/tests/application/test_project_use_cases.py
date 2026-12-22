@@ -13,6 +13,11 @@ from app.organization.core.domain.exceptions import OrganizationNotFoundError
 from app.organization.core.domain.value_objects.organization_settings import (
     OrganizationSettings,
 )
+from app.organization.tests.fakes import (
+    AccessRepositoryFake,
+    OrganizationMemberRepositoryFake,
+    OrganizationRepositoryFake,
+)
 from app.project.core.application.create_project_use_case import CreateProjectUseCase
 from app.project.core.application.get_organization_project_list_use_case import (
     GetOrganizationProjectListUseCase,
@@ -31,29 +36,6 @@ from app.project.core.ports.api.queries.get_organization_project_list_query impo
 )
 from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
-
-
-class OrganizationRepositoryFake:
-    def __init__(self, organization: Organization | None) -> None:
-        self.organization = organization
-
-    def get_all_ids(self) -> list[int]:
-        raise AssertionError
-
-    def exists_by_tax_id(self, tax_id: str) -> bool:
-        raise AssertionError
-
-    def get_by_id(self, organization_id: int) -> Organization | None:
-        organization = self.organization
-        if organization is None or organization.id != organization_id:
-            return None
-        return organization
-
-    def create_obj(self, organization_entity: Organization) -> Organization:
-        raise AssertionError
-
-    def update_obj(self, organization_entity: Organization) -> Organization:
-        raise AssertionError
 
 
 class ProjectRepositoryFake:
@@ -80,31 +62,6 @@ class ProjectRepositoryFake:
             start_date=project_entity.start_date,
             end_date=project_entity.end_date,
         )
-
-
-class MemberRepositoryFake:
-    def __init__(self, member: OrganizationMember | None) -> None:
-        self.member = member
-
-    def exists(self, organization_id: int, user_id: int) -> bool:
-        raise AssertionError
-
-    def get_by_id(self, member_id: int) -> OrganizationMember | None:
-        member = self.member
-        if member is None or member.id != member_id:
-            return None
-        return member
-
-    def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
-        raise AssertionError
-
-
-class AccessRepositoryFake:
-    def __init__(self, access: OrganizationAccess) -> None:
-        self.access = access
-
-    def get_organization_access(self, user_id: int, organization_id: int) -> OrganizationAccess:
-        return self.access
 
 
 def _organization() -> Organization:
@@ -163,7 +120,7 @@ def _create_use_case(
     projects = ProjectRepositoryFake(_page())
     use_case = CreateProjectUseCase(
         organization_repository=OrganizationRepositoryFake(organization),
-        member_repository=MemberRepositoryFake(member),
+        member_repository=OrganizationMemberRepositoryFake([] if member is None else [member]),
         project_repository=projects,
         authorizer=Authorizer(AccessRepositoryFake(access)),
     )
