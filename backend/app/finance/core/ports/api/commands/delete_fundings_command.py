@@ -2,6 +2,6 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
-class DeleteFundingCommand:
+class DeleteFundingsCommand:
     organization_id: int
-    funding_id: int
+    funding_ids: tuple[int, ...]

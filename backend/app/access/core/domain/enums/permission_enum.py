@@ -13,4 +13,4 @@ class PermissionEnum(StrEnum):
     CREATE_FUNDING = "finance.create_funding"
     GET_FUNDING = "finance.get_funding"
     UPDATE_FUNDING = "finance.update_funding"
-    DELETE_FUNDING = "finance.delete_funding"
+    DELETE_FUNDINGS = "finance.delete_fundings"

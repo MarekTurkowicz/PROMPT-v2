@@ -9,13 +9,15 @@ from app.access.core.domain.entities.organization_access import OrganizationAcce
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError
 from app.finance.core.application.create_funding_use_case import CreateFundingUseCase
-from app.finance.core.application.delete_funding_use_case import DeleteFundingUseCase
+from app.finance.core.application.delete_fundings_use_case import DeleteFundingsUseCase
 from app.finance.core.application.get_funding_use_case import GetFundingUseCase
 from app.finance.core.application.get_organization_funding_list_use_case import (
     GetOrganizationFundingListUseCase,
 )
 from app.finance.core.application.update_funding_use_case import UpdateFundingUseCase
+from app.finance.core.domain.delete_fundings_result import DeleteFundingsResult, SkippedFunding
 from app.finance.core.domain.entities.funding import Funding
+from app.finance.core.domain.enums.funding_skip_reason import FundingSkipReason
 from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import (
     FundingNotFoundError,
@@ -23,7 +25,7 @@ from app.finance.core.domain.exceptions import (
     InvalidFundingNameError,
 )
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
-from app.finance.core.ports.api.commands.delete_funding_command import DeleteFundingCommand
+from app.finance.core.ports.api.commands.delete_fundings_command import DeleteFundingsCommand
 from app.finance.core.ports.api.commands.update_funding_command import UpdateFundingCommand
 from app.finance.core.ports.api.queries.get_funding_query import GetFundingQuery
 from app.finance.core.ports.api.queries.get_organization_funding_list_query import (
@@ -62,13 +64,21 @@ class OrganizationRepositoryFake:
 
 
 class FundingRepositoryFake:
-    def __init__(self, page: EntityListPage[Funding], funding: Funding | None = None) -> None:
+    def __init__(
+        self,
+        page: EntityListPage[Funding],
+        funding: Funding | None = None,
+        others: tuple[Funding, ...] = (),
+        attached_ids: frozenset[int] = frozenset(),
+    ) -> None:
         self.page = page
         self.funding = funding
+        self.others = others
+        self.attached_ids = attached_ids
         self.calls: list[tuple[int, int, int]] = []
         self.created: Funding | None = None
         self.updated: Funding | None = None
-        self.deleted: list[int] = []
+        self.deleted: list[tuple[int, ...]] = []
 
     def get_funding_page_for_organization(
         self, organization_id: int, limit: int, offset: int
@@ -90,8 +100,15 @@ class FundingRepositoryFake:
         self.updated = funding_entity
         return funding_entity
 
-    def delete_obj(self, funding_id: int) -> None:
-        self.deleted.append(funding_id)
+    def get_by_ids(self, funding_ids: tuple[int, ...]) -> tuple[Funding, ...]:
+        known = (self.funding, *self.others) if self.funding is not None else self.others
+        return tuple(funding for funding in known if funding.id in funding_ids)
+
+    def get_attached_funding_ids(self, funding_ids: tuple[int, ...]) -> frozenset[int]:
+        return self.attached_ids & frozenset(funding_ids)
+
+    def delete_many(self, funding_ids: tuple[int, ...]) -> None:
+        self.deleted.append(funding_ids)
 
 
 class AccessRepositoryFake:
@@ -455,46 +472,100 @@ def test_update_without_permission_is_denied() -> None:
 
 
 def _delete_use_case(
-    funding: Funding | None,
+    fundings: tuple[Funding, ...],
     access: OrganizationAccess,
-) -> tuple[DeleteFundingUseCase, FundingRepositoryFake]:
-    fundings = FundingRepositoryFake(_page(), funding)
-    use_case = DeleteFundingUseCase(
-        funding_repository=fundings,
+    attached_ids: frozenset[int] = frozenset(),
+) -> tuple[DeleteFundingsUseCase, FundingRepositoryFake]:
+    repository = FundingRepositoryFake(_page(), others=fundings, attached_ids=attached_ids)
+    use_case = DeleteFundingsUseCase(
+        funding_repository=repository,
         authorizer=Authorizer(AccessRepositoryFake(access)),
     )
-    return use_case, fundings
+    return use_case, repository
 
 
-def test_deletes_funding_of_the_organization() -> None:
-    use_case, fundings = _delete_use_case(_funding(), _access(PermissionEnum.DELETE_FUNDING))
+def _funding_with(funding_id: int, organization_id: int | None = 4) -> Funding:
+    return replace(_funding(organization_id), id=funding_id)
 
-    use_case.execute(
-        Actor(user_id=1, is_superuser=False),
-        DeleteFundingCommand(organization_id=4, funding_id=8),
+
+def test_deletes_selected_fundings_in_one_call() -> None:
+    use_case, repository = _delete_use_case(
+        (_funding_with(3), _funding_with(8)),
+        _access(PermissionEnum.DELETE_FUNDINGS),
     )
 
-    assert fundings.deleted == [8]
+    result = use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        DeleteFundingsCommand(organization_id=4, funding_ids=(8, 3)),
+    )
+
+    assert result == DeleteFundingsResult(deleted_funding_ids=(8, 3), skipped=())
+    assert repository.deleted == [(8, 3)]
 
 
-@pytest.mark.parametrize("funding", [None, _funding(organization_id=5), _funding(organization_id=None)])
-def test_delete_hides_missing_or_foreign_funding(funding: Funding | None) -> None:
-    use_case, fundings = _delete_use_case(funding, _access(PermissionEnum.DELETE_FUNDING))
+def test_deletes_a_single_funding_as_a_list_of_one() -> None:
+    use_case, repository = _delete_use_case((_funding_with(8),), _access(PermissionEnum.DELETE_FUNDINGS))
 
-    with pytest.raises(FundingNotFoundError):
-        use_case.execute(
-            Actor(user_id=1, is_superuser=False),
-            DeleteFundingCommand(organization_id=4, funding_id=8),
-        )
-    assert fundings.deleted == []
+    result = use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        DeleteFundingsCommand(organization_id=4, funding_ids=(8,)),
+    )
+
+    assert result.deleted_funding_ids == (8,)
+    assert repository.deleted == [(8,)]
+
+
+def test_delete_skips_missing_foreign_and_attached_fundings() -> None:
+    use_case, repository = _delete_use_case(
+        (
+            _funding_with(3),
+            _funding_with(5),
+            _funding_with(6, organization_id=9),
+            _funding_with(7, organization_id=None),
+        ),
+        _access(PermissionEnum.DELETE_FUNDINGS),
+        attached_ids=frozenset({5}),
+    )
+
+    result = use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        DeleteFundingsCommand(organization_id=4, funding_ids=(3, 5, 6, 7, 99, 3)),
+    )
+
+    assert result == DeleteFundingsResult(
+        deleted_funding_ids=(3,),
+        skipped=(
+            SkippedFunding(5, FundingSkipReason.FUNDING_IN_USE),
+            SkippedFunding(6, FundingSkipReason.FUNDING_NOT_FOUND),
+            SkippedFunding(7, FundingSkipReason.FUNDING_NOT_FOUND),
+            SkippedFunding(99, FundingSkipReason.FUNDING_NOT_FOUND),
+        ),
+    )
+    assert repository.deleted == [(3,)]
+
+
+def test_delete_with_nothing_deletable_does_not_touch_the_database() -> None:
+    use_case, repository = _delete_use_case(
+        (_funding_with(5),),
+        _access(PermissionEnum.DELETE_FUNDINGS),
+        attached_ids=frozenset({5}),
+    )
+
+    result = use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        DeleteFundingsCommand(organization_id=4, funding_ids=(5,)),
+    )
+
+    assert result.deleted_funding_ids == ()
+    assert repository.deleted == []
 
 
 def test_delete_without_permission_is_denied() -> None:
-    use_case, fundings = _delete_use_case(_funding(), _access(PermissionEnum.UPDATE_FUNDING))
+    use_case, repository = _delete_use_case((_funding_with(8),), _access(PermissionEnum.UPDATE_FUNDING))
 
     with pytest.raises(AccessDeniedError):
         use_case.execute(
             Actor(user_id=1, is_superuser=False),
-            DeleteFundingCommand(organization_id=4, funding_id=8),
+            DeleteFundingsCommand(organization_id=4, funding_ids=(8,)),
         )
-    assert fundings.deleted == []
+    assert repository.deleted == []

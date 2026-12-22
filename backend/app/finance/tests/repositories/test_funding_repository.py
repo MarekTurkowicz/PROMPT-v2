@@ -194,41 +194,61 @@ def test_update_of_missing_funding_is_not_found() -> None:
 def attach_to_project(funding: Funding, detached_at: datetime | None = None) -> None:
     organization = funding.organization
     assert organization is not None
-    user = User.objects.create_user(email="owner@example.com", password="secret-pass")
+    user = User.objects.create_user(email=f"owner{funding.pk}@example.com", password="secret-pass")
     owner = OrganizationMember.objects.create(organization=organization, user=user)
     project = Project.objects.create(organization=organization, owner=owner, name="Festival")
     ProjectFunding.objects.create(project=project, funding=funding, detached_at=detached_at)
 
 
 @pytest.mark.django_db
-def test_deletes_funding_with_its_task_templates() -> None:
+def test_gets_fundings_by_ids() -> None:
     organization = Organization.objects.create(name="Acme")
-    funding = create_funding(organization, "Grant")
-    other = create_funding(organization, "Other")
-    TaskTemplate.objects.create(funding=funding, title="Report", default_priority=3)
+    first = create_funding(organization, "A")
+    second = create_funding(None, "B")
+    create_funding(organization, "C")
 
-    FundingRepository().delete_obj(funding.pk)
+    fundings = FundingRepository().get_by_ids((second.pk, first.pk, 999_999))
 
-    assert not Funding.objects.filter(pk=funding.pk).exists()
-    assert Funding.objects.filter(pk=other.pk).exists()
+    assert [funding.id for funding in fundings] == [first.pk, second.pk]
+
+
+@pytest.mark.django_db
+def test_returns_ids_of_attached_and_detached_fundings() -> None:
+    organization = Organization.objects.create(name="Acme")
+    attached = create_funding(organization, "Attached")
+    detached = create_funding(organization, "Detached")
+    free = create_funding(organization, "Free")
+    attach_to_project(attached)
+    attach_to_project(detached, detached_at=datetime(2026, 5, 1, tzinfo=UTC))
+
+    ids = FundingRepository().get_attached_funding_ids((attached.pk, detached.pk, free.pk))
+
+    assert ids == frozenset({attached.pk, detached.pk})
+
+
+@pytest.mark.django_db
+def test_deletes_many_fundings_with_their_task_templates() -> None:
+    organization = Organization.objects.create(name="Acme")
+    first = create_funding(organization, "A")
+    second = create_funding(organization, "B")
+    kept = create_funding(organization, "Kept")
+    TaskTemplate.objects.create(funding=first, title="Report", default_priority=3)
+
+    FundingRepository().delete_many((first.pk, second.pk))
+
+    assert list(Funding.objects.values_list("pk", flat=True)) == [kept.pk]
     assert TaskTemplate.objects.count() == 0
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("detached_at", [None, datetime(2026, 5, 1, tzinfo=UTC)])
-def test_delete_of_attached_funding_is_in_use(detached_at: datetime | None) -> None:
+def test_delete_many_refuses_all_when_one_funding_is_attached() -> None:
     organization = Organization.objects.create(name="Acme")
-    funding = create_funding(organization, "Grant")
-    attach_to_project(funding, detached_at)
+    free = create_funding(organization, "Free")
+    attached = create_funding(organization, "Attached")
+    attach_to_project(attached)
 
     with pytest.raises(FundingInUseError) as error:
-        FundingRepository().delete_obj(funding.pk)
+        FundingRepository().delete_many((free.pk, attached.pk))
 
     assert error.value.code == "finance.funding_in_use"
-    assert Funding.objects.filter(pk=funding.pk).exists()
-
-
-@pytest.mark.django_db
-def test_delete_of_missing_funding_is_not_found() -> None:
-    with pytest.raises(FundingNotFoundError):
-        FundingRepository().delete_obj(999_999)
+    assert Funding.objects.count() == 2
