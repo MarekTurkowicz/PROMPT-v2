@@ -18,39 +18,14 @@ from app.organization.core.domain.value_objects.organization_settings import (
 from app.organization.core.ports.api.queries.get_organization_member_list_query import (
     GetOrganizationMemberListQuery,
 )
-from app.organization.tests.fakes import OrganizationMemberRepositoryFake
+from app.organization.tests.fakes import (
+    AccessRepositoryFake,
+    OrganizationMemberRepositoryFake,
+    OrganizationRepositoryFake,
+)
 from app.shared.core.ports.api.actor import Actor
 
 ACTOR = Actor(user_id=1, is_superuser=False)
-
-
-class OrganizationRepositoryFake:
-    def __init__(self, organization: Organization | None) -> None:
-        self.organization = organization
-
-    def get_all_ids(self) -> list[int]:
-        raise AssertionError
-
-    def exists_by_tax_id(self, tax_id: str) -> bool:
-        raise AssertionError
-
-    def get_by_id(self, organization_id: int) -> Organization | None:
-        organization = self.organization
-        return organization if organization is not None and organization.id == organization_id else None
-
-    def create_obj(self, organization_entity: Organization) -> Organization:
-        raise AssertionError
-
-    def update_obj(self, organization_entity: Organization) -> Organization:
-        raise AssertionError
-
-
-class AccessRepositoryFake:
-    def __init__(self, permissions: frozenset[PermissionEnum]) -> None:
-        self.permissions = permissions
-
-    def get_organization_access(self, user_id: int, organization_id: int) -> OrganizationAccess:
-        return OrganizationAccess(is_active_member=True, permissions=self.permissions)
 
 
 ORGANIZATION = Organization(
@@ -77,7 +52,9 @@ def _use_case(
     use_case = GetOrganizationMemberListUseCase(
         organization_repository=OrganizationRepositoryFake(organization),
         member_repository=members,
-        authorizer=Authorizer(AccessRepositoryFake(permissions)),
+        authorizer=Authorizer(
+            AccessRepositoryFake(OrganizationAccess(is_active_member=True, permissions=permissions))
+        ),
     )
     return use_case, members
 
@@ -86,11 +63,13 @@ def test_returns_the_page_with_the_filters() -> None:
     use_case, members = _use_case(ORGANIZATION)
     page = use_case.execute(
         ACTOR,
-        GetOrganizationMemberListQuery(organization_id=4, search="jan", status=MemberStatus.ACTIVE, limit=10),
+        GetOrganizationMemberListQuery(
+            organization_id=4, search="nowak 1", status=MemberStatus.ACTIVE, limit=10
+        ),
     )
     assert [item.member.id for item in page.items] == [1]
     assert page.total == 1
-    assert members.page_calls == [(4, "jan", MemberStatus.ACTIVE, 10, 0)]
+    assert members.page_calls == [(4, "nowak 1", MemberStatus.ACTIVE, 10, 0)]
 
 
 def test_missing_organization_is_not_found_and_skips_members() -> None:
@@ -105,3 +84,10 @@ def test_without_permission_denies_access_and_skips_members() -> None:
     with pytest.raises(AccessDeniedError):
         use_case.execute(ACTOR, GetOrganizationMemberListQuery(organization_id=4))
     assert members.page_calls == []
+
+
+def test_search_that_matches_nobody_returns_an_empty_page() -> None:
+    use_case, _ = _use_case(ORGANIZATION)
+    page = use_case.execute(ACTOR, GetOrganizationMemberListQuery(organization_id=4, search="zzz"))
+    assert page.items == ()
+    assert page.total == 0

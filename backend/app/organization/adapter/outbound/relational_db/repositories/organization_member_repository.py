@@ -1,4 +1,5 @@
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 from app.organization.adapter.outbound.relational_db.mappers.organization_member_mapper import (
     OrganizationMemberMapper,
@@ -55,7 +56,9 @@ class OrganizationMemberRepository(OrganizationMemberPort):
                 | Q(email__icontains=search)
                 | Q(job_title__icontains=search)
             )
-        queryset = queryset.select_related("user").order_by("user__last_name", "user__first_name", "id")
+        queryset = queryset.select_related("user").order_by(
+            Lower("user__last_name"), Lower("user__first_name"), "id"
+        )
         total = queryset.count()
         items = tuple(
             MemberListItem(

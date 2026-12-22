@@ -9,11 +9,12 @@ from app.shared.core.domain.constants import (
     PAGE_SIZE_DEFAULT,
     PAGE_SIZE_MAX,
     PAGE_SIZE_MIN,
+    SEARCH_MAX_LENGTH,
 )
 
 
 class GetOrganizationMemberListDeserializer(serializers.Serializer[GetOrganizationMemberListQuery]):
-    search = serializers.CharField(required=False, allow_blank=True)
+    search = serializers.CharField(required=False, allow_blank=True, max_length=SEARCH_MAX_LENGTH)
     status = serializers.ChoiceField(choices=[status.value for status in MemberStatus], required=False)
     limit = serializers.IntegerField(
         required=False,
