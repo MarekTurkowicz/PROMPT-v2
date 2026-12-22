@@ -9,3 +9,5 @@ class PermissionEnum(StrEnum):
     GET_PROJECT_LIST = "project.get_project_list"
     CREATE_PROJECT = "project.create_project"
     GET_ACTIVITY_LIST = "activity.get_activity_list"
+    GET_FUNDING_LIST = "finance.get_funding_list"
+    CREATE_FUNDING = "finance.create_funding"
