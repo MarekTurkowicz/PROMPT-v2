@@ -24,6 +24,7 @@ from app.finance.core.domain.exceptions import (
     InvalidFundingDatesError,
     InvalidFundingFunderError,
     InvalidFundingNameError,
+    InvalidFundingProgramError,
 )
 from app.finance.core.domain.funding_bulk_results import (
     DeleteFundingsResult,
@@ -655,6 +656,26 @@ def test_update_many_rejects_a_value_invalid_for_every_funding() -> None:
             Actor(user_id=1, is_superuser=False),
             UpdateFundingsCommand(organization_id=4, funding_ids=(3,), funder="a" * 201),
         )
+    assert repository.updated_many == []
+
+
+@pytest.mark.parametrize(
+    ("changes", "error_type"),
+    [
+        ({"funder": "a" * 201}, InvalidFundingFunderError),
+        ({"program": "a" * 201}, InvalidFundingProgramError),
+        ({"start_date": date(2026, 2, 1), "end_date": date(2026, 1, 1)}, InvalidFundingDatesError),
+    ],
+    ids=["funder-too-long", "program-too-long", "end-before-start"],
+)
+def test_update_many_rejects_an_invalid_value_even_when_no_funding_is_found(
+    changes: dict[str, object], error_type: type[Exception]
+) -> None:
+    use_case, repository = _update_many_use_case((), _access(PermissionEnum.UPDATE_FUNDINGS))
+    command = UpdateFundingsCommand(organization_id=4, funding_ids=(99,))
+
+    with pytest.raises(error_type):
+        use_case.execute(Actor(user_id=1, is_superuser=False), replace(command, **changes))  # type: ignore[arg-type]
     assert repository.updated_many == []
 
 
