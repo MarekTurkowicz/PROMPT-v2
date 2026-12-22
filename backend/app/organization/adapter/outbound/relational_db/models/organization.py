@@ -1,6 +1,8 @@
 from django.db import models
 from django.db.models import Q
 
+TAX_ID_UNIQUE_CONSTRAINT = "organization_tax_id_unique"
+
 
 class Organization(models.Model):
     """
@@ -23,7 +25,7 @@ class Organization(models.Model):
             models.UniqueConstraint(
                 fields=["tax_id"],
                 condition=Q(tax_id__isnull=False),
-                name="organization_tax_id_unique",
+                name=TAX_ID_UNIQUE_CONSTRAINT,
             ),
         ]
 

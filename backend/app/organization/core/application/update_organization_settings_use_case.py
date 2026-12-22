@@ -43,6 +43,9 @@ class UpdateOrganizationSettingsUseCase(UpdateOrganizationSettingsPort):
                     if is_not_unset(command.priority_levels)
                     else current.priority_levels
                 ),
+                working_days=(
+                    command.working_days if is_not_unset(command.working_days) else current.working_days
+                ),
             ),
         )
         return self._repository.update_obj(updated)

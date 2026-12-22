@@ -15,6 +15,11 @@ class CreateOrganizationDeserializer(serializers.Serializer[CreateOrganizationCo
         required=False,
         allow_null=True,
     )
+    working_days = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        allow_null=True,
+    )
 
     def validate_tax_id(self, value: str | None) -> str | None:
         return _blank_to_none(value)
@@ -33,6 +38,7 @@ class CreateOrganizationDeserializer(serializers.Serializer[CreateOrganizationCo
             timezone=data.get("timezone"),
             currency=data.get("currency"),
             priority_levels=data.get("priority_levels"),
+            working_days=data.get("working_days"),
         )
 
 

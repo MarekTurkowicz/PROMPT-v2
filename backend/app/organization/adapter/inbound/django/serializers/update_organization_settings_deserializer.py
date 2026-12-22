@@ -16,6 +16,11 @@ class UpdateOrganizationSettingsDeserializer(serializers.Serializer[UpdateOrgani
         required=False,
         allow_null=True,
     )
+    working_days = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        allow_null=True,
+    )
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if not attrs:
