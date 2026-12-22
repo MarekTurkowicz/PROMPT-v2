@@ -5,6 +5,7 @@ from app.shared.core.ports.api.actor import Actor
 ORGANIZATION_FUNDINGS_URL = "/api/finance/organizations/4/fundings/"
 FUNDING_URL = "/api/finance/organizations/4/fundings/8/"
 TASK_TEMPLATES_URL = "/api/finance/organizations/4/fundings/8/templates/"
+TASK_TEMPLATE_URL = "/api/finance/organizations/4/fundings/8/templates/5/"
 
 
 class UseCaseFake:

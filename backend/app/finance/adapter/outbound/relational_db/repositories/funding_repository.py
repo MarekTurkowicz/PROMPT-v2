@@ -32,6 +32,16 @@ _EDITABLE_FIELDS = [
 ]
 
 
+# default_status is left out: the domain does not manage it yet, so updates must not clear it.
+_TASK_TEMPLATE_EDITABLE_FIELDS = [
+    "title",
+    "description",
+    "default_priority",
+    "default_est_hours",
+    "default_due_days",
+]
+
+
 class FundingRepository(FundingPort):
     def get_funding_page_for_organization(
         self,
@@ -92,3 +102,15 @@ class FundingRepository(FundingPort):
         model.pk = None
         model.save(force_insert=True)
         return TaskTemplateMapper.to_entity(model)
+
+    def get_task_templates_by_ids(
+        self, funding_id: int, task_template_ids: tuple[int, ...]
+    ) -> tuple[TaskTemplateEntity, ...]:
+        models = TaskTemplateModel.objects.filter(funding_id=funding_id, pk__in=task_template_ids).order_by(
+            "id"
+        )
+        return tuple(TaskTemplateMapper.to_entity(model) for model in models)
+
+    def update_task_templates(self, template_entities: tuple[TaskTemplateEntity, ...]) -> None:
+        models = [TaskTemplateMapper.to_model(entity) for entity in template_entities]
+        TaskTemplateModel.objects.bulk_update(models, fields=_TASK_TEMPLATE_EDITABLE_FIELDS)

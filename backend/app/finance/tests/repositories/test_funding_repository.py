@@ -317,3 +317,37 @@ def test_creates_task_template(
     assert stored.default_est_hours == Decimal("2.50")
     assert stored.default_due_days == 7
     assert stored.default_status_id is None
+
+
+def test_gets_task_templates_by_ids_within_one_funding(
+    repository: FundingRepository, organization_model: Organization, create_funding_model: CreateFunding
+) -> None:
+    funding = create_funding_model(organization_model, "Grant")
+    other = create_funding_model(organization_model, "Other")
+    second = TaskTemplateModel.objects.create(funding=funding, title="B", default_priority=3)
+    first = TaskTemplateModel.objects.create(funding=funding, title="A", default_priority=3)
+    foreign = TaskTemplateModel.objects.create(funding=other, title="C", default_priority=3)
+
+    templates = repository.get_task_templates_by_ids(funding.pk, (first.pk, second.pk, foreign.pk, 999_999))
+
+    assert [template.id for template in templates] == [second.pk, first.pk]
+
+
+def test_updates_task_templates_and_keeps_default_status(
+    repository: FundingRepository, organization_model: Organization, create_funding_model: CreateFunding
+) -> None:
+    funding = create_funding_model(organization_model, "Grant")
+    stored = TaskTemplateModel.objects.create(
+        funding=funding, title="Report", default_priority=3, default_due_days=7
+    )
+    (template,) = repository.get_task_templates_by_ids(funding.pk, (stored.pk,))
+
+    repository.update_task_templates(
+        (replace(template, title="Annual report", default_priority=Priority(5), default_due_days=None),)
+    )
+
+    stored.refresh_from_db()
+    assert stored.title == "Annual report"
+    assert stored.default_priority == 5
+    assert stored.default_due_days is None
+    assert stored.funding_id == funding.pk

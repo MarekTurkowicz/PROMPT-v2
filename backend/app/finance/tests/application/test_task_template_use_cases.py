@@ -9,15 +9,18 @@ from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError
 from app.finance.core.application.create_task_template_use_case import CreateTaskTemplateUseCase
 from app.finance.core.application.get_task_template_list_use_case import GetTaskTemplateListUseCase
+from app.finance.core.application.update_task_template_use_case import UpdateTaskTemplateUseCase
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.entities.task_template import TaskTemplate
 from app.finance.core.domain.exceptions import (
     FundingNotFoundError,
     InvalidDueDaysError,
     InvalidTaskTemplateTitleError,
+    TaskTemplateNotFoundError,
 )
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.finance.core.ports.api.commands.create_task_template_command import CreateTaskTemplateCommand
+from app.finance.core.ports.api.commands.update_task_template_command import UpdateTaskTemplateCommand
 from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
 from app.finance.tests.fakes import CREATED_TEMPLATE_ID, FundingRepositoryFake
 from app.shared.core.ports.api.actor import Actor
@@ -31,6 +34,7 @@ ALL_TEMPLATE_PERMISSIONS = frozenset(
     {
         PermissionEnum.GET_TASK_TEMPLATE_LIST,
         PermissionEnum.CREATE_TASK_TEMPLATE,
+        PermissionEnum.UPDATE_TASK_TEMPLATE,
     }
 )
 
@@ -227,3 +231,130 @@ def test_create_without_permission_is_denied(
         create.execute(actor, CreateTaskTemplateCommand(organization_id=4, funding_id=8, title="Report"))
 
     assert funding_repository.created_templates == []
+
+
+# --- UpdateTaskTemplate
+
+
+@pytest.fixture
+def stored_template(
+    funding_repository: FundingRepositoryFake, stored: Funding, make_task_template: MakeTemplate
+) -> TaskTemplate:
+    template = make_task_template(
+        description="Opis",
+        default_est_hours=EstimatedHours(Decimal("2.00")),
+        default_due_days=DueDays(14),
+    )
+    funding_repository.templates = [template]
+    return template
+
+
+@pytest.fixture
+def update(funding_repository: FundingRepositoryFake, authorizer: Authorizer) -> UpdateTaskTemplateUseCase:
+    return UpdateTaskTemplateUseCase(funding_repository, authorizer)
+
+
+def test_updates_only_sent_template_fields(
+    update: UpdateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored_template: TaskTemplate,
+    actor: Actor,
+) -> None:
+    updated = update.execute(
+        actor,
+        UpdateTaskTemplateCommand(
+            organization_id=4,
+            funding_id=8,
+            task_template_id=5,
+            title="  Annual report  ",
+            default_priority=1,
+            default_est_hours=None,
+        ),
+    )
+
+    expected = replace(
+        stored_template, title="Annual report", default_priority=Priority(1), default_est_hours=None
+    )
+    assert updated == expected
+    assert funding_repository.updated_templates == [(expected,)]
+
+
+@pytest.mark.parametrize(
+    ("changes", "error_type"),
+    [
+        ({"title": " "}, InvalidTaskTemplateTitleError),
+        ({"default_priority": 0}, InvalidPriorityError),
+        ({"default_est_hours": Decimal("-1")}, InvalidEstimatedHoursError),
+        ({"default_due_days": -3}, InvalidDueDaysError),
+    ],
+    ids=["blank-title", "priority-out-of-range", "negative-hours", "negative-days"],
+)
+def test_update_rejects_invalid_values_without_saving(
+    update: UpdateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored_template: TaskTemplate,
+    actor: Actor,
+    changes: dict[str, object],
+    error_type: type[Exception],
+) -> None:
+    command = UpdateTaskTemplateCommand(organization_id=4, funding_id=8, task_template_id=5)
+
+    with pytest.raises(error_type):
+        update.execute(actor, replace(command, **changes))  # type: ignore[arg-type]
+
+    assert funding_repository.updated_templates == []
+
+
+@pytest.mark.parametrize(
+    ("funding_id", "task_template_id"), [(8, 99), (9, 5)], ids=["missing", "other-funding"]
+)
+def test_update_of_missing_template_is_not_found(
+    update: UpdateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored_template: TaskTemplate,
+    make_funding: Callable[..., Funding],
+    actor: Actor,
+    funding_id: int,
+    task_template_id: int,
+) -> None:
+    funding_repository.add(make_funding(id=9))
+
+    with pytest.raises(TaskTemplateNotFoundError) as error:
+        update.execute(
+            actor,
+            UpdateTaskTemplateCommand(
+                organization_id=4, funding_id=funding_id, task_template_id=task_template_id, title="New"
+            ),
+        )
+
+    assert error.value.code == "finance.task_template_not_found"
+    assert funding_repository.updated_templates == []
+
+
+def test_update_in_foreign_funding_is_not_found(
+    update: UpdateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored_template: TaskTemplate,
+    actor: Actor,
+) -> None:
+    with pytest.raises(FundingNotFoundError):
+        update.execute(
+            actor, UpdateTaskTemplateCommand(organization_id=5, funding_id=8, task_template_id=5, title="New")
+        )
+
+    assert funding_repository.updated_templates == []
+
+
+@pytest.mark.parametrize("permissions", [without(PermissionEnum.UPDATE_TASK_TEMPLATE)])
+def test_update_template_without_permission_is_denied(
+    update: UpdateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored_template: TaskTemplate,
+    actor: Actor,
+) -> None:
+    with pytest.raises(AccessDeniedError):
+        update.execute(
+            actor, UpdateTaskTemplateCommand(organization_id=4, funding_id=8, task_template_id=5, title="New")
+        )
+
+    assert funding_repository.updated_templates == []

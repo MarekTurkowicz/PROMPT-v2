@@ -68,3 +68,13 @@ class InvalidTaskTemplateTitleError(InvalidValueError):
 
     def __init__(self, value: object, msg: str) -> None:
         super().__init__("title", value, msg)
+
+
+class TaskTemplateNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "finance.task_template_not_found"
+
+    def __init__(self, task_template_id: int) -> None:
+        super().__init__(
+            f"Task template {task_template_id} does not exist.", task_template_id=task_template_id
+        )
