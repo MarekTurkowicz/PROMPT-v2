@@ -1,8 +1,13 @@
 from dataclasses import replace
+from datetime import date
 
 from app.access.core.domain.entities.organization_access import OrganizationAccess
 from app.organization.core.domain.entities.organization import Organization
+from app.organization.core.domain.entities.organization_member import OrganizationMember
+from app.project.core.domain.entities.project import Project
+from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.domain.value_objects.position import Position
+from app.task.core.domain.entities.task import Task
 from app.task.core.domain.entities.task_status import TaskStatus
 
 
@@ -71,3 +76,72 @@ class TaskStatusRepositoryFake:
             self.statuses = {key: replace(other, is_default=False) for key, other in self.statuses.items()}
         self.statuses[status.id] = status
         return status
+
+
+class ProjectRepositoryFake:
+    def __init__(self, *projects: Project) -> None:
+        self.projects = {project.id: project for project in projects}
+
+    def get_by_id(self, project_id: int) -> Project | None:
+        return self.projects.get(project_id)
+
+    def get_project_page_for_organization(
+        self, organization_id: int, limit: int, offset: int
+    ) -> EntityListPage[Project]:
+        raise AssertionError
+
+    def create_obj(self, project_entity: Project) -> Project:
+        raise AssertionError
+
+
+class MemberRepositoryFake:
+    def __init__(self, member: OrganizationMember | None) -> None:
+        self.member = member
+
+    def exists(self, organization_id: int, user_id: int) -> bool:
+        raise AssertionError
+
+    def get_by_id(self, member_id: int) -> OrganizationMember | None:
+        raise AssertionError
+
+    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
+        return self.member
+
+    def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
+        raise AssertionError
+
+
+class TaskRepositoryFake:
+    def __init__(self, *tasks: Task) -> None:
+        self.tasks = {task.id: task for task in tasks}
+        self.saved_fields: frozenset[str] | None = None
+
+    def get_by_id(self, task_id: int) -> Task | None:
+        return self.tasks.get(task_id)
+
+    def get_descendants(self, task_id: int) -> tuple[Task, ...]:
+        children = [task for task in self.tasks.values() if task.parent_id == task_id]
+        nested = [task for child in children if child.id for task in self.get_descendants(child.id)]
+        return (*children, *nested)
+
+    def create_obj(self, task: Task) -> Task:
+        created = replace(task, id=100)
+        self.tasks[created.id] = created
+        return created
+
+    def update_obj(self, task: Task, fields: frozenset[str]) -> Task:
+        self.saved_fields = fields
+        self.tasks[task.id] = task
+        return task
+
+    def get_task_page_for_organization(
+        self,
+        organization_id: int,
+        today: date,
+        project_id: int | None,
+        only_overdue: bool,
+        only_without_status: bool,
+        limit: int,
+        offset: int,
+    ) -> EntityListPage[Task]:
+        raise AssertionError

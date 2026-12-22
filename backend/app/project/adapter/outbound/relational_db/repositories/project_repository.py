@@ -10,6 +10,10 @@ from app.shared.core.domain.entity_list_page import EntityListPage
 
 
 class ProjectRepository(ProjectPort):
+    def get_by_id(self, project_id: int) -> ProjectEntity | None:
+        model = ProjectModel.objects.filter(pk=project_id).first()
+        return None if model is None else ProjectMapper.to_entity(model)
+
     def get_project_page_for_organization(
         self,
         organization_id: int,
