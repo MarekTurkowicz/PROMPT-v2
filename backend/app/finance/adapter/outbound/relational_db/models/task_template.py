@@ -5,7 +5,7 @@ from django.db.models import Q
 class TaskTemplate(models.Model):
     """
     Represents a task required by a funding; attaching the funding to a project creates
-    one task per template.
+    one task per template. Every template is mandatory, so there is no flag for it.
     """
 
     funding = models.ForeignKey(
@@ -28,7 +28,6 @@ class TaskTemplate(models.Model):
     )
     default_est_hours = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
     default_due_days = models.IntegerField(null=True, blank=True)
-    mandatory = models.BooleanField(default=False)
 
     class Meta:
         app_label = "app"
