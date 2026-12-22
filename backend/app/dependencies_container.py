@@ -48,6 +48,9 @@ from app.organization.core.application.add_organization_member_use_case import (
 from app.organization.core.application.create_organization_use_case import (
     CreateOrganizationUseCase,
 )
+from app.organization.core.application.get_organization_member_list_use_case import (
+    GetOrganizationMemberListUseCase,
+)
 from app.organization.core.application.update_organization_settings_use_case import (
     UpdateOrganizationSettingsUseCase,
 )
@@ -56,6 +59,9 @@ from app.organization.core.ports.api.add_organization_member_port import (
 )
 from app.organization.core.ports.api.create_organization_port import (
     CreateOrganizationPort,
+)
+from app.organization.core.ports.api.get_organization_member_list_port import (
+    GetOrganizationMemberListPort,
 )
 from app.organization.core.ports.api.update_organization_settings_port import (
     UpdateOrganizationSettingsPort,
@@ -112,6 +118,7 @@ class DependenciesContainer:
     delete_old_activity_logs: DeleteOldActivityLogsPort
     get_organization_project_list: GetOrganizationProjectListPort
     create_project: CreateProjectPort
+    get_organization_member_list: GetOrganizationMemberListPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -161,6 +168,11 @@ class DependenciesContainer:
             organization_repository=self.repositories[OrganizationPort],
             member_repository=self.repositories[OrganizationMemberPort],
             project_repository=self.repositories[ProjectPort],
+            authorizer=self.authorizer,
+        )
+        self.get_organization_member_list = GetOrganizationMemberListUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
             authorizer=self.authorizer,
         )
 

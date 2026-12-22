@@ -13,6 +13,7 @@ from app.organization.core.domain.exceptions import OrganizationNotFoundError
 from app.organization.core.domain.value_objects.organization_settings import (
     OrganizationSettings,
 )
+from app.organization.tests.fakes import OrganizationMemberRepositoryFake
 from app.project.core.application.create_project_use_case import CreateProjectUseCase
 from app.project.core.application.get_organization_project_list_use_case import (
     GetOrganizationProjectListUseCase,
@@ -82,23 +83,6 @@ class ProjectRepositoryFake:
         )
 
 
-class MemberRepositoryFake:
-    def __init__(self, member: OrganizationMember | None) -> None:
-        self.member = member
-
-    def exists(self, organization_id: int, user_id: int) -> bool:
-        raise AssertionError
-
-    def get_by_id(self, member_id: int) -> OrganizationMember | None:
-        member = self.member
-        if member is None or member.id != member_id:
-            return None
-        return member
-
-    def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
-        raise AssertionError
-
-
 class AccessRepositoryFake:
     def __init__(self, access: OrganizationAccess) -> None:
         self.access = access
@@ -163,7 +147,7 @@ def _create_use_case(
     projects = ProjectRepositoryFake(_page())
     use_case = CreateProjectUseCase(
         organization_repository=OrganizationRepositoryFake(organization),
-        member_repository=MemberRepositoryFake(member),
+        member_repository=OrganizationMemberRepositoryFake([] if member is None else [member]),
         project_repository=projects,
         authorizer=Authorizer(AccessRepositoryFake(access)),
     )
