@@ -9,6 +9,7 @@ class MemberGroupRepositoryFake:
             group.id: group for group in groups or [] if group.id is not None
         }
         self.deleted: list[int] = []
+        self.updated_fields: list[frozenset[str]] = []
 
     def get_groups_for_organization(self, organization_id: int) -> list[MemberGroup]:
         groups = [g for g in self.groups.values() if g.organization_id == organization_id]
@@ -33,7 +34,8 @@ class MemberGroupRepositoryFake:
         self.groups[group_id] = created
         return created
 
-    def update_obj(self, group: MemberGroup) -> MemberGroup:
+    def update_obj(self, group: MemberGroup, fields: frozenset[str]) -> MemberGroup:
+        self.updated_fields.append(fields)
         if group.id is not None:
             self.groups[group.id] = group
         return group
