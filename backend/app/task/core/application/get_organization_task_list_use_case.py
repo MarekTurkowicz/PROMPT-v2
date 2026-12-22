@@ -43,6 +43,7 @@ class GetOrganizationTaskGetUseCase(GetOrganizationTaskListPort):
             today=today,
             project_id=query.project_id,
             only_overdue=query.overdue is True,
+            only_without_status=query.without_status,
             limit=query.limit,
             offset=query.offset,
         )

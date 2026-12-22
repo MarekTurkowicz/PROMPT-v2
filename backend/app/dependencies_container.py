@@ -81,13 +81,25 @@ from app.project.core.ports.spi.db.repositories.project_port import ProjectPort
 from app.task.adapter.outbound.relational_db.repositories.task_repository import (
     TaskRepository,
 )
+from app.task.adapter.outbound.relational_db.repositories.task_status_repository import TaskStatusRepository
+from app.task.core.application.create_task_status_use_case import CreateTaskStatusUseCase
+from app.task.core.application.delete_task_statuses_use_case import DeleteTaskStatusesUseCase
 from app.task.core.application.get_organization_task_list_use_case import (
     GetOrganizationTaskGetUseCase,
 )
+from app.task.core.application.get_task_status_list_use_case import GetTaskStatusListUseCase
+from app.task.core.application.reorder_task_statuses_use_case import ReorderTaskStatusesUseCase
+from app.task.core.application.update_task_status_use_case import UpdateTaskStatusUseCase
+from app.task.core.ports.api.create_task_status_port import CreateTaskStatusPort
+from app.task.core.ports.api.delete_task_statuses_port import DeleteTaskStatusesPort
 from app.task.core.ports.api.get_organization_task_list_port import (
     GetOrganizationTaskListPort,
 )
+from app.task.core.ports.api.get_task_status_list_port import GetTaskStatusListPort
+from app.task.core.ports.api.reorder_task_statuses_port import ReorderTaskStatusesPort
+from app.task.core.ports.api.update_task_status_port import UpdateTaskStatusPort
 from app.task.core.ports.spi.db.repositories.task_port import TaskPort
+from app.task.core.ports.spi.db.repositories.task_status_port import TaskStatusPort
 
 RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     OrganizationPort: OrganizationRepository,
@@ -96,6 +108,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     NotificationPort: NotificationRepository,
     OrganizationAccessPort: OrganizationAccessRepository,
     TaskPort: TaskRepository,
+    TaskStatusPort: TaskStatusRepository,
     ActivityLogPort: ActivityLogRepository,
     ProjectPort: ProjectRepository,
 }
@@ -108,6 +121,11 @@ class DependenciesContainer:
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
     get_organization_task_list: GetOrganizationTaskListPort
+    get_task_status_list: GetTaskStatusListPort
+    create_task_status: CreateTaskStatusPort
+    update_task_status: UpdateTaskStatusPort
+    reorder_task_statuses: ReorderTaskStatusesPort
+    delete_task_statuses: DeleteTaskStatusesPort
     get_activity_list: GetActivityListPort
     delete_old_activity_logs: DeleteOldActivityLogsPort
     get_organization_project_list: GetOrganizationProjectListPort
@@ -161,6 +179,28 @@ class DependenciesContainer:
             organization_repository=self.repositories[OrganizationPort],
             member_repository=self.repositories[OrganizationMemberPort],
             project_repository=self.repositories[ProjectPort],
+            authorizer=self.authorizer,
+        )
+        self.get_task_status_list = GetTaskStatusListUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            status_repository=self.repositories[TaskStatusPort],
+            authorizer=self.authorizer,
+        )
+        self.create_task_status = CreateTaskStatusUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            status_repository=self.repositories[TaskStatusPort],
+            authorizer=self.authorizer,
+        )
+        self.update_task_status = UpdateTaskStatusUseCase(
+            status_repository=self.repositories[TaskStatusPort],
+            authorizer=self.authorizer,
+        )
+        self.reorder_task_statuses = ReorderTaskStatusesUseCase(
+            status_repository=self.repositories[TaskStatusPort],
+            authorizer=self.authorizer,
+        )
+        self.delete_task_statuses = DeleteTaskStatusesUseCase(
+            status_repository=self.repositories[TaskStatusPort],
             authorizer=self.authorizer,
         )
 

@@ -320,11 +320,15 @@ identyczny na trzech bazach dla tego samego zbioru danych.
 - **Szczegóły zadania** otwierają się w **panelu bocznym** (szybki podgląd bez opuszczania listy, osi czasu czy
   Kanbanu): opis, osoby, daty, podzadania, checklisty z postępem, czas, załączniki, komentarze, historia zadania.
 - Pula grupy, przypisania z datą rozpoczęcia i zakończenia pracy, zaległość – wg FR-TASK-04, 05, 10.
+- **Brak wybranego statusu:** zadanie po usunięciu jego statusu ma „Brak wybranego statusu”: jest na samej górze listy, a pasek nad listą
+  pokazuje liczbę takich zadań z linkiem do nich i znika, gdy nie ma żadnego. Zadania zrobione i anulowane zachowują
+  swój status.
 - Usunięcie zadania utworzonego z szablonu finansowania wymaga uzasadnienia (P9).
 
 ### 4.5 Kanban
 
 - Kolumny = 4 kategorie statusów, sekcje = statusy widoczne w projekcie (FR-TASK-07).
+- Kolumna „Brak wybranego statusu” pojawia się tylko wtedy, gdy są zadania bez statusu.
 - Przeciągnięcie karty zmienia status (zapis w historii, powiadomienia – P5).
 - Karta: tytuł, lewy pasek koloru priorytetu, avatar osoby, termin (czerwony, gdy zaległe), postęp checklisty.
 - Te same filtry co lista zadań.
