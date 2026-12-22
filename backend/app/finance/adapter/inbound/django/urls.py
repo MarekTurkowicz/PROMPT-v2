@@ -4,6 +4,7 @@ from app.finance.adapter.inbound.django.funding_view import (
     FundingDetailsView,
     OrganizationFundingsView,
 )
+from app.finance.adapter.inbound.django.task_template_view import FundingTaskTemplatesView
 from app.shared.adapter.inbound.django.container import get_container
 
 container = get_container()
@@ -26,5 +27,12 @@ urlpatterns = [
             update_funding=container.update_funding,
         ),
         name="get-funding-details",
+    ),
+    path(
+        "organizations/<int:organization_id>/fundings/<int:funding_id>/templates/",
+        FundingTaskTemplatesView.as_view(
+            get_task_template_list=container.get_task_template_list,
+        ),
+        name="get-funding-task-templates-list",
     ),
 ]

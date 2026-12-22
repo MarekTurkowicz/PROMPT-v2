@@ -5,12 +5,19 @@ from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 
 from app.finance.adapter.outbound.relational_db.mappers.funding_mapper import FundingMapper
+from app.finance.adapter.outbound.relational_db.mappers.task_template_mapper import (
+    TaskTemplateMapper,
+)
 from app.finance.adapter.outbound.relational_db.models.funding import FUNDING_DATES_CONSTRAINT
 from app.finance.adapter.outbound.relational_db.models.funding import Funding as FundingModel
 from app.finance.adapter.outbound.relational_db.models.project_funding import (
     ProjectFunding as ProjectFundingModel,
 )
+from app.finance.adapter.outbound.relational_db.models.task_template import (
+    TaskTemplate as TaskTemplateModel,
+)
 from app.finance.core.domain.entities.funding import Funding as FundingEntity
+from app.finance.core.domain.entities.task_template import TaskTemplate as TaskTemplateEntity
 from app.finance.core.domain.exceptions import (
     FundingInUseError,
     FundingNotFoundError,
@@ -32,6 +39,20 @@ _EDITABLE_FIELDS = [
     "reporting_deadline",
     "description",
 ]
+
+
+@contextmanager
+def _date_conflicts_as_domain_errors(fundings: tuple[FundingEntity, ...]) -> Iterator[None]:
+    try:
+        with transaction.atomic():
+            yield
+    except IntegrityError as error:
+        if FUNDING_DATES_CONSTRAINT in str(error):
+            raise InvalidFundingDatesError(
+                tuple((funding.start_date, funding.end_date) for funding in fundings),
+                "end date must be on or after the start date, which may have just been changed.",
+            ) from error
+        raise
 
 
 class FundingRepository(FundingPort):
@@ -93,16 +114,6 @@ class FundingRepository(FundingPort):
             # Attached between the check and the delete; the whole request is refused.
             raise FundingInUseError from error
 
-
-@contextmanager
-def _date_conflicts_as_domain_errors(fundings: tuple[FundingEntity, ...]) -> Iterator[None]:
-    try:
-        with transaction.atomic():
-            yield
-    except IntegrityError as error:
-        if FUNDING_DATES_CONSTRAINT in str(error):
-            raise InvalidFundingDatesError(
-                tuple((funding.start_date, funding.end_date) for funding in fundings),
-                "end date must be on or after the start date, which may have just been changed.",
-            ) from error
-        raise
+    def get_task_template_list(self, funding_id: int) -> tuple[TaskTemplateEntity, ...]:
+        models = TaskTemplateModel.objects.filter(funding_id=funding_id).order_by("id")
+        return tuple(TaskTemplateMapper.to_entity(model) for model in models)

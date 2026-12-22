@@ -1,6 +1,7 @@
 from typing import Protocol
 
 from app.finance.core.domain.entities.funding import Funding
+from app.finance.core.domain.entities.task_template import TaskTemplate
 from app.shared.core.domain.entity_list_page import EntityListPage
 
 
@@ -25,3 +26,5 @@ class FundingPort(Protocol):
     def get_attached_funding_ids(self, funding_ids: tuple[int, ...]) -> frozenset[int]: ...
 
     def delete_many(self, funding_ids: tuple[int, ...]) -> None: ...
+
+    def get_task_template_list(self, funding_id: int) -> tuple[TaskTemplate, ...]: ...

@@ -1,0 +1,88 @@
+from collections.abc import Callable
+from decimal import Decimal
+
+import pytest
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.response import Response
+
+from app.finance.adapter.inbound.django.task_template_view import FundingTaskTemplatesView
+from app.finance.core.domain.entities.task_template import TaskTemplate
+from app.finance.core.domain.exceptions import FundingNotFoundError
+from app.finance.core.domain.value_objects.due_days import DueDays
+from app.finance.core.ports.api.queries.get_task_template_list_query import GetTaskTemplateListQuery
+from app.finance.tests.api.support import TASK_TEMPLATES_URL, UseCaseFake
+from app.shared.core.ports.api.actor import Actor
+from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
+from app.task.core.domain.value_objects.priority import Priority
+
+CallView = Callable[..., Response]
+
+
+@pytest.fixture
+def template(make_task_template: Callable[..., TaskTemplate]) -> TaskTemplate:
+    return make_task_template(
+        description="Opis",
+        default_priority=Priority(4),
+        default_est_hours=EstimatedHours(Decimal("2.50")),
+        default_due_days=DueDays(30),
+    )
+
+
+@pytest.fixture
+def get_templates(call_view: CallView, use_case: UseCaseFake) -> Callable[..., Response]:
+    view = FundingTaskTemplatesView.as_view(get_task_template_list=use_case)
+
+    def get(authenticated: bool = True) -> Response:
+        return call_view(
+            view, "get", TASK_TEMPLATES_URL, authenticated=authenticated, organization_id=4, funding_id=8
+        )
+
+    return get
+
+
+def test_url_is_nested_under_the_funding() -> None:
+    url = reverse("get-funding-task-templates-list", kwargs={"organization_id": 4, "funding_id": 8})
+
+    assert url == TASK_TEMPLATES_URL
+
+
+def test_returns_task_templates(
+    get_templates: Callable[..., Response], use_case: UseCaseFake, template: TaskTemplate
+) -> None:
+    use_case.result = (template,)
+
+    response = get_templates()
+
+    assert response.status_code == status.HTTP_200_OK
+    assert response.data == {
+        "items": [
+            {
+                "id": 5,
+                "funding_id": 8,
+                "title": "Final report",
+                "description": "Opis",
+                "default_priority": 4,
+                "default_est_hours": "2.50",
+                "default_due_days": 30,
+            }
+        ]
+    }
+    assert use_case.actor == Actor(user_id=4, is_superuser=False)
+    assert use_case.argument == GetTaskTemplateListQuery(organization_id=4, funding_id=8)
+
+
+def test_missing_funding_is_not_found(get_templates: Callable[..., Response], use_case: UseCaseFake) -> None:
+    use_case.error = FundingNotFoundError(8)
+
+    response = get_templates()
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+    assert response.data["code"] == "finance.funding_not_found"
+
+
+def test_requires_authentication(get_templates: Callable[..., Response], use_case: UseCaseFake) -> None:
+    response = get_templates(authenticated=False)
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert use_case.argument is None
