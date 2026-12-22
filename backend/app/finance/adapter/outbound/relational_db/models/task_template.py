@@ -16,13 +16,6 @@ class TaskTemplate(models.Model):
 
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
-    default_status = models.ForeignKey(
-        "app.TaskStatus",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="task_templates",
-    )
     default_priority = models.SmallIntegerField(
         # choices=Priority.choices, default=Priority.MEDIUM
     )

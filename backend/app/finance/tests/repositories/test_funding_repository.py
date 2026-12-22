@@ -16,7 +16,6 @@ from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import FundingInUseError, FundingNotFoundError
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.organization.adapter.outbound.relational_db.models.organization import Organization
-from app.task.adapter.outbound.relational_db.models.task_status import TaskStatus
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 from app.task.core.domain.value_objects.priority import Priority
 
@@ -318,7 +317,6 @@ def test_creates_task_template(
     assert stored.default_priority == 4
     assert stored.default_est_hours == Decimal("2.50")
     assert stored.default_due_days == 7
-    assert stored.default_status_id is None
 
 
 def test_gets_task_templates_by_ids_within_one_funding(
@@ -335,19 +333,14 @@ def test_gets_task_templates_by_ids_within_one_funding(
     assert [template.id for template in templates] == [second.pk, first.pk]
 
 
-def test_updates_task_templates_and_keeps_default_status(
+def test_updates_task_templates(
     repository: FundingRepository,
     organization_model: Organization,
     create_funding_model: CreateFunding,
-    task_status_model: TaskStatus,
 ) -> None:
     funding = create_funding_model(organization_model, "Grant")
     stored = TaskTemplateModel.objects.create(
-        funding=funding,
-        title="Report",
-        default_priority=3,
-        default_due_days=7,
-        default_status=task_status_model,
+        funding=funding, title="Report", default_priority=3, default_due_days=7
     )
     (template,) = repository.get_task_templates_by_ids(funding.pk, (stored.pk,))
 
@@ -360,7 +353,6 @@ def test_updates_task_templates_and_keeps_default_status(
     assert stored.default_priority == 5
     assert stored.default_due_days is None
     assert stored.funding_id == funding.pk
-    assert stored.default_status_id == task_status_model.pk
 
 
 def test_updates_many_task_templates_in_one_query(

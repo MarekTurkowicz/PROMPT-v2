@@ -32,7 +32,6 @@ _EDITABLE_FIELDS = [
 ]
 
 
-# default_status is left out: the domain does not manage it yet, so updates must not clear it.
 _TASK_TEMPLATE_EDITABLE_FIELDS = [
     "title",
     "description",
