@@ -71,6 +71,13 @@ On start the backend applies migrations and creates the default admin account fr
 | Backend API | http://localhost:8000/api/ |
 | Admin panel | http://localhost:8000/admin/ |
 
+### Logs
+
+The backend writes one JSON object per line to stderr (`docker compose logs backend`), with a `request_id`
+that is the same for all lines of one request (`null` outside a request). The response returns it in the
+`X-Request-ID` header. To set your own id, send that header (up to 128 characters: letters, digits, `.`, `_`, `-`).
+Change the level with `LOG_LEVEL` in `.env` (default `INFO`).
+
 ### Tests
 
 ```bash

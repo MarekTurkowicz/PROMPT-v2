@@ -56,6 +56,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "app.shared.adapter.inbound.django.request_id.RequestIdMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -158,6 +159,37 @@ OBJECT_RELATIONAL_DB = {
     "PASSWORD": os.getenv("OR_DB_PASSWORD", DATABASES["default"]["PASSWORD"]),
     "HOST": os.getenv("OR_DB_HOST", DATABASES["default"]["HOST"]),
     "PORT": os.getenv("OR_DB_PORT", DATABASES["default"]["PORT"]),
+}
+
+
+# Logging: one JSON object per line on stderr
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {
+        "request_id": {"()": "app.shared.adapter.inbound.django.log_formatting.RequestIdFilter"},
+        "skip_server_access_lines": {
+            "()": "app.shared.adapter.inbound.django.log_formatting.SkipServerAccessLines"
+        },
+    },
+    "formatters": {
+        "json": {"()": "app.shared.adapter.inbound.django.log_formatting.JsonFormatter"},
+    },
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "json", "filters": ["request_id"]},
+    },
+    "loggers": {
+        "django": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+        "django.server": {
+            "handlers": ["console"],
+            "level": LOG_LEVEL,
+            "filters": ["skip_server_access_lines"],
+            "propagate": False,
+        },
+        "app": {"handlers": ["console"], "level": LOG_LEVEL, "propagate": False},
+    },
 }
 
 

@@ -71,6 +71,13 @@ Przy starcie backend wykonuje migracje i tworzy domyślne konto administratora z
 | API | http://localhost:8000/api/ |
 | Panel administracyjny | http://localhost:8000/admin/ |
 
+### Logi
+
+Backend zapisuje na stderr jeden obiekt JSON w każdej linii (`docker compose logs backend`), z polem `request_id`
+wspólnym dla wszystkich linii jednego żądania (`null` poza żądaniem). Odpowiedź zwraca je w nagłówku
+`X-Request-ID`. Własny identyfikator można przekazać w tym samym nagłówku (do 128 znaków: litery, cyfry, `.`, `_`, `-`).
+Poziom logów ustawia `LOG_LEVEL` w `.env` (domyślnie `INFO`).
+
 ### Testy
 
 ```bash

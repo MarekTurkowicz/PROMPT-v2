@@ -142,6 +142,7 @@ services:
       SECRET_KEY: ${SECRET_KEY}
       DEBUG: ${DEBUG}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     networks:
       - my-network
     healthcheck:

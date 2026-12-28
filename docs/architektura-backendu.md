@@ -224,6 +224,7 @@ app/<module>/
 | `SessionAuthentication` | `shared/adapter/inbound/django/authentication.py` | DRF session authentication that returns 401 (not 403) when there is no session. |
 | `actor_from_request` | `shared/adapter/inbound/django/actor.py` | Makes an `Actor` from `request.user`. |
 | `check_public_endpoints`, `PUBLIC_ENDPOINT_NAMES` | `shared/adapter/inbound/django/checks.py`, `shared/adapter/inbound/django/constants.py` | System check: only the routes in `PUBLIC_ENDPOINT_NAMES` can use `AllowAny`. |
+| `RequestIdMiddleware`, `JsonFormatter`, `RequestIdFilter` | `shared/adapter/inbound/django/request_id.py`, `shared/adapter/inbound/django/log_formatting.py` | JSON logs. All log lines of a request have the same `request_id` (header `X-Request-ID`). |
 
 ## 6. Dependency rules
 
