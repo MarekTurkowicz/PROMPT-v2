@@ -84,6 +84,9 @@ class FakeMemberRepository:
             INVITED_MEMBER_ID, member_entity.user_id, member_entity.organization_id, member_entity.status
         )
 
+    def update_status(self, member_entity: OrganizationMember) -> None:
+        raise AssertionError
+
 
 class FakeUserRepository:
     def get_id_by_email(self, email: str) -> int | None:

@@ -66,6 +66,9 @@ class OrganizationMemberRepositoryFake:
         self.members.append(created)
         return created
 
+    def update_status(self, member_entity: OrganizationMember) -> None:
+        self.members = [member_entity if m.id == member_entity.id else m for m in self.members]
+
     def get_member_page_for_organization(
         self,
         organization_id: int,

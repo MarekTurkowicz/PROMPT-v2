@@ -77,3 +77,6 @@ class OrganizationMemberRepository(OrganizationMemberPort):
             for model in queryset[offset : offset + limit]
         )
         return EntityListPage(items=items, total=total)
+
+    def update_status(self, member_entity: OrganizationMemberEntity) -> None:
+        OrganizationMemberMapper.to_model(member_entity).save(update_fields=["status", "joined_at"])

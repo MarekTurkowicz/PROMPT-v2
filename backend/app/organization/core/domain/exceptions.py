@@ -7,6 +7,7 @@ if TYPE_CHECKING:
     from app.organization.core.domain.entities.organization_member import (
         OrganizationMember,
     )
+    from app.organization.core.domain.enums.member_status import MemberStatus
     from app.organization.core.domain.value_objects.organization_settings import (
         OrganizationSettings,
     )
@@ -114,4 +115,27 @@ class MemberAlreadyExistsError(DomainError):
             f"{account_email} is already in organization {organization_id}.",
             organization_id=organization_id,
             account_email=account_email,
+        )
+
+
+class InvitationNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "organization.invitation_not_found"
+
+    def __init__(self, organization_id: int) -> None:
+        super().__init__(
+            f"No invitation to organization {organization_id}.",
+            organization_id=organization_id,
+        )
+
+
+class InvitationNotPendingError(DomainError):
+    kind = ErrorKind.CONFLICT
+    code = "organization.invitation_not_pending"
+
+    def __init__(self, organization_id: int, status: MemberStatus) -> None:
+        super().__init__(
+            f"The invitation to organization {organization_id} is already answered (status: {status}).",
+            organization_id=organization_id,
+            status=status.value,
         )

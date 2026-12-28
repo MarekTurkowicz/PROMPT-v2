@@ -10,6 +10,7 @@ from app.access.adapter.outbound.relational_db.repositories.user_repository impo
 )
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import get_required_permission
+from app.access.core.application.self_service import is_self_service
 from app.access.core.application.without_permission import get_no_permission_reason
 from app.access.core.ports.spi.db.repositories.organization_access_port import (
     OrganizationAccessPort,
@@ -74,24 +75,28 @@ from app.organization.adapter.outbound.relational_db.repositories.organization_m
 from app.organization.adapter.outbound.relational_db.repositories.organization_repository import (
     OrganizationRepository,
 )
+from app.organization.core.application.accept_invitation_use_case import AcceptInvitationUseCase
 from app.organization.core.application.add_organization_member_use_case import (
     AddOrganizationMemberUseCase,
 )
 from app.organization.core.application.create_organization_use_case import (
     CreateOrganizationUseCase,
 )
+from app.organization.core.application.decline_invitation_use_case import DeclineInvitationUseCase
 from app.organization.core.application.get_organization_member_list_use_case import (
     GetOrganizationMemberListUseCase,
 )
 from app.organization.core.application.update_organization_settings_use_case import (
     UpdateOrganizationSettingsUseCase,
 )
+from app.organization.core.ports.api.accept_invitation_port import AcceptInvitationPort
 from app.organization.core.ports.api.add_organization_member_port import (
     AddOrganizationMemberPort,
 )
 from app.organization.core.ports.api.create_organization_port import (
     CreateOrganizationPort,
 )
+from app.organization.core.ports.api.decline_invitation_port import DeclineInvitationPort
 from app.organization.core.ports.api.get_organization_member_list_port import (
     GetOrganizationMemberListPort,
 )
@@ -161,6 +166,8 @@ class DependenciesContainer:
     create_comment: CreateCommentPort
     update_comment: UpdateCommentPort
     delete_comment: DeleteCommentPort
+    accept_invitation: AcceptInvitationPort
+    decline_invitation: DeclineInvitationPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -263,11 +270,19 @@ class DependenciesContainer:
             member_repository=self.repositories[OrganizationMemberPort],
             authorizer=self.authorizer,
         )
+        self.accept_invitation = AcceptInvitationUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
+        self.decline_invitation = DeclineInvitationUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
 
     def _verify_authorization(self) -> None:
         for name, dependency in vars(self).items():
             execute = getattr(type(dependency), "execute", None)
-            if execute is None:
+            if execute is None or is_self_service(execute):
                 continue
             if get_no_permission_reason(execute) is not None:
                 continue

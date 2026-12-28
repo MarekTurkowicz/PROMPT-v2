@@ -418,6 +418,10 @@ The `Authorizer` does these checks in this sequence:
   If a DRF view uses `AllowAny` and its route name is not in `PUBLIC_ENDPOINT_NAMES`, the check gives an error.
   To add an anonymous endpoint, add its route name to `PUBLIC_ENDPOINT_NAMES`.
 - Authorization: `DependenciesContainer._verify_authorization()` stops the start of Django if a use case has no `requires_permission` and no `without_permission` (refer to section 8).
+  A use case can also have `@self_service` (`access/core/application/self_service.py`): it
+  only reads or changes data of `actor.user_id` and needs no permission, for example
+  `AcceptInvitationUseCase`, because an invited member is not yet active. Such a use case must find
+  the data by `actor.user_id`, not by an id from the client.
 
 ## 11. Procedure: move a model from `api` to `app`
 
