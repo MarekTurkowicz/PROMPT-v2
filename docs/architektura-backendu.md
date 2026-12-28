@@ -8,7 +8,7 @@
 | Related documents | `docs/PRD-promt-2.0.md`, `docs/schemat/warianty/er-1-relacyjny.drawio` |
 
 ---
-Last modified: 21.11.2026
+Last modified: 29.12.2026
 
 ## 1. Purpose and scope
 
@@ -75,6 +75,7 @@ The main rules are:
 - The module `shared` gives the common parts for all modules: errors, abstract classes, `UNSET` and the exception handler (refer to section 5.6).
 - The file `app/dependencies_container.py` connects the ports to the adapters. The core does not know which adapter implements a port (refer to section 8).
 - Each use case checks the permission of the user before it does its work (refer to section 10).
+- Each use case that writes data runs in one database transaction (refer to section 8.1).
 
 ```mermaid
 flowchart LR
@@ -216,6 +217,9 @@ app/<module>/
 | `ApplicationError`, `DomainError` | `shared/core/domain/exceptions.py` | Base classes for all errors. A subclass must have `kind` and `code`. |
 | `ErrorKind` | `shared/core/domain/error_kind.py` | Error kinds: `invalid`, `not_found`, `conflict`, `not_authorized`, `forbidden`. |
 | `BasePort`, `BaseMapper` | `shared/core/ports/spi/db/` | Base interfaces for repositories and mappers. |
+| `UnitOfWork` | `shared/core/ports/spi/unit_of_work.py` | Port for one database transaction. |
+| `read_only` | `shared/core/application/read_only.py` | Marker for a use case that writes no data. |
+| `DjangoUnitOfWork` | `shared/adapter/outbound/relational_db/unit_of_work.py` | `UnitOfWork` with `transaction.atomic`. |
 | `UNSET`, `is_not_unset` | `shared/core/ports/api/unset.py`, `shared/core/utils.py` | Marker for fields that the client did not send. |
 | `Actor` | `shared/core/ports/api/actor.py` | The logged-in user that calls a use case. |
 | `OrganizationScopedCommand` | `shared/core/ports/api/organization_scoped_command.py` | Protocol for a command with `organization_id`. |
@@ -291,22 +295,55 @@ The steps are:
 ## 8. Dependency wiring
 
 The file `app/dependencies_container.py` connects the ports to the adapters:
-1. The dictionary `RELATIONAL_DB_REPOSITORIES` gives one repository class for each outbound port.
+1. The dictionary `RELATIONAL_DB_REPOSITORIES` gives one adapter class for each outbound port: the repositories and `UnitOfWork`.
 2. `DependenciesContainer._create_repositories()` makes one instance of each repository.
 3. `DependenciesContainer._build()` makes one `Authorizer` and the use cases. It gives the repositories and the `Authorizer` to the use cases.
 4. `DependenciesContainer._verify_authorization()` examines each attribute of the container that has the method `execute`.
    It accepts a use case with the decorator `without_permission`.
    If `execute` has none of the two decorators, or a use case with `requires_permission` does not keep an `Authorizer` in `self._authorizer`,
    the container raises `ImproperlyConfigured` and Django does not start.
-5. `ApplicationConfig.ready()` (`app/apps.py`) makes the container when Django starts.
+5. `DependenciesContainer._run_writes_in_unit_of_work()` puts the method `execute` of each use case in a `UnitOfWork`.
+   It does not do this for a use case with the marker `@read_only` (refer to section 8.1).
+6. `ApplicationConfig.ready()` (`app/apps.py`) makes the container when Django starts.
    It also registers the system check `check_public_endpoints` (refer to section 10.3).
-6. The module `urls.py` gets the container with `get_container()`.
+7. The module `urls.py` gets the container with `get_container()`.
    It gives each use case to a view through `as_view()`.
 
 The container is made one time. Do not give data from a request to the constructor of a use case.
 
 To use a different database variant, make a different dictionary of repositories.
 The use cases and the domain do not change.
+
+### 8.1 Transactions
+
+One write use case is one transaction. If `execute` raises an error, the database keeps no change from that call.
+
+The rules are:
+- The port `UnitOfWork` has one method: `run(work)`. It commits when `work` returns. It rolls back when `work` raises an error.
+- The container applies the port. Use cases, views and repositories do not open a transaction for a use case.
+- A use case writes data unless its `execute` has the marker `@read_only`. Thus a new use case gets a transaction
+  when you add it to the container. If you forget the marker on a read use case, the only effect is an unnecessary transaction.
+- The permission check runs in the same transaction.
+- If a use case calls a different use case, the second one joins the transaction. Do not catch an error from the second use case.
+  Example: `AddOrganizationMemberUseCase` calls `CreateNotificationUseCase`. If the notification fails,
+  the database keeps no member and no activity log entry.
+- An adapter can call `work` again after a temporary database error. Thus `work` must only change the database.
+  Do not send an e-mail or call an external service in `work`.
+- A transaction does not stop two requests that run at the same time from reading the same old data.
+  For such a rule, use a database constraint or a lock.
+- `DeleteOldActivityLogsUseCase` has no `execute`, thus it has no transaction. Each delete is complete for one organization,
+  and the next run deletes the remaining entries.
+
+The adapter for each database variant:
+
+| Variant | Adapter | How it works | Status |
+|---|---|---|---|
+| Relational | `DjangoUnitOfWork` | `transaction.atomic`. The repositories use the Django connection of the thread. A nested call makes a savepoint. | Available. |
+| Object-relational | psycopg2 | The adapter owns one connection for each request thread, with `autocommit` off. The repositories of this variant get the connection from the adapter. `with connection:` commits or rolls back. A nested call uses the open transaction. | Design only. |
+| Document | MongoDB | The adapter starts a `ClientSession` and calls `session.with_transaction`. It keeps the session in a `ContextVar`. The repositories of this variant give that `session` to each operation. A nested call uses the open session. A transaction needs a replica set. `docker-compose.yml` has the replica set `rs0`. | Design only. |
+
+`with_transaction` can call `work` again after a temporary error. This is the reason why the port has `run(work)`
+and not a context manager: a context manager cannot run its block a second time.
 
 ## 9. Error handling
 
@@ -444,6 +481,7 @@ The `Authorizer` does these checks in this sequence:
 5. Write the methods in the repository.
 6. Write the use case in `core/application/`. Get the `Authorizer` in the constructor and keep it in `self._authorizer`.
    Put the decorator `@requires_permission(PermissionEnum.<VALUE>)` on `execute`, or `@without_permission("<reason>")` if it needs no permission.
+   If the use case writes no data, also put `@read_only` above it. A write use case needs no code for the transaction.
 7. Write the domain errors in `core/domain/exceptions.py`. Set `kind` and `code` for each error.
 8. Add the use case to `DependenciesContainer`. Give it `self.authorizer`.
 9. Write the deserializer and the view in `adapter/inbound/django/`. The view calls `execute(actor_from_request(request), command)`.
@@ -455,7 +493,7 @@ The `Authorizer` does these checks in this sequence:
 | # | Gap | Effect |
 |---|---|---|
 | 1 | The directory `app/migrations` has no migration in git. | Run `python manage.py makemigrations app` before the first start. |
-| 2 | The use cases do not use transactions (#161). | A process with many steps can save part of the data after an error. Example: the member is invited, but the notification is not saved. |
+| 2 | `UnitOfWork` has an adapter only for the relational variant (refer to section 8.1). | The other variants must add their adapter before they write data. |
 | 3 | The frontend has no notification templates (`locales/<lang>/notifications.json`, key `entity_type.action`). | The API returns the template key and the params, but no text is shown. |
 | 4 | `DependenciesContainer.repositories` has the type `dict[type, Any]`. | `mypy` cannot check the types of the repositories. |
 | 5 | The directories `object_relational_db` and `nonrelational_db` are empty. | Only the relational variant is available. |
