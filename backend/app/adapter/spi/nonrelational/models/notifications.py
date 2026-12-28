@@ -4,48 +4,35 @@ from app.adapter.spi.nonrelational.models._schema import (
     DATE,
     LONG,
     OPT_DATE,
-    OPT_LONG,
-    OPT_STRING,
-    PRESENT_ID,
-    PRESENT_STRING,
     CollectionSpec,
     document,
     enum,
-    is_set,
     nullable,
 )
 
-NOTIFICATION_KINDS = ["event", "due_soon", "overdue", "alert"]
+NOTIFICATION_REASONS = ["activity", "mention", "reminder", "manual_reminder"]
 RETENTION_SECONDS = 180 * 24 * 60 * 60
 
+# Intended shard key (sharding is not configured): recipient_member_id. Every inbox query
+# filters by it, and a unique index on a sharded collection has to start with it.
 NOTIFICATIONS = CollectionSpec(
     name="notifications",
     schema=document(
         {
-            "recipient_user_id": LONG,
-            "organization_id": OPT_LONG,
-            "activity_id": OPT_LONG,  # Historical reference; the log may expire through TTL.
-            "kind": enum(NOTIFICATION_KINDS),
-            "dedup_key": OPT_STRING,
+            "recipient_member_id": LONG,
+            "activity_id": LONG,  # Historical reference; the log may expire through TTL.
+            "reason": enum(NOTIFICATION_REASONS),
             "content": nullable("object"),
+            "seen_at": OPT_DATE,
             "read_at": OPT_DATE,
             "created_at": DATE,
         }
     ),
-    rules=[{"$eq": [{"$eq": ["$kind", "event"]}, is_set("$activity_id")]}],
     indexes=[
-        IndexModel(
-            [("recipient_user_id", 1), ("activity_id", 1)],
-            unique=True,
-            partialFilterExpression={"activity_id": PRESENT_ID},
-        ),
-        IndexModel(
-            [("recipient_user_id", 1), ("dedup_key", 1)],
-            unique=True,
-            partialFilterExpression={"dedup_key": PRESENT_STRING},
-        ),
-        IndexModel([("recipient_user_id", 1), ("read_at", 1), ("created_at", -1)]),
-        IndexModel([("recipient_user_id", 1), ("created_at", -1)]),
+        IndexModel([("recipient_member_id", 1), ("activity_id", 1)], unique=True),
+        IndexModel([("recipient_member_id", 1), ("seen_at", 1)]),
+        IndexModel([("recipient_member_id", 1), ("read_at", 1), ("created_at", -1)]),
+        IndexModel([("recipient_member_id", 1), ("created_at", -1)]),
         IndexModel([("created_at", 1)], expireAfterSeconds=RETENTION_SECONDS),
     ],
 )
