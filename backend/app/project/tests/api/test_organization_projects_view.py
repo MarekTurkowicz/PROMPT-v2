@@ -25,6 +25,7 @@ class AuthenticatedUser:
     is_authenticated = True
     pk = 4
     is_superuser = False
+    is_staff = False
 
 
 class ListProjectsFake:

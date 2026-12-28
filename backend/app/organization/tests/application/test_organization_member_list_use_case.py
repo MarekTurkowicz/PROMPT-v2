@@ -53,7 +53,11 @@ def _use_case(
         organization_repository=OrganizationRepositoryFake(organization),
         member_repository=members,
         authorizer=Authorizer(
-            AccessRepositoryFake(OrganizationAccess(is_active_member=True, permissions=permissions))
+            AccessRepositoryFake(
+                OrganizationAccess(
+                    is_active_member=True, permissions=permissions, is_organization_active=True
+                )
+            )
         ),
     )
     return use_case, members

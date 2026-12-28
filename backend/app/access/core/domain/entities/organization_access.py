@@ -7,3 +7,4 @@ from app.access.core.domain.enums.permission_enum import PermissionEnum
 class OrganizationAccess:
     is_active_member: bool
     permissions: frozenset[PermissionEnum]
+    is_organization_active: bool

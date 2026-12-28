@@ -8,4 +8,4 @@ def get_actor(request: Request) -> Actor:
     user = request.user
     if not user.is_authenticated:
         raise NotAuthenticated()
-    return Actor(user_id=user.pk, is_superuser=user.is_superuser)
+    return Actor(user_id=user.pk, is_superuser=user.is_superuser, is_staff=user.is_staff)

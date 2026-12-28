@@ -3,6 +3,8 @@ from app.access.core.domain.exceptions import (
     AccessDeniedError,
     InactiveMembershipError,
     OrganizationAccessNotFoundError,
+    OrganizationBlockedError,
+    StaffRequiredError,
 )
 from app.access.core.ports.spi.db.repositories.organization_access_port import (
     OrganizationAccessPort,
@@ -26,5 +28,11 @@ class Authorizer:
             raise OrganizationAccessNotFoundError(organization_id)
         if not access.is_active_member:
             raise InactiveMembershipError(actor.user_id, organization_id)
+        if not access.is_organization_active:
+            raise OrganizationBlockedError(organization_id)
         if permission not in access.permissions:
             raise AccessDeniedError(actor.user_id, permission, organization_id)
+
+    def authorize_staff(self, actor: Actor) -> None:
+        if not (actor.is_staff or actor.is_superuser):
+            raise StaffRequiredError(actor.user_id)

@@ -38,7 +38,11 @@ class FakeAccessRepository:
         self.permissions = permissions
 
     def get_organization_access(self, user_id: int, organization_id: int) -> OrganizationAccess:
-        return OrganizationAccess(is_active_member=True, permissions=self.permissions)
+        return OrganizationAccess(
+            is_organization_active=True,
+            is_active_member=True,
+            permissions=self.permissions,
+        )
 
 
 def use_case(
