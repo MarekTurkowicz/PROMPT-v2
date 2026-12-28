@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
 
+from app.shared.core.domain.value_objects.email import Email
+
 
 # TODO Do przerzucenia do domeny
 class UserManager(BaseUserManager["User"]):
@@ -17,7 +19,7 @@ class UserManager(BaseUserManager["User"]):
 
     @classmethod
     def normalize_email(cls, email: str | None) -> str:
-        return super().normalize_email(email).strip().lower()
+        return Email.normalize(super().normalize_email(email))
 
     def get_by_natural_key(self, username: str | None) -> User:
         # used by authenticate(), the admin login and createsuperuser

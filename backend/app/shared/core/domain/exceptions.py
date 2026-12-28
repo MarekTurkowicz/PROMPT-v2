@@ -53,3 +53,10 @@ class InvalidPositionError(InvalidValueError):
 
     def __init__(self, value: object, msg: str) -> None:
         super().__init__("position", value, msg)
+
+
+class InvalidEmailError(InvalidValueError):
+    code = "shared.invalid_email"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("email", value, msg)

@@ -9,6 +9,7 @@ from app.organization.adapter.outbound.relational_db.repositories.organization_m
     OrganizationMemberRepository,
 )
 from app.organization.core.domain.enums.member_status import MemberStatus
+from app.shared.core.domain.value_objects.email import Email
 
 
 def _member(
@@ -34,7 +35,7 @@ def test_returns_members_sorted_by_name_with_account_data() -> None:
     assert [item.member.id for item in page.items] == [nowak.pk, zielinska.pk]
     first = page.items[0]
     assert (first.first_name, first.last_name, first.account_email) == ("Jan", "Nowak", "jan@example.com")
-    assert first.member.email == "jan@acme.pl"
+    assert first.member.email == Email("jan@acme.pl")
 
 
 @pytest.mark.django_db

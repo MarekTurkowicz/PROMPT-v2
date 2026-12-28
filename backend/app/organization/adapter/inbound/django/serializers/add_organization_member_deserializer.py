@@ -1,9 +1,7 @@
 from rest_framework import serializers
 
-from app.access.core.domain.constants import EMAIL_MAX_LENGTH
 from app.organization.core.domain.constants import (
     MEMBER_AVATAR_URL_MAX_LENGTH,
-    MEMBER_EMAIL_MAX_LENGTH,
     MEMBER_JOB_TITLE_MAX_LENGTH,
     MEMBER_PHONE_MAX_LENGTH,
 )
@@ -13,13 +11,8 @@ from app.organization.core.ports.api.commands.add_organization_member_command im
 
 
 class AddOrganizationMemberDeserializer(serializers.Serializer[AddOrganizationMemberCommand]):
-    account_email = serializers.EmailField(max_length=EMAIL_MAX_LENGTH)
-    email = serializers.EmailField(
-        required=False,
-        allow_null=True,
-        allow_blank=True,
-        max_length=MEMBER_EMAIL_MAX_LENGTH,
-    )
+    account_email = serializers.EmailField()
+    email = serializers.EmailField(required=False, allow_null=True, allow_blank=True)
     phone = serializers.CharField(
         required=False,
         allow_null=True,

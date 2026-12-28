@@ -84,5 +84,6 @@ class OrganizationMemberRepositoryFake:
 
 
 def _matches(item: MemberListItem, search: str) -> bool:
-    fields = (item.first_name, item.last_name, item.account_email, item.member.email, item.member.job_title)
+    email = item.member.email.value if item.member.email else None
+    fields = (item.first_name, item.last_name, item.account_email, email, item.member.job_title)
     return all(any(word in value.lower() for value in fields if value) for word in search.split())

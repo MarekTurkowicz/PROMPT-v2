@@ -28,6 +28,7 @@ from app.organization.core.ports.spi.db.repositories.organization_member_port im
 from app.organization.core.ports.spi.db.repositories.organization_port import (
     OrganizationPort,
 )
+from app.shared.core.domain.value_objects.email import Email
 from app.shared.core.ports.api.actor import Actor
 
 
@@ -66,7 +67,7 @@ class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
             organization_id=command.organization_id,
             user_id=user_id,
             status=MemberStatus.INVITED,
-            email=command.email,
+            email=Email(command.email) if command.email is not None else None,
             phone=command.phone,
             job_title=command.job_title,
             avatar_url=command.avatar_url,
