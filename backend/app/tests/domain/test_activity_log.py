@@ -17,3 +17,13 @@ from app.activity.core.domain.entities.activity_log import ActivityLog
 )
 def test_entries_older_than_six_months_are_deletable(now: datetime, cutoff: datetime) -> None:
     assert ActivityLog.deletable_before(now) == cutoff
+
+
+def test_organization_retention_overrides_the_default() -> None:
+    now = datetime(2026, 3, 31, 10, tzinfo=UTC)
+    assert ActivityLog.deletable_before(now, 1) == datetime(2026, 2, 28, 10, tzinfo=UTC)
+
+
+def test_retention_longer_than_the_calendar_deletes_nothing() -> None:
+    now = datetime(2026, 3, 31, 10, tzinfo=UTC)
+    assert ActivityLog.deletable_before(now, 1_000_000) == datetime.min.replace(tzinfo=UTC)

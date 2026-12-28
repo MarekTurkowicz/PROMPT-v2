@@ -24,12 +24,15 @@ class ActivityLog:
         object.__setattr__(self, "changes", MappingProxyType(dict(self.changes)))
 
     @staticmethod
-    def deletable_before(now: datetime) -> datetime:
-        return _months_before(now, ACTIVITY_RETENTION_MONTHS)
+    def deletable_before(now: datetime, retention_months: int | None = None) -> datetime:
+        months = ACTIVITY_RETENTION_MONTHS if retention_months is None else retention_months
+        return _months_before(now, months)
 
 
 def _months_before(moment: datetime, months: int) -> datetime:
     year, month_index = divmod(moment.year * 12 + moment.month - 1 - months, 12)
+    if year < datetime.min.year:
+        return datetime.min.replace(tzinfo=moment.tzinfo)
     month = month_index + 1
     day = min(moment.day, calendar.monthrange(year, month)[1])
     return moment.replace(year=year, month=month, day=day)

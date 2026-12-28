@@ -39,3 +39,21 @@ def test_deletes_expired_entries_in_every_organization(capsys: pytest.CaptureFix
 
     assert sorted(ActivityLogModel.objects.values_list("pk", flat=True)) == sorted(kept)
     assert "Deleted 2 activity log entries" in capsys.readouterr().out
+
+
+def test_each_organization_keeps_its_own_number_of_months(capsys: pytest.CaptureFixture[str]) -> None:
+    short = int(Organization.objects.create(name="Short", settings={"activity_retention_months": 1}).pk)
+    default = int(Organization.objects.create(name="Default").pk)
+    long = int(Organization.objects.create(name="Long", settings={"activity_retention_months": 12}).pk)
+    add_entry(short, age_in_days=45)
+    add_entry(default, age_in_days=200)
+    kept = [
+        add_entry(short, age_in_days=20),
+        add_entry(default, age_in_days=45),
+        add_entry(long, age_in_days=200),
+    ]
+
+    call_command("delete_old_activity")
+
+    assert sorted(ActivityLogModel.objects.values_list("pk", flat=True)) == sorted(kept)
+    assert "Deleted 2 activity log entries" in capsys.readouterr().out

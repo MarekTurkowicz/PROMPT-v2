@@ -14,8 +14,9 @@ class DeleteOldActivityLogsUseCase(DeleteOldActivityLogsPort):
         self._organization_repository = organization_repository
 
     def delete_expired(self, now: datetime) -> int:
-        cutoff = ActivityLog.deletable_before(now)
-        return sum(
-            self._activity_log_repository.delete_older_than(organization_id, cutoff)
-            for organization_id in self._organization_repository.get_all_ids()
-        )
+        deleted = 0
+        for organization in self._organization_repository.get_all():
+            assert organization.id is not None
+            cutoff = ActivityLog.deletable_before(now, organization.settings.activity_retention_months)
+            deleted += self._activity_log_repository.delete_older_than(organization.id, cutoff)
+        return deleted

@@ -36,8 +36,8 @@ INVITED_MEMBER_ID = 9
 
 
 class FakeOrganizationRepository:
-    def get_all_ids(self) -> list[int]:
-        return [ORGANIZATION_ID]
+    def get_all(self) -> list[Organization]:
+        raise AssertionError
 
     def exists_by_tax_id(self, tax_id: str) -> bool:
         return False

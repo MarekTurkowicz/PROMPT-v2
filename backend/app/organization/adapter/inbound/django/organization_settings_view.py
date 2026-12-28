@@ -27,6 +27,7 @@ class OrganizationSettingsView(APIView):
                 "timezone": organization.settings.timezone,
                 "currency": organization.settings.currency,
                 "priority_levels": None if levels is None else list(levels),
+                "activity_retention_months": organization.settings.activity_retention_months,
             },
             status=status.HTTP_200_OK,
         )

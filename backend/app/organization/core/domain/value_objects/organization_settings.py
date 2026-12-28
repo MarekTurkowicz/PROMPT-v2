@@ -13,8 +13,12 @@ class OrganizationSettings:
     timezone: str | None
     currency: str | None
     priority_levels: Sequence[str] | None
+    activity_retention_months: int | None = None
 
     def __post_init__(self) -> None:
+        months = self.activity_retention_months
+        if months is not None and months < 1:
+            raise InvalidOrganizationSettingsStateError(self, "activity_retention_months must be at least 1.")
         levels = self.priority_levels
         if levels is None:
             return
