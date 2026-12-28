@@ -90,12 +90,14 @@ domeny, tak samo jak w wariancie obiektowo-relacyjnym.
 Celowe różnice:
 
 - zmiany Z1–Z14 z PRD 2.1 §7.3 są już w MongoDB, a w PostgreSQL czekają na #85;
-- pola z #72 (`notifications.kind`, `dedup_key`, `organization_id`, `projects.health`,
-  `groups.code`) czekają na decyzję zespołu (#132);
+- pola z #72 (`projects.health`, `groups.code`) czekają na decyzję zespołu (#132);
 - MongoDB nie ma kluczy obcych ani reguł usuwania (pilnuje ich serwis), osadza tabele zależne
   w dokumentach i trzyma kopie (`organization_id`, `status_category`, `display_name`,
   odwołania w `time_entries` i `expenses`, `ancestor_ids`);
-- kwota to `{value, currency}`, a odbiorca powiadomienia to `recipient_user_id` (PRD 2.1 §6.2, §7.2);
+- kwota to `{value, currency}`, a odbiorca powiadomienia to członek organizacji
+  `recipient_member_id` (przyszły klucz shardingu) z powodem `reason`;
+- powiadomienie w MongoDB ma już odbiorcę-członka, `reason` i `seen_at` (#160); w PostgreSQL ten model
+  wprowadza #151, a `reason` i `created_at` są tylko w MongoDB;
 - TTL usuwa powiadomienia po 180 dniach i wpisy historii z `expires_at`; w PostgreSQL retencję
   wykonuje osobne polecenie.
 Inicjalizacja schematu nie wdraża serwisów, repozytoriów, UoW ani przełączania `DATA_BACKEND`.
