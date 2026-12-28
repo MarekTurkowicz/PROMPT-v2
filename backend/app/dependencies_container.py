@@ -1,3 +1,5 @@
+from collections.abc import Callable
+from functools import wraps
 from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured
@@ -116,6 +118,9 @@ from app.project.core.ports.api.get_organization_project_list_port import (
     GetOrganizationProjectListPort,
 )
 from app.project.core.ports.spi.db.repositories.project_port import ProjectPort
+from app.shared.adapter.outbound.relational_db.unit_of_work import DjangoUnitOfWork
+from app.shared.core.application.read_only import is_read_only
+from app.shared.core.ports.spi.unit_of_work import UnitOfWork
 from app.task.adapter.outbound.relational_db.repositories.task_repository import (
     TaskRepository,
 )
@@ -137,7 +142,16 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     ActivityLogPort: ActivityLogRepository,
     ProjectPort: ProjectRepository,
     CommentPort: CommentRepository,
+    UnitOfWork: DjangoUnitOfWork,
 }
+
+
+def _in_unit_of_work(unit_of_work: UnitOfWork, execute: Callable[..., Any]) -> Callable[..., Any]:
+    @wraps(execute)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        return unit_of_work.run(lambda: execute(*args, **kwargs))
+
+    return wrapper
 
 
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
@@ -167,6 +181,7 @@ class DependenciesContainer:
         self._create_repositories()
         self._build()
         self._verify_authorization()
+        self._run_writes_in_unit_of_work()
 
     def _create_repositories(self) -> None:
         self.repositories = {port: repository() for port, repository in RELATIONAL_DB_REPOSITORIES.items()}
@@ -281,3 +296,11 @@ class DependenciesContainer:
                     f"Use case '{name}' ({type(dependency).__name__}) must keep the Authorizer in "
                     f"self._authorizer."
                 )
+
+    def _run_writes_in_unit_of_work(self) -> None:
+        unit_of_work: UnitOfWork = self.repositories[UnitOfWork]
+        for dependency in vars(self).values():
+            execute = getattr(dependency, "execute", None)
+            if execute is None or is_read_only(execute):
+                continue
+            dependency.execute = _in_unit_of_work(unit_of_work, execute)
