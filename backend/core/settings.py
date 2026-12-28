@@ -182,6 +182,32 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
+# E-mail is optional (PRD §10): with EMAIL_ENABLED off nothing is sent and SMTP needs no configuration.
+EMAIL_ENABLED = os.getenv("EMAIL_ENABLED", "False").lower() == "true"
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL") or "promt@localhost"
+
+# The env keys keep the classic Django names, but the EMAIL_* settings are deprecated in favour of MAILERS.
+_email_backend = os.getenv("EMAIL_BACKEND") or "django.core.mail.backends.console.EmailBackend"
+_smtp_options = {
+    "host": os.getenv("EMAIL_HOST") or "localhost",
+    "port": int(os.getenv("EMAIL_PORT") or "587"),
+    "username": os.getenv("EMAIL_HOST_USER", ""),
+    "password": os.getenv("EMAIL_HOST_PASSWORD", ""),
+    "use_tls": (os.getenv("EMAIL_USE_TLS") or "True").lower() == "true",
+    "timeout": 10,
+}
+MAILERS = {
+    "default": {
+        "BACKEND": _email_backend,
+        # other backends reject the SMTP options
+        "OPTIONS": _smtp_options if _email_backend == "django.core.mail.backends.smtp.EmailBackend" else {},
+    },
+}
+
+# Links in e-mails point to the frontend.
+FRONTEND_URL = (os.getenv("FRONTEND_URL") or f"http://localhost:{FRONTEND_PORT}").rstrip("/")
+
+
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 

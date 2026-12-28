@@ -14,5 +14,7 @@ PUBLIC_ENDPOINT_NAMES = frozenset(
     {
         "access-csrf",
         "access-login",
+        "access-password-reset",
+        "access-password-reset-confirm",
     }
 )

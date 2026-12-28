@@ -2,17 +2,38 @@ from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured
 
+from app.access.adapter.outbound.mail.django_password_reset_mail import (
+    DjangoPasswordResetMail,
+)
 from app.access.adapter.outbound.relational_db.repositories.organization_access_repository import (
     OrganizationAccessRepository,
+)
+from app.access.adapter.outbound.relational_db.repositories.password_reset_repository import (
+    PasswordResetRepository,
 )
 from app.access.adapter.outbound.relational_db.repositories.user_repository import (
     UserRepository,
 )
 from app.access.core.application.authorizer import Authorizer
+from app.access.core.application.confirm_password_reset_use_case import (
+    ConfirmPasswordResetUseCase,
+)
+from app.access.core.application.request_password_reset_use_case import (
+    RequestPasswordResetUseCase,
+)
 from app.access.core.application.requires_permission import get_required_permission
 from app.access.core.application.without_permission import get_no_permission_reason
+from app.access.core.ports.api.confirm_password_reset_port import (
+    ConfirmPasswordResetPort,
+)
+from app.access.core.ports.api.request_password_reset_port import (
+    RequestPasswordResetPort,
+)
 from app.access.core.ports.spi.db.repositories.organization_access_port import (
     OrganizationAccessPort,
+)
+from app.access.core.ports.spi.db.repositories.password_reset_port import (
+    PasswordResetPort,
 )
 from app.access.core.ports.user_port import UserPort
 from app.activity.adapter.outbound.relational_db.repositories.activity_log_repository import (
@@ -137,7 +158,11 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     ActivityLogPort: ActivityLogRepository,
     ProjectPort: ProjectRepository,
     CommentPort: CommentRepository,
+    PasswordResetPort: PasswordResetRepository,
 }
+
+# Use cases for callers who are not logged in, so there is no permission to check.
+PUBLIC_USE_CASES = (RequestPasswordResetUseCase, ConfirmPasswordResetUseCase)
 
 
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
@@ -161,6 +186,8 @@ class DependenciesContainer:
     create_comment: CreateCommentPort
     update_comment: UpdateCommentPort
     delete_comment: DeleteCommentPort
+    request_password_reset: RequestPasswordResetPort
+    confirm_password_reset: ConfirmPasswordResetPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -263,11 +290,18 @@ class DependenciesContainer:
             member_repository=self.repositories[OrganizationMemberPort],
             authorizer=self.authorizer,
         )
+        self.request_password_reset = RequestPasswordResetUseCase(
+            repository=self.repositories[PasswordResetPort],
+            mail=DjangoPasswordResetMail(),
+        )
+        self.confirm_password_reset = ConfirmPasswordResetUseCase(
+            repository=self.repositories[PasswordResetPort],
+        )
 
     def _verify_authorization(self) -> None:
         for name, dependency in vars(self).items():
             execute = getattr(type(dependency), "execute", None)
-            if execute is None:
+            if execute is None or isinstance(dependency, PUBLIC_USE_CASES):
                 continue
             if get_no_permission_reason(execute) is not None:
                 continue

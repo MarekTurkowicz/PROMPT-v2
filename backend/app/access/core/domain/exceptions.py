@@ -11,6 +11,22 @@ class InvalidCredentialsError(DomainError):
         super().__init__("Invalid email or password.")
 
 
+class InvalidPasswordResetTokenError(DomainError):
+    kind = ErrorKind.INVALID
+    code = "access.invalid_password_reset_token"
+
+    def __init__(self) -> None:
+        super().__init__("The password reset link is invalid or has expired.")
+
+
+class WeakPasswordError(DomainError):
+    kind = ErrorKind.INVALID
+    code = "access.weak_password"
+
+    def __init__(self, messages: list[str]) -> None:
+        super().__init__(" ".join(messages), messages=messages)
+
+
 class AccessDeniedError(DomainError):
     kind = ErrorKind.FORBIDDEN
     code = "access.access_denied"
