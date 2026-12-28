@@ -1,5 +1,5 @@
 from app.finance.core.domain.enums.funding_type import FundingType
-from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Table
+from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Index, Table
 
 FUNDING_TYPE = EnumType.from_enum("funding_type_t", FundingType)
 
@@ -25,3 +25,5 @@ CREATE TABLE funding (
 )
 """,
 )
+
+FUNDING_INDEXES = (Index("funding_organization_id_ix", "funding", "organization_id"),)

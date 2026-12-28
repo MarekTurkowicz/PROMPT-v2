@@ -1,4 +1,4 @@
-from app.shared.adapter.outbound.object_relational_db.objects import Table
+from app.shared.adapter.outbound.object_relational_db.objects import Index, Table
 
 # NULLS NOT DISTINCT (PostgreSQL 15+): the same role twice for the whole organization is a duplicate.
 ROLE_ASSIGNMENT = Table(
@@ -17,4 +17,10 @@ CREATE TABLE role_assignment (
     CONSTRAINT role_assignment_unique UNIQUE NULLS NOT DISTINCT (role_id, member_id, group_id, project_id)
 )
 """,
+)
+
+ROLE_ASSIGNMENT_INDEXES = (
+    Index("role_assignment_member_id_ix", "role_assignment", "member_id"),
+    Index("role_assignment_group_id_ix", "role_assignment", "group_id"),
+    Index("role_assignment_project_id_ix", "role_assignment", "project_id"),
 )

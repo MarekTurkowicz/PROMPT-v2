@@ -1,6 +1,6 @@
 from app.project.core.domain.enums.status_category import StatusCategory
 from app.project.core.domain.value_objects.color import Color
-from app.shared.adapter.outbound.object_relational_db.objects import Domain, EnumType, Statement, Table
+from app.shared.adapter.outbound.object_relational_db.objects import Domain, EnumType, Index, Statement, Table
 
 STATUS_CATEGORY = EnumType.from_enum("status_category_t", StatusCategory)
 
@@ -33,3 +33,5 @@ CREATE UNIQUE INDEX task_status_one_default_in_org ON task_status (organization_
     WHERE is_default AND project_id IS NULL
 """,
 )
+
+TASK_STATUS_INDEXES = (Index("task_status_project_id_ix", "task_status", "project_id"),)

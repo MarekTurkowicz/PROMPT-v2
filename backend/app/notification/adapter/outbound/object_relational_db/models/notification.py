@@ -1,4 +1,4 @@
-from app.shared.adapter.outbound.object_relational_db.objects import Table
+from app.shared.adapter.outbound.object_relational_db.objects import Index, Table
 
 NOTIFICATION = Table(
     name="notification",
@@ -13,4 +13,9 @@ CREATE TABLE notification (
     CONSTRAINT notification_activity_recipient_unique UNIQUE (activity_id, recipient_id)
 )
 """,
+)
+
+NOTIFICATION_INDEXES = (
+    Index("notification_recipient_id_ix", "notification", "recipient_id"),
+    Index("notification_unread_ix", "notification", "recipient_id", where="read_at IS NULL"),
 )

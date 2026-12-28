@@ -1,5 +1,5 @@
 from app.organization.core.domain.enums.member_status import MemberStatus
-from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Table
+from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Index, Table
 
 MEMBER_STATUS = EnumType.from_enum("member_status_t", MemberStatus)
 
@@ -21,3 +21,5 @@ CREATE TABLE organization_member (
 )
 """,
 )
+
+ORGANIZATION_MEMBER_INDEXES = (Index("organization_member_user_id_ix", "organization_member", "user_id"),)

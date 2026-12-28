@@ -1,4 +1,4 @@
-from app.shared.adapter.outbound.object_relational_db.objects import Domain, Table
+from app.shared.adapter.outbound.object_relational_db.objects import Domain, Index, Table
 from app.task.core.domain.value_objects.hours import Hours
 
 HOURS = Domain.from_value_object("hours_d", "numeric(5,2)", Hours)
@@ -20,3 +20,5 @@ CREATE TABLE time_entry (
 )
 """,
 )
+
+TIME_ENTRY_INDEXES = (Index("time_entry_assignment_ix", "time_entry", "assignment_id, started_at"),)

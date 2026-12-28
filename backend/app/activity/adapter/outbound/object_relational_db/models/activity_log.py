@@ -1,6 +1,6 @@
 from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
-from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Statement, Table
+from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Index, Statement, Table
 
 ENTITY_TYPE = EnumType.from_enum("entity_type_t", EntityType)
 
@@ -51,4 +51,10 @@ ACTIVITY_LOG_NO_TRUNCATE = Statement(
 CREATE TRIGGER activity_log_no_truncate BEFORE TRUNCATE ON activity_log
     FOR EACH STATEMENT EXECUTE FUNCTION activity_log_guard()
 """,
+)
+
+ACTIVITY_LOG_INDEXES = (
+    Index("activity_log_actor_id_ix", "activity_log", "actor_id"),
+    Index("activity_log_entity_ix", "activity_log", "entity_type, entity_id, created_at"),
+    Index("activity_log_org_ix", "activity_log", "organization_id, created_at"),
 )

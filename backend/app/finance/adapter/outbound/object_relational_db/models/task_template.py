@@ -1,5 +1,5 @@
 from app.finance.core.domain.value_objects.due_days import DueDays
-from app.shared.adapter.outbound.object_relational_db.objects import Domain, Table
+from app.shared.adapter.outbound.object_relational_db.objects import Domain, Index, Table
 
 DUE_DAYS = Domain.from_value_object("due_days_d", "integer", DueDays)
 
@@ -19,4 +19,9 @@ CREATE TABLE task_template (
     mandatory          boolean NOT NULL
 )
 """,
+)
+
+TASK_TEMPLATE_INDEXES = (
+    Index("task_template_funding_id_ix", "task_template", "funding_id"),
+    Index("task_template_default_status_id_ix", "task_template", "default_status_id"),
 )

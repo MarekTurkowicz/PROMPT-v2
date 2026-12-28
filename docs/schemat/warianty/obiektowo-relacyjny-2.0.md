@@ -46,12 +46,12 @@ Jedyny wyjątek to trigger append-only na `activity_log`. Nie odrzuca żadnego w
 | `app/<moduł>/core/domain/constants.py` | liczby i wzorce reguł modułu w jednym miejscu |
 | `app/<moduł>/core/domain/value_objects/<element>.py` | obiekty wartości z regułami wspólnymi dla wszystkich baz: atrybuty `MIN`, `MAX`, `GREATER_THAN`, `MIN_LENGTH`, `PATTERN` (wartości z `constants.py`) i ich sprawdzenie |
 | `app/<moduł>/core/domain/enums/<enum>.py` | enumy (`StrEnum`) |
-| `app/shared/adapter/outbound/object_relational_db/objects.py` | bloki `EnumType`, `Domain`, `Statement`, `Table`; `value_rule`, `missing_dependencies` |
+| `app/shared/adapter/outbound/object_relational_db/objects.py` | bloki `EnumType`, `Domain`, `Statement`, `Table`, `Index`; `value_rule`, `missing_dependencies` |
 | `app/shared/.../object_relational_db/migrate.py` | `connect` (z `settings.OBJECT_RELATIONAL_DB`), `apply_migrations` (tabela `schema_version`, blokada) |
-| `app/<moduł>/adapter/outbound/object_relational_db/models/<tabela>.py` | tabela modułu i obiekty używane tylko przez nią (jak `relational_db/models/`) |
+| `app/<moduł>/adapter/outbound/object_relational_db/models/<tabela>.py` | tabela modułu, jej indeksy i obiekty używane tylko przez nią (jak `relational_db/models/`) |
 | `app/shared/.../models/position.py`, `money.py` | domeny i typy używane przez kilka modułów (`position_d`, `currency_d`, `money_d`) |
 | `app/task/.../models/checklist_item.py`, `attachment.py` | typy złożone checklisty i załącznika z funkcjami unikalności id |
-| `app/object_relational_schema.py` | `SCHEMA_OBJECTS` w kolejności tworzenia + `MIGRATIONS` (jak `app/models.py`) |
+| `app/object_relational_schema.py` | `SCHEMA_OBJECTS` w kolejności tworzenia, `INDEXES` + `MIGRATIONS` (jak `app/models.py`) |
 | `app/management/commands/migrate_or.py` | komenda tworząca schemat |
 
 Reguły leżą w domenie, model OR podaje tylko nazwę typu w bazie:
@@ -66,7 +66,7 @@ Moduły: `access` (user, role, role_assignment), `organization` (4 tabele), `pro
 Repozytoria OR (implementacje tych samych portów co `relational_db`) to następny krok: `object_relational_db/repositories/`
 + `mappers/` w każdym module i `OBJECT_RELATIONAL_DB_REPOSITORIES` w `dependencies_container.py`.
 
-## 4. Obiekty schematu (53 obiekty, 20 tabel)
+## 4. Obiekty schematu (wersja 1: 53 obiekty, 20 tabel; wersja 2: 39 indeksów)
 
 ### 4.1 ENUM (8) – zastępują `CHECK … IN (TextChoices)`
 
@@ -143,11 +143,69 @@ W relacyjnym to `UniqueConstraint` z warunkiem; w PostgreSQL może to być tylko
 `task_template_once_per_project_funding`. `role_assignment_unique` i `task_status_name_unique` to
 `UNIQUE NULLS NOT DISTINCT` (PostgreSQL 15+), jak `nulls_distinct=False` w Django.
 
+### 4.6 Indeksy (39) – wersja 2
+
+Te same co w relacyjnym: indeks na każdej kolumnie FK, na której Django go tworzy, i wszystkie `Meta.indexes`.
+Obiekty `Index` leżą obok tabel (`<TABELA>_INDEXES`). PostgreSQL sam nie indeksuje kolumn FK.
+
+**Klucze obce (28)**, nazwa `<tabela>_<kolumna>_ix`:
+
+| Tabela | Kolumny |
+|---|---|
+| `role_assignment` | `member_id`, `group_id`, `project_id` |
+| `organization_member` | `user_id` |
+| `member_group` | `parent_id` |
+| `member_group_member` | `member_id` |
+| `project` | `organization_id`, `owner_id` |
+| `task_status` | `project_id` |
+| `funding` | `organization_id` |
+| `project_funding` | `funding_id` |
+| `task_template` | `funding_id`, `default_status_id` |
+| `task` | `project_funding_id`, `milestone_id`, `parent_id`, `template_id`, `status_id`, `group_id` |
+| `task_assignment` | `assigned_to_id`, `assigned_by_id` |
+| `comment` | `author_id`, `parent_id` |
+| `expense` | `project_funding_id`, `task_id`, `created_by_id` |
+| `activity_log` | `actor_id` |
+| `notification` | `recipient_id` |
+
+FK bez osobnego indeksu: w relacyjnym mają `db_index=False` albo zaczyna się od nich `UNIQUE` / klucz główny
+(`notification.activity_id`). Częściowy unique nie liczy się, bo nie obejmuje wszystkich wierszy
+(`task.project_funding_id` ma więc własny indeks).
+
+**Z `Meta.indexes` (11)**, nazwy jak w relacyjnym:
+
+| Indeks | Definicja |
+|---|---|
+| `role_permissions_gin` | `role` GIN (`permissions`) |
+| `milestone_project_ix` | `milestone` (`project_id`, `position`) |
+| `task_project_status_ix` | `task` (`project_id`, `status_id`, `priority DESC`) |
+| `task_due_ix` | `task` (`due_date`) |
+| `time_entry_assignment_ix` | `time_entry` (`assignment_id`, `started_at`) |
+| `comment_task_ix` | `comment` (`task_id`, `created_at`) |
+| `comment_project_ix` | `comment` (`project_id`, `created_at`) |
+| `expense_project_ix` | `expense` (`project_id`, `spent_on_date`) |
+| `activity_log_entity_ix` | `activity_log` (`entity_type`, `entity_id`, `created_at`) |
+| `activity_log_org_ix` | `activity_log` (`organization_id`, `created_at`) |
+| `notification_unread_ix` | `notification` (`recipient_id`) `WHERE read_at IS NULL` |
+
+**Bez odpowiednika** (tabele zwinięte do tablic):
+
+| Indeks relacyjny | Powód |
+|---|---|
+| `checklist_item_task_ix` | checklista to tablica w `task`, czytana i zapisywana z wierszem zadania |
+| FK `checklist_item.done_by_id` | pole elementu tablicy, bez FK |
+| FK `attachment.task_id`, `comment_id`, `expense_id` | załączniki to tablice w wierszu rodzica |
+| FK `attachment.uploaded_by_id` | pole elementu tablicy, bez FK |
+
+Test `test_indexes.py` porównuje indeksy modeli relacyjnych (z `_meta`, także modeli spoza `app/models.py`:
+`Attachment`, `Comment`, `Notification`, `ChecklistItem`, `TaskAssignment`, `TimeEntry`) z `pg_indexes`
+i dopuszcza tylko powyższe wyjątki.
+
 ## 5. Zmiany tabela po tabeli (main → OR)
 
 Wszystkie kolumny, klucze, nazwy constraintów i reguły `ON DELETE` z `main` zostają (`PROTECT` = `ON DELETE RESTRICT`).
 Bez `DEFAULT` – wartości domyślne ustawia aplikacja, jak w relacyjnym (Django ustawia je w Pythonie, nie w bazie).
-Indeksy to osobny etap.
+Indeksy: punkt 4.6.
 
 | Tabela | Zmiana w OR |
 |---|---|
@@ -187,7 +245,7 @@ Baza ma własny kontener `prompt_ordb` w profilu Compose `object_relational`, wi
 
 ```sh
 docker compose --env-file .env.example --profile object_relational up -d --build ordb migrate_or
-docker logs prompt_ordb_migrate          # Applied versions: [1]  (kolejne uruchomienie: … up to date)
+docker logs prompt_ordb_migrate          # Applied versions: [1, 2]  (baza z wersją 1: [2]; kolejne uruchomienie: … up to date)
 ```
 
 | Zmienna | Domyślnie | Znaczenie |

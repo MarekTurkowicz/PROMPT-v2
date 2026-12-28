@@ -1,4 +1,4 @@
-from app.shared.adapter.outbound.object_relational_db.objects import Table
+from app.shared.adapter.outbound.object_relational_db.objects import Index, Table
 
 TASK_ASSIGNMENT = Table(
     name="task_assignment",
@@ -18,4 +18,9 @@ CREATE TABLE task_assignment (
     )
 )
 """,
+)
+
+TASK_ASSIGNMENT_INDEXES = (
+    Index("task_assignment_assigned_to_id_ix", "task_assignment", "assigned_to_id"),
+    Index("task_assignment_assigned_by_id_ix", "task_assignment", "assigned_by_id"),
 )
