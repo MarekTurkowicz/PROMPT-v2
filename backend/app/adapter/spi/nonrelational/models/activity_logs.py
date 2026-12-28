@@ -1,9 +1,10 @@
 from pymongo import IndexModel
 
+from app.activity.core.domain.enums.activity_action import ActivityAction
+from app.activity.core.domain.enums.entity_type import EntityType
 from app.adapter.spi.nonrelational.models._schema import (
     DATE,
     LONG,
-    OPT_DATE,
     OPT_LONG,
     PRESENT_ID,
     CollectionSpec,
@@ -11,54 +12,7 @@ from app.adapter.spi.nonrelational.models._schema import (
     document,
     enum,
 )
-
-ENTITY_TYPES = [
-    "organization",
-    "organization_member",
-    "member_group",
-    "role",
-    "role_assignment",
-    "task_status",
-    "project",
-    "milestone",
-    "funding",
-    "project_funding",
-    "task_template",
-    "task",
-    "task_assignment",
-    "time_entry",
-    "checklist_item",
-    "comment",
-    "attachment",
-    "expense",
-]
-
-ACTIONS = [
-    "created",
-    "updated",
-    "deleted",
-    "status_changed",
-    "rescheduled",
-    "assigned",
-    "unassigned",
-    "granted",
-    "revoked",
-    "attached",
-    "detached",
-    "checked",
-    "unchecked",
-    "added_to_group",
-    "removed_from_group",
-    "invited",
-    "reminder_sent",
-    "moved",
-    "hidden",
-    "shown",
-    "archived",
-    "restored",
-    "alert_raised",
-    "alert_resolved",
-]
+from app.shared.adapter.outbound.relational_db.enums import enum_values
 
 ACTIVITY_LOGS = CollectionSpec(
     name="activity_logs",
@@ -67,12 +21,11 @@ ACTIVITY_LOGS = CollectionSpec(
             "organization_id": LONG,
             "project_id": OPT_LONG,
             "actor_id": OPT_LONG,
-            "entity_type": enum(ENTITY_TYPES),
+            "entity_type": enum(enum_values(EntityType)),
             "entity_id": LONG,
-            "action": enum(ACTIONS),
+            "action": enum(enum_values(ActivityAction)),
             "changes": bson("object"),
             "created_at": DATE,
-            "expires_at": OPT_DATE,
         }
     ),
     indexes=[
@@ -82,6 +35,5 @@ ACTIVITY_LOGS = CollectionSpec(
             [("organization_id", 1), ("project_id", 1), ("created_at", -1)],
             partialFilterExpression={"project_id": PRESENT_ID},
         ),
-        IndexModel([("expires_at", 1)], expireAfterSeconds=0),
     ],
 )

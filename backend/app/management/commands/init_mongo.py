@@ -5,8 +5,7 @@ from django.core.management.base import BaseCommand
 from pymongo import MongoClient
 
 from app.adapter.spi.nonrelational.init_mongo import init_mongo
-
-DEFAULT_MONGO_URL = "mongodb://localhost:27017/?replicaSet=rs0&directConnection=true"
+from app.shared.adapter.outbound.nonrelational_db.database import DEFAULT_MONGO_URL
 
 
 class Command(BaseCommand):
