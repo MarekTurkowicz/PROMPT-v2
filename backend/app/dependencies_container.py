@@ -107,14 +107,22 @@ from app.organization.core.ports.spi.db.repositories.organization_port import (
 from app.project.adapter.outbound.relational_db.repositories.project_repository import (
     ProjectRepository,
 )
+from app.project.core.application.create_milestone_use_case import CreateMilestoneUseCase
 from app.project.core.application.create_project_use_case import CreateProjectUseCase
+from app.project.core.application.delete_milestone_use_case import DeleteMilestoneUseCase
+from app.project.core.application.get_milestone_list_use_case import GetMilestoneListUseCase
 from app.project.core.application.get_organization_project_list_use_case import (
     GetOrganizationProjectListUseCase,
 )
+from app.project.core.application.update_milestone_use_case import UpdateMilestoneUseCase
+from app.project.core.ports.api.create_milestone_port import CreateMilestonePort
 from app.project.core.ports.api.create_project_port import CreateProjectPort
+from app.project.core.ports.api.delete_milestone_port import DeleteMilestonePort
+from app.project.core.ports.api.get_milestone_list_port import GetMilestoneListPort
 from app.project.core.ports.api.get_organization_project_list_port import (
     GetOrganizationProjectListPort,
 )
+from app.project.core.ports.api.update_milestone_port import UpdateMilestonePort
 from app.project.core.ports.spi.db.repositories.project_port import ProjectPort
 from app.task.adapter.outbound.relational_db.repositories.task_repository import (
     TaskRepository,
@@ -161,6 +169,10 @@ class DependenciesContainer:
     create_comment: CreateCommentPort
     update_comment: UpdateCommentPort
     delete_comment: DeleteCommentPort
+    create_milestone: CreateMilestonePort
+    delete_milestone: DeleteMilestonePort
+    get_milestone_list: GetMilestoneListPort
+    update_milestone: UpdateMilestonePort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -261,6 +273,28 @@ class DependenciesContainer:
         self.delete_comment = DeleteCommentUseCase(
             comment_repository=self.repositories[CommentPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.get_milestone_list = GetMilestoneListUseCase(
+            project_repository=self.repositories[ProjectPort],
+            authorizer=self.authorizer,
+        )
+        self.create_milestone = CreateMilestoneUseCase(
+            project_repository=self.repositories[ProjectPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            activity_log_repository=self.repositories[ActivityLogPort],
+            authorizer=self.authorizer,
+        )
+        self.delete_milestone = DeleteMilestoneUseCase(
+            project_repository=self.repositories[ProjectPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            activity_log_repository=self.repositories[ActivityLogPort],
+            authorizer=self.authorizer,
+        )
+        self.update_milestone = UpdateMilestoneUseCase(
+            project_repository=self.repositories[ProjectPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            activity_log_repository=self.repositories[ActivityLogPort],
             authorizer=self.authorizer,
         )
 

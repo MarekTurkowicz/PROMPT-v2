@@ -22,6 +22,8 @@ from app.project.core.application.create_project_use_case import CreateProjectUs
 from app.project.core.application.get_organization_project_list_use_case import (
     GetOrganizationProjectListUseCase,
 )
+from app.project.core.domain.entities.milestone import Milestone
+from app.project.core.domain.entities.milestone_progress import MilestoneProgress
 from app.project.core.domain.entities.project import Project
 from app.project.core.domain.enums.project_status import ProjectStatus
 from app.project.core.domain.exceptions import (
@@ -52,6 +54,23 @@ class ProjectRepositoryFake:
     ) -> EntityListPage[Project]:
         self.calls.append((organization_id, limit, offset))
         return self.page
+
+    def get_milestone_page(
+        self, project_id: int, limit: int, offset: int
+    ) -> EntityListPage[MilestoneProgress]:
+        raise AssertionError
+
+    def get_milestone(self, project_id: int, milestone_id: int) -> Milestone | None:
+        raise AssertionError
+
+    def create_milestone(self, milestone: Milestone) -> Milestone:
+        raise AssertionError
+
+    def update_milestone(self, milestone: Milestone) -> Milestone:
+        raise AssertionError
+
+    def delete_milestone(self, milestone_id: int) -> None:
+        raise AssertionError
 
     def create_obj(self, project_entity: Project) -> Project:
         self.created = project_entity
