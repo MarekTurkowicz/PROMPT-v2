@@ -10,3 +10,8 @@ class PermissionEnum(StrEnum):
     CREATE_PROJECT = "project.create_project"
     GET_ACTIVITY_LIST = "activity.get_activity_list"
     GET_ORGANIZATION_MEMBER_LIST = "organization.get_organization_member_list"
+    GET_COMMENT_LIST = "annotation.get_comment_list"
+    CREATE_COMMENT = "annotation.create_comment"
+    UPDATE_COMMENT = "annotation.update_comment"
+    DELETE_COMMENT = "annotation.delete_comment"
+    MODERATE_COMMENTS = "annotation.moderate_comments"

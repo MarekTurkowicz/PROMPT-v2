@@ -10,6 +10,9 @@ from app.task.core.ports.spi.db.repositories.task_port import TaskPort
 
 
 class TaskRepository(TaskPort):
+    def exists_in_organization(self, task_id: int, organization_id: int) -> bool:
+        return TaskModel.objects.filter(pk=task_id, project__organization_id=organization_id).exists()
+
     def get_task_page_for_organization(
         self,
         organization_id: int,
