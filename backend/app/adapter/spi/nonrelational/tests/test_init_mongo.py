@@ -248,30 +248,12 @@ def test_embedded_ids_are_unique_even_when_other_fields_differ(
         assert bool(list(db.aggregate(pipeline))) is expected
 
 
-def test_notification_content_is_optional_like_jsonb(db: Database[dict[str, Any]]) -> None:
-    init_mongo(db)
-    base: dict[str, Any] = {
-        "recipient_member_id": 1,
-        "reason": "reminder",
-        "created_at": datetime(2026, 1, 1, tzinfo=UTC),
-    }
-
-    db.notifications.insert_many(
-        [
-            {**base, "_id": 1, "activity_id": 1},
-            {**base, "_id": 2, "activity_id": 2, "content": None},
-            {**base, "_id": 3, "activity_id": 3, "content": {"title": "Task changed"}},
-        ]
-    )
-
-
 def notification(**fields: Any) -> dict[str, Any]:
     return {
         "_id": 1,
         "recipient_member_id": 1,
         "activity_id": 42,
-        "reason": "activity",
-        "seen_at": None,
+        "content": {},
         "read_at": None,
         "created_at": datetime(2026, 1, 1, tzinfo=UTC),
         **fields,
@@ -282,9 +264,8 @@ def notification(**fields: Any) -> dict[str, Any]:
     ("fields", "valid"),
     [
         ({}, True),
-        ({"reason": "mention", "seen_at": datetime(2026, 1, 2, tzinfo=UTC)}, True),
-        ({"reason": "manual_reminder"}, True),
-        ({"reason": "due_soon"}, False),
+        ({"content": {"organization_name": "Acme"}, "read_at": datetime(2026, 1, 2, tzinfo=UTC)}, True),
+        ({"content": None}, False),
         ({"activity_id": None}, False),
         ({"recipient_member_id": None}, False),
         ({"organization_id": 1}, False),
@@ -292,9 +273,8 @@ def notification(**fields: Any) -> dict[str, Any]:
     ],
     ids=[
         "activity",
-        "seen-mention",
-        "manual-reminder",
-        "unknown-reason",
+        "read-with-params",
+        "no-content",
         "no-log-entry",
         "no-recipient",
         "organization",
@@ -318,7 +298,7 @@ def test_member_is_notified_once_about_a_log_entry(db: Database[dict[str, Any]])
 
     db.notifications.insert_one(notification(_id=2, recipient_member_id=2))
     with pytest.raises(DuplicateKeyError):
-        db.notifications.insert_one(notification(_id=3, reason="mention"))
+        db.notifications.insert_one(notification(_id=3))
 
 
 def test_accepts_values_the_relational_model_accepts(db: Database[dict[str, Any]]) -> None:

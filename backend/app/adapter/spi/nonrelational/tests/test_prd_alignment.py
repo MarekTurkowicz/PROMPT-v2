@@ -285,14 +285,11 @@ def test_notification_follows_the_relational_model() -> None:
         "_id",
         "recipient_member_id",
         "activity_id",
-        "reason",
         "content",
-        "seen_at",
         "read_at",
         "created_at",
     }
-    assert {"recipient_member_id", "activity_id", "reason"} <= set(required)
-    assert properties["reason"]["enum"] == ["activity", "mention", "reminder", "manual_reminder"]
+    assert {"recipient_member_id", "activity_id", "content"} <= set(required)
 
 
 def walk(schema: object) -> Iterator[dict[str, object]]:
