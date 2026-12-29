@@ -4,7 +4,9 @@ from rest_framework.test import APIClient
 
 from app.annotation.core.domain.constants import COMMENT_CONTENT_MAX_LENGTH, THREAD_REPLIES_MAX_COUNT
 from app.models import (
+    ActivityLog,
     Comment,
+    Notification,
     Organization,
     OrganizationMember,
     Project,
@@ -204,6 +206,51 @@ def test_only_a_moderator_deletes_a_comment_of_another_member(
     )
     RoleAssignment.objects.create(role=role, member=author)
     assert client.delete(url).status_code == status.HTTP_204_NO_CONTENT
+
+
+def _active_member(organization: Organization, account_email: str) -> OrganizationMember:
+    user = User.objects.create_user(account_email)
+    return OrganizationMember.objects.create(organization=organization, user=user, status="active")
+
+
+def test_a_mention_notifies_the_member_once(
+    client: APIClient, author: OrganizationMember, task: Task
+) -> None:
+    bob = _active_member(author.organization, "bob@example.com")
+    outsider = _active_member(Organization.objects.create(name="Other"), "eve@example.com")
+    content = f"@[member:{bob.pk}] @[member:{bob.pk}] @[member:{author.pk}] @[member:{outsider.pk}]"
+
+    created = client.post(_task_url(task), {"content": content}, format="json")
+
+    assert created.status_code == status.HTTP_201_CREATED
+    entry = ActivityLog.objects.get()
+    assert (entry.entity_type, entry.entity_id, entry.action, entry.actor_id) == (
+        "comment",
+        created.data["id"],
+        "created",
+        author.pk,
+    )
+    notification = Notification.objects.get()
+    assert (notification.recipient_id, notification.activity_log_entry_id) == (bob.pk, entry.pk)
+    assert notification.content == {"task_id": str(task.pk)}
+
+
+def test_editing_notifies_only_the_newly_mentioned_member(
+    client: APIClient, author: OrganizationMember, task: Task
+) -> None:
+    bob = _active_member(author.organization, "bob@example.com")
+    cid = _active_member(author.organization, "cid@example.com")
+    created = client.post(_project_url(task), {"content": f"@[member:{bob.pk}]"}, format="json")
+    url = f"/api/annotation/organizations/{author.organization_id}/comments/{created.data['id']}/"
+
+    content = f"@[member:{bob.pk}] @[member:{cid.pk}]"
+    edited = client.patch(url, {"content": content}, format="json")
+
+    assert edited.status_code == status.HTTP_200_OK
+    assert list(
+        Notification.objects.order_by("id").values_list("recipient_id", "activity_log_entry__action")
+    ) == [(bob.pk, "created"), (cid.pk, "updated")]
+    assert Notification.objects.get(recipient=cid).content == {"project_id": str(task.project_id)}
 
 
 def test_requires_login(task: Task) -> None:

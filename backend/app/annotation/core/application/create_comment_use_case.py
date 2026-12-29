@@ -1,6 +1,8 @@
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import requires_permission
 from app.access.core.domain.enums.permission_enum import PermissionEnum
+from app.activity.core.domain.enums.activity_action import ActivityAction
+from app.annotation.core.application.comment_activity_recorder import CommentActivityRecorder
 from app.annotation.core.application.comment_target_checker import CommentTargetChecker
 from app.annotation.core.domain.constants import THREAD_REPLIES_MAX_COUNT
 from app.annotation.core.domain.entities.comment import Comment
@@ -26,11 +28,13 @@ class CreateCommentUseCase(CreateCommentPort):
         comment_repository: CommentPort,
         member_repository: OrganizationMemberPort,
         target_checker: CommentTargetChecker,
+        activity_recorder: CommentActivityRecorder,
         authorizer: Authorizer,
     ) -> None:
         self._comment_repository = comment_repository
         self._member_repository = member_repository
         self._target_checker = target_checker
+        self._activity_recorder = activity_recorder
         self._authorizer = authorizer
 
     @requires_permission(PermissionEnum.CREATE_COMMENT)
@@ -45,7 +49,7 @@ class CreateCommentUseCase(CreateCommentPort):
         if command.parent_id is not None:
             self._check_parent(command.parent_id, command)
 
-        return self._comment_repository.create_obj(
+        comment = self._comment_repository.create_obj(
             Comment(
                 id=None,
                 author_id=author.id,
@@ -55,6 +59,13 @@ class CreateCommentUseCase(CreateCommentPort):
                 parent_id=command.parent_id,
             )
         )
+        self._activity_recorder.record(
+            command.organization_id,
+            comment,
+            ActivityAction.CREATED,
+            comment.content.mentioned_member_ids,
+        )
+        return comment
 
     def _check_parent(self, parent_id: int, command: CreateCommentCommand) -> None:
         parent = self._comment_repository.get_by_id(command.organization_id, parent_id)

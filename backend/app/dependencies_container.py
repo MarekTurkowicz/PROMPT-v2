@@ -34,6 +34,7 @@ from app.activity.core.ports.spi.db.repositories.activity_log_port import (
 from app.annotation.adapter.outbound.relational_db.repositories.comment_repository import (
     CommentRepository,
 )
+from app.annotation.core.application.comment_activity_recorder import CommentActivityRecorder
 from app.annotation.core.application.comment_target_checker import CommentTargetChecker
 from app.annotation.core.application.create_comment_use_case import CreateCommentUseCase
 from app.annotation.core.application.delete_comment_use_case import DeleteCommentUseCase
@@ -242,6 +243,11 @@ class DependenciesContainer:
             task_repository=self.repositories[TaskPort],
             project_repository=self.repositories[ProjectPort],
         )
+        comment_activity_recorder = CommentActivityRecorder(
+            activity_log_repository=self.repositories[ActivityLogPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            create_notification=self.create_notification,
+        )
         self.get_comment_list = GetCommentListUseCase(
             comment_repository=self.repositories[CommentPort],
             target_checker=comment_target_checker,
@@ -251,11 +257,13 @@ class DependenciesContainer:
             comment_repository=self.repositories[CommentPort],
             member_repository=self.repositories[OrganizationMemberPort],
             target_checker=comment_target_checker,
+            activity_recorder=comment_activity_recorder,
             authorizer=self.authorizer,
         )
         self.update_comment = UpdateCommentUseCase(
             comment_repository=self.repositories[CommentPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            activity_recorder=comment_activity_recorder,
             authorizer=self.authorizer,
         )
         self.delete_comment = DeleteCommentUseCase(

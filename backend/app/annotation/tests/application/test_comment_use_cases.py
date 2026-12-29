@@ -7,6 +7,8 @@ from app.access.core.application.authorizer import Authorizer
 from app.access.core.domain.entities.organization_access import OrganizationAccess
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError
+from app.activity.core.domain.enums.activity_action import ActivityAction
+from app.annotation.core.application.comment_activity_recorder import CommentActivityRecorder
 from app.annotation.core.application.comment_target_checker import CommentTargetChecker
 from app.annotation.core.application.create_comment_use_case import CreateCommentUseCase
 from app.annotation.core.application.delete_comment_use_case import DeleteCommentUseCase
@@ -43,6 +45,7 @@ ORGANIZATION_ID = 4
 TASK_ID = 10
 PROJECT_ID = 20
 MEMBER_ID = 7
+NEW_COMMENT_ID = 60
 ACTOR = Actor(user_id=1, is_superuser=False)
 SUPERUSER = Actor(user_id=99, is_superuser=True)
 
@@ -69,7 +72,7 @@ class CommentRepositoryFake:
 
     def create_obj(self, comment: Comment) -> Comment:
         self.created.append(comment)
-        return comment
+        return replace(comment, id=NEW_COMMENT_ID)
 
     def update_content(self, comment: Comment) -> Comment:
         self.updated.append(comment)
@@ -131,15 +134,31 @@ def _list_use_case(repository: CommentRepositoryFake, *permissions: PermissionEn
     return GetCommentListUseCase(repository, _checker(), Authorizer(AccessRepositoryFake(*permissions)))
 
 
+class CommentActivityRecorderFake(CommentActivityRecorder):
+    def __init__(self) -> None:
+        self.calls: list[tuple[int, int | None, ActivityAction, frozenset[int]]] = []
+
+    def record(
+        self,
+        organization_id: int,
+        comment: Comment,
+        action: ActivityAction,
+        mentioned_member_ids: frozenset[int],
+    ) -> None:
+        self.calls.append((organization_id, comment.id, action, mentioned_member_ids))
+
+
 def _create_use_case(
     repository: CommentRepositoryFake,
     *permissions: PermissionEnum,
     member_status: MemberStatus = MemberStatus.ACTIVE,
+    recorder: CommentActivityRecorderFake | None = None,
 ) -> CreateCommentUseCase:
     return CreateCommentUseCase(
         repository,
         _member_repository(member_status),
         _checker(),
+        recorder or CommentActivityRecorderFake(),
         Authorizer(AccessRepositoryFake(*permissions)),
     )
 
@@ -210,6 +229,27 @@ def test_creates_comment_written_by_the_logged_in_member(task_id: int | None, pr
             project_id=project_id,
         )
     ]
+
+
+def test_creating_records_the_comment_with_its_mentions() -> None:
+    recorder = CommentActivityRecorderFake()
+
+    _create_use_case(CommentRepositoryFake(), PermissionEnum.CREATE_COMMENT, recorder=recorder).execute(
+        ACTOR, CreateCommentCommand(ORGANIZATION_ID, "Hi @[member:8]", task_id=TASK_ID)
+    )
+
+    assert recorder.calls == [(ORGANIZATION_ID, NEW_COMMENT_ID, ActivityAction.CREATED, frozenset({8}))]
+
+
+def test_editing_records_only_the_newly_added_mentions() -> None:
+    repository = CommentRepositoryFake(replace(_root(), content=CommentContent("@[member:8]")))
+    recorder = CommentActivityRecorderFake()
+
+    _update_use_case(repository, PermissionEnum.UPDATE_COMMENT, recorder=recorder).execute(
+        ACTOR, UpdateCommentCommand(ORGANIZATION_ID, 50, "@[member:8] @[member:9]")
+    )
+
+    assert recorder.calls == [(ORGANIZATION_ID, 50, ActivityAction.UPDATED, frozenset({9}))]
 
 
 def test_creates_reply() -> None:
@@ -296,10 +336,15 @@ def test_creating_requires_its_permission() -> None:
         )
 
 
-def _update_use_case(repository: CommentRepositoryFake, *permissions: PermissionEnum) -> UpdateCommentUseCase:
+def _update_use_case(
+    repository: CommentRepositoryFake,
+    *permissions: PermissionEnum,
+    recorder: CommentActivityRecorderFake | None = None,
+) -> UpdateCommentUseCase:
     return UpdateCommentUseCase(
         repository,
         _member_repository(),
+        recorder or CommentActivityRecorderFake(),
         Authorizer(AccessRepositoryFake(*permissions)),
     )
 

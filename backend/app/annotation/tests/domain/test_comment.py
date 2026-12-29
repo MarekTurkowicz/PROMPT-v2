@@ -34,3 +34,16 @@ def test_can_be_replied_only_in_its_own_task_or_project() -> None:
 
 def test_reply_cannot_be_replied() -> None:
     assert not _comment(task_id=3, parent_id=9).can_be_replied_in(task_id=3, project_id=None)
+
+
+@pytest.mark.parametrize(
+    ("content", "member_ids"),
+    [
+        ("Hi @[member:42], meet @[member:7]!", {42, 7}),
+        ("@[member:42] and again @[member:42]", {42}),
+        ("@ann @[member:] @[member:x] @[member:-1] member:42 [member:42]", set()),
+        (f"@[member:{'9' * 19}]", set()),
+    ],
+)
+def test_finds_the_mentioned_members(content: str, member_ids: set[int]) -> None:
+    assert CommentContent(content).mentioned_member_ids == member_ids
