@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from app.access.core.application.self_service import self_service
+from app.access.core.application.without_permission import without_permission
 from app.organization.core.application.own_membership import get_own_membership
 from app.organization.core.domain.entities.organization_member import (
     OrganizationMember,
@@ -27,7 +27,7 @@ class AcceptInvitationUseCase(AcceptInvitationPort):
         self._organization_repository = organization_repository
         self._member_repository = member_repository
 
-    @self_service
+    @without_permission("An invited user answers only their own invitation.")
     def execute(self, actor: Actor, command: AcceptInvitationCommand) -> OrganizationMember:
         member = get_own_membership(
             self._organization_repository,

@@ -10,7 +10,6 @@ from app.access.adapter.outbound.relational_db.repositories.user_repository impo
 )
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import get_required_permission
-from app.access.core.application.self_service import is_self_service
 from app.access.core.application.without_permission import get_no_permission_reason
 from app.access.core.ports.spi.db.repositories.organization_access_port import (
     OrganizationAccessPort,
@@ -282,7 +281,7 @@ class DependenciesContainer:
     def _verify_authorization(self) -> None:
         for name, dependency in vars(self).items():
             execute = getattr(type(dependency), "execute", None)
-            if execute is None or is_self_service(execute):
+            if execute is None:
                 continue
             if get_no_permission_reason(execute) is not None:
                 continue

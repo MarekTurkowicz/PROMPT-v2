@@ -55,5 +55,21 @@ def test_another_user_gets_404(invitation: OrganizationMember, answer: str) -> N
     assert invitation.status == "invited"
 
 
+@pytest.mark.parametrize(("answer", "expected"), [("accept", "active"), ("decline", "left")])
+def test_a_member_invited_by_account_email_answers(answer: str, expected: str) -> None:
+    organization = Organization.objects.create(name="Acme")
+    invitee = User.objects.create_user(email="jan@example.com", password="secret")
+    admin = _client(User.objects.create_superuser(email="admin@example.com", password="secret"))
+    members_url = f"/api/organization/{organization.pk}/members/"
+    added = admin.post(members_url, {"account_email": invitee.email})
+    assert added.status_code == 201
+
+    response = _client(invitee).post(f"/api/organization/{organization.pk}/invitation/{answer}/")
+
+    assert response.status_code == 200
+    listed = admin.get(members_url, {"status": expected}).json()["items"]
+    assert [item["id"] for item in listed] == [added.json()["id"]]
+
+
 def test_an_anonymous_user_is_rejected(invitation: OrganizationMember) -> None:
     assert APIClient().post(_url(invitation, "accept")).status_code == 401

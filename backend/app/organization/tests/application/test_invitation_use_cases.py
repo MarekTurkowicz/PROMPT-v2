@@ -11,6 +11,7 @@ from app.organization.core.domain.exceptions import InvitationNotFoundError, Inv
 from app.organization.core.domain.value_objects.organization_settings import OrganizationSettings
 from app.organization.core.ports.api.commands.accept_invitation_command import AcceptInvitationCommand
 from app.organization.core.ports.api.commands.decline_invitation_command import DeclineInvitationCommand
+from app.organization.tests.fakes import OrganizationMemberRepositoryFake, OrganizationRepositoryFake
 from app.shared.core.ports.api.actor import Actor
 
 ORGANIZATION = Organization(
@@ -24,79 +25,61 @@ INVITED = OrganizationMember(id=1, user_id=2, organization_id=3, status=MemberSt
 INVITEE = Actor(user_id=2, is_superuser=False)
 
 
-class OrganizationRepositoryFake:
-    def __init__(self, organization: Organization) -> None:
-        self.organization = organization
-
-    def get_by_id(self, organization_id: int) -> Organization | None:
-        return self.organization if organization_id == self.organization.id else None
-
-
-class MemberRepositoryFake:
-    def __init__(self, member: OrganizationMember) -> None:
-        self.member = member
-
-    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
-        key = (self.member.organization_id, self.member.user_id)
-        return self.member if key == (organization_id, user_id) else None
-
-    def update_status(self, member_entity: OrganizationMember) -> None:
-        self.member = member_entity
-
-
 def _accept(
-    actor: Actor, members: MemberRepositoryFake, organization: Organization = ORGANIZATION
+    actor: Actor, members: OrganizationMemberRepositoryFake, organization: Organization = ORGANIZATION
 ) -> OrganizationMember:
-    use_case = AcceptInvitationUseCase(OrganizationRepositoryFake(organization), members)  # type: ignore[arg-type]
+    use_case = AcceptInvitationUseCase(OrganizationRepositoryFake(organization), members)
     return use_case.execute(actor, AcceptInvitationCommand(3))
 
 
-def _decline(actor: Actor, members: MemberRepositoryFake) -> OrganizationMember:
-    use_case = DeclineInvitationUseCase(OrganizationRepositoryFake(ORGANIZATION), members)  # type: ignore[arg-type]
+def _decline(actor: Actor, members: OrganizationMemberRepositoryFake) -> OrganizationMember:
+    use_case = DeclineInvitationUseCase(OrganizationRepositoryFake(ORGANIZATION), members)
     return use_case.execute(actor, DeclineInvitationCommand(3))
 
 
 def test_the_invited_user_accepts() -> None:
-    members = MemberRepositoryFake(INVITED)
+    members = OrganizationMemberRepositoryFake([INVITED])
 
     member = _accept(INVITEE, members)
 
-    assert member == members.member
+    assert members.members == [member]
     assert member.status is MemberStatus.ACTIVE
     assert member.joined_at is not None
 
 
 def test_the_invited_user_declines() -> None:
-    members = MemberRepositoryFake(INVITED)
+    members = OrganizationMemberRepositoryFake([INVITED])
 
-    assert _decline(INVITEE, members) == members.member
-    assert members.member.status is MemberStatus.LEFT
+    member = _decline(INVITEE, members)
+
+    assert members.members == [member]
+    assert member.status is MemberStatus.LEFT
 
 
 @pytest.mark.parametrize("is_superuser", [False, True])
 def test_nobody_else_can_answer_the_invitation(is_superuser: bool) -> None:
-    members = MemberRepositoryFake(INVITED)
+    members = OrganizationMemberRepositoryFake([INVITED])
     other = Actor(user_id=9, is_superuser=is_superuser)
 
     with pytest.raises(InvitationNotFoundError):
         _accept(other, members)
     with pytest.raises(InvitationNotFoundError):
         _decline(other, members)
-    assert members.member == INVITED
+    assert members.members == [INVITED]
 
 
 def test_a_blocked_organization_cannot_be_joined() -> None:
-    members = MemberRepositoryFake(INVITED)
+    members = OrganizationMemberRepositoryFake([INVITED])
 
     with pytest.raises(InvitationNotFoundError):
         _accept(INVITEE, members, replace(ORGANIZATION, is_active=False))
-    assert members.member == INVITED
+    assert members.members == [INVITED]
 
 
 def test_an_answered_invitation_is_not_saved_again() -> None:
     suspended = replace(INVITED, status=MemberStatus.SUSPENDED)
-    members = MemberRepositoryFake(suspended)
+    members = OrganizationMemberRepositoryFake([suspended])
 
     with pytest.raises(InvitationNotPendingError):
         _accept(INVITEE, members)
-    assert members.member == suspended
+    assert members.members == [suspended]
