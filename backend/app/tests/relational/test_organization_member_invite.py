@@ -54,13 +54,40 @@ def test_an_email_without_an_account_is_not_found(organization: Organization, cl
     )
 
     assert response.status_code == 404
+    body = response.json()
+    assert (body["code"], body["params"]) == (
+        "organization.user_not_found",
+        {"account_email": "nobody@example.com"},
+    )
     assert not OrganizationMember.objects.exists()
 
 
-def test_a_user_id_is_not_enough_to_invite(
+def test_inviting_a_member_again_says_which_status_they_have(
     organization: Organization, invited: User, client: APIClient
 ) -> None:
-    response = client.post(f"/api/organization/{organization.pk}/members/", {"user_id": invited.pk})
+    OrganizationMember.objects.create(organization=organization, user=invited, status="suspended")
+
+    response = client.post(f"/api/organization/{organization.pk}/members/", {"account_email": invited.email})
+
+    assert response.status_code == 409
+    body = response.json()
+    assert (body["code"], body["params"]["status"]) == ("organization.member_already_exists", "suspended")
+    assert OrganizationMember.objects.count() == 1
+
+
+@pytest.mark.parametrize(
+    ("body", "field"),
+    [
+        ({"user_id": 1}, "account_email"),
+        ({"account_email": "abc"}, "account_email"),
+        ({"account_email": "anna@example.com", "email": "abc"}, "email"),
+    ],
+)
+def test_an_invalid_request_names_the_wrong_field(
+    organization: Organization, invited: User, client: APIClient, body: dict[str, object], field: str
+) -> None:
+    response = client.post(f"/api/organization/{organization.pk}/members/", body)
 
     assert response.status_code == 400
+    assert list(response.json()) == [field]
     assert not OrganizationMember.objects.exists()

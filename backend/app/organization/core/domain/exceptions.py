@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING, ClassVar
 
+from app.organization.core.domain.enums.member_status import MemberStatus
 from app.shared.core.domain.error_kind import ErrorKind
 from app.shared.core.domain.exceptions import DomainError
 
@@ -109,9 +110,10 @@ class MemberAlreadyExistsError(DomainError):
     kind = ErrorKind.CONFLICT
     code = "organization.member_already_exists"
 
-    def __init__(self, organization_id: int, user_id: int) -> None:
+    def __init__(self, organization_id: int, account_email: str, status: MemberStatus) -> None:
         super().__init__(
-            f"User {user_id} is already a member of organization {organization_id}.",
+            f"{account_email} is already in organization {organization_id} with the status {status.value}.",
             organization_id=organization_id,
-            user_id=user_id,
+            account_email=account_email,
+            status=status.value,
         )
