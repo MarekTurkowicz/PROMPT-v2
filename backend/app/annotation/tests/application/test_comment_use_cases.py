@@ -120,7 +120,9 @@ class AccessRepositoryFake:
         self.permissions = frozenset(permissions)
 
     def get_organization_access(self, user_id: int, organization_id: int) -> OrganizationAccess | None:
-        return OrganizationAccess(is_active_member=True, permissions=self.permissions)
+        return OrganizationAccess(
+            is_active_member=True, permissions=self.permissions, is_organization_active=True
+        )
 
 
 def _checker() -> CommentTargetChecker:

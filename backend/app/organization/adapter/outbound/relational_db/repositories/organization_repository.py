@@ -10,6 +10,7 @@ from app.organization.core.domain.entities.organization import (
 from app.organization.core.ports.spi.db.repositories.organization_port import (
     OrganizationPort,
 )
+from app.shared.core.domain.entity_list_page import EntityListPage
 
 
 class OrganizationRepository(OrganizationPort):
@@ -42,6 +43,21 @@ class OrganizationRepository(OrganizationPort):
     def update_obj(self, organization_entity: OrganizationEntity) -> OrganizationEntity:
         model = OrganizationMapper.to_model(organization_entity)
         model.save()
+        return OrganizationMapper.to_entity(model)
+
+    def get_list(self, limit: int, offset: int) -> EntityListPage[OrganizationEntity]:
+        models = OrganizationModel.objects.order_by("name", "pk")
+        return EntityListPage(
+            items=tuple(OrganizationMapper.to_entity(model) for model in models[offset : offset + limit]),
+            total=models.count(),
+        )
+
+    def set_active(self, organization_id: int, is_active: bool) -> OrganizationEntity | None:
+        model = OrganizationModel.objects.filter(pk=organization_id).first()
+        if model is None:
+            return None
+        model.is_active = is_active
+        model.save(update_fields=["is_active", "modified_at"])
         return OrganizationMapper.to_entity(model)
 
     # def delete_by_id(self, obj_id: int) -> bool:

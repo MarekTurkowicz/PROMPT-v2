@@ -10,6 +10,7 @@ from app.shared.core.ports.api.organization_scoped_command import (
 )
 
 REQUIRED_PERMISSION_ATTRIBUTE = "__required_permission__"
+REQUIRES_STAFF_ATTRIBUTE = "__requires_staff__"
 
 
 class AuthorizedUseCase(Protocol):
@@ -34,6 +35,22 @@ def requires_permission(permission: PermissionEnum) -> Callable[[ExecuteT], Exec
         return cast(ExecuteT, wrapper)
 
     return decorator
+
+
+def requires_staff[ExecuteT: Callable[..., Any]](execute: ExecuteT) -> ExecuteT:
+    """For use cases of the whole platform, where organization roles do not apply."""
+
+    @wraps(execute)
+    def wrapper(self: AuthorizedUseCase, actor: Actor, command: object) -> Any:
+        self._authorizer.authorize_staff(actor)
+        return execute(self, actor, command)
+
+    setattr(wrapper, REQUIRES_STAFF_ATTRIBUTE, True)
+    return cast(ExecuteT, wrapper)
+
+
+def checks_authorization(execute: object) -> bool:
+    return get_required_permission(execute) is not None or getattr(execute, REQUIRES_STAFF_ATTRIBUTE, False)
 
 
 def get_required_permission(execute: object) -> PermissionEnum | None:

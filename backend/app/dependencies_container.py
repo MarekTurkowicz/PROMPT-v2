@@ -9,7 +9,7 @@ from app.access.adapter.outbound.relational_db.repositories.user_repository impo
     UserRepository,
 )
 from app.access.core.application.authorizer import Authorizer
-from app.access.core.application.requires_permission import get_required_permission
+from app.access.core.application.requires_permission import checks_authorization
 from app.access.core.application.without_permission import get_no_permission_reason
 from app.access.core.ports.spi.db.repositories.organization_access_port import (
     OrganizationAccessPort,
@@ -30,6 +30,30 @@ from app.activity.core.ports.api.delete_old_activity_logs_port import (
 from app.activity.core.ports.api.get_activity_list_port import GetActivityListPort
 from app.activity.core.ports.spi.db.repositories.activity_log_port import (
     ActivityLogPort,
+)
+from app.administration.core.application.get_admin_organization_list_use_case import (
+    GetAdminOrganizationListUseCase,
+)
+from app.administration.core.application.get_admin_user_list_use_case import (
+    GetAdminUserListUseCase,
+)
+from app.administration.core.application.set_organization_active_use_case import (
+    SetOrganizationActiveUseCase,
+)
+from app.administration.core.application.set_user_active_use_case import (
+    SetUserActiveUseCase,
+)
+from app.administration.core.ports.api.get_admin_organization_list_port import (
+    GetAdminOrganizationListPort,
+)
+from app.administration.core.ports.api.get_admin_user_list_port import (
+    GetAdminUserListPort,
+)
+from app.administration.core.ports.api.set_organization_active_port import (
+    SetOrganizationActivePort,
+)
+from app.administration.core.ports.api.set_user_active_port import (
+    SetUserActivePort,
 )
 from app.annotation.adapter.outbound.relational_db.repositories.comment_repository import (
     CommentRepository,
@@ -161,6 +185,10 @@ class DependenciesContainer:
     create_comment: CreateCommentPort
     update_comment: UpdateCommentPort
     delete_comment: DeleteCommentPort
+    get_admin_organization_list: GetAdminOrganizationListPort
+    set_organization_active: SetOrganizationActivePort
+    get_admin_user_list: GetAdminUserListPort
+    set_user_active: SetUserActivePort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -200,18 +228,22 @@ class DependenciesContainer:
         self.get_notification_list = GetNotificationListUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
         )
         self.get_unread_notification_count = GetUnreadNotificationCountUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
         )
         self.mark_notifications = MarkNotificationsUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
         )
         self.mark_all_notifications_as_read = MarkAllNotificationsAsReadUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
         )
         self.get_activity_list = GetActivityListUseCase(
             repository=self.repositories[ActivityLogPort],
@@ -263,6 +295,22 @@ class DependenciesContainer:
             member_repository=self.repositories[OrganizationMemberPort],
             authorizer=self.authorizer,
         )
+        self.get_admin_organization_list = GetAdminOrganizationListUseCase(
+            repository=self.repositories[OrganizationPort],
+            authorizer=self.authorizer,
+        )
+        self.set_organization_active = SetOrganizationActiveUseCase(
+            repository=self.repositories[OrganizationPort],
+            authorizer=self.authorizer,
+        )
+        self.get_admin_user_list = GetAdminUserListUseCase(
+            repository=self.repositories[UserPort],
+            authorizer=self.authorizer,
+        )
+        self.set_user_active = SetUserActiveUseCase(
+            repository=self.repositories[UserPort],
+            authorizer=self.authorizer,
+        )
 
     def _verify_authorization(self) -> None:
         for name, dependency in vars(self).items():
@@ -271,10 +319,10 @@ class DependenciesContainer:
                 continue
             if get_no_permission_reason(execute) is not None:
                 continue
-            if get_required_permission(execute) is None:
+            if not checks_authorization(execute):
                 raise ImproperlyConfigured(
                     f"Use case '{name}' ({type(dependency).__name__}) must decorate execute with "
-                    f"@requires_permission or @without_permission."
+                    f"@requires_permission, @requires_staff or @without_permission."
                 )
             if not isinstance(getattr(dependency, "_authorizer", None), Authorizer):
                 raise ImproperlyConfigured(

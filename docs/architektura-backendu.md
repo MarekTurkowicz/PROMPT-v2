@@ -108,10 +108,11 @@ The dotted lines show adapters that are not available at this time.
 | Module | Business area | Models in `app` | Status |
 |---|---|---|---|
 | `organization` | Organization, members, member groups | `Organization`, `OrganizationMember`, `MemberGroup`, `MemberGroupMember` | Use cases and REST endpoints: create an organization, update its settings, add a member, list the members. The use cases check permissions. |
-| `access` | User accounts, roles, role assignments, login, permissions | `User`, `Role`, `RoleAssignment` | Models, the ports `UserPort` and `OrganizationAccessPort`, `PermissionEnum`, `Authorizer`, the decorator `requires_permission` and the login endpoints are available. There are no use cases. |
+| `access` | User accounts, roles, role assignments, login, permissions | `User`, `Role`, `RoleAssignment` | Models, the ports `UserPort` and `OrganizationAccessPort`, `PermissionEnum`, `Authorizer`, the decorators `requires_permission` and `requires_staff` and the login endpoints are available. There are no use cases. |
 | `project` | Projects | `Project` | Only the Django model is available. There are no ports and no use cases. |
 | `activity` | Activity log | `ActivityLog` | The list of log entries with filters (REST endpoint) and the retention command. |
 | `notification` | Notifications about log entries | `Notification` | `CreateNotificationUseCase` (called by other use cases), the inbox of the logged-in member: list, unread count, mark chosen as read or unread, mark all as read (REST endpoints). |
+| `administration` | System administration: block accounts and organizations | none (uses the ports of `organization` and `access`) | 4 use cases and REST endpoints are available (section 10.4). |
 | `shared` | Common parts for all modules | none | Errors, base ports, base mapper, `UNSET` value, `Actor`, session authentication, system check. |
 
 The other 12 models are only in `api/models/`.
@@ -233,7 +234,7 @@ Obey these rules:
 - `adapter/*` can import from `core`. The core must not import from `adapter`.
 - A module can use the outbound port of a different module.
   Example: `AddOrganizationMemberUseCase` uses `UserPort` from the module `access`.
-- A use case of a module can import `Authorizer`, `requires_permission`, `without_permission` and `get_logged_in_member_id` from `access/core/application`
+- A use case of a module can import `Authorizer`, `requires_permission`, `requires_staff`, `without_permission` and `get_logged_in_member_id` from `access/core/application`
   and `PermissionEnum` from `access/core/domain`. This is the only permitted import from the application layer of a different module.
 - A use case can call `CreateNotificationPort` from the module `notification` to notify a member about its log entry.
   Example: `AddOrganizationMemberUseCase` saves the member, writes the log entry `INVITED`
@@ -261,7 +262,7 @@ sequenceDiagram
     View->>Deserializer: validate request data
     Deserializer-->>View: CreateOrganizationCommand
     View->>UseCase: execute(actor, command)
-    UseCase->>Authorizer: authorize(actor, ORG_CREATE, None)
+    UseCase->>Authorizer: authorize_staff(actor)
     UseCase->>Repo: exists_by_tax_id(tax_id)
     Repo->>DB: SELECT
     UseCase->>UseCase: make Organization entity
@@ -278,8 +279,8 @@ The steps are:
 1. DRF finds the user from the session cookie. If there is no session, DRF returns 401.
 2. The view gets the request and makes the actor with `actor_from_request(request)`.
 3. The deserializer validates the format of the data. It makes a `CreateOrganizationCommand`.
-4. The decorator `requires_permission` calls the `Authorizer`.
-   `CreateOrganizationCommand` has no `organization_id`, thus only a superuser gets access (refer to section 10.2).
+4. The decorator `requires_staff` calls the `Authorizer`.
+   `CreateOrganizationUseCase` has `requires_staff`, thus only a system administrator gets access (refer to section 10.2).
 5. The use case makes an `OrganizationTaxId`. The value object checks the tax ID.
 6. The use case asks the repository if the tax ID is already in the database.
    If the tax ID is in the database, the use case raises `TaxIdDuplicationError`.
@@ -296,7 +297,7 @@ The file `app/dependencies_container.py` connects the ports to the adapters:
 3. `DependenciesContainer._build()` makes one `Authorizer` and the use cases. It gives the repositories and the `Authorizer` to the use cases.
 4. `DependenciesContainer._verify_authorization()` examines each attribute of the container that has the method `execute`.
    It accepts a use case with the decorator `without_permission`.
-   If `execute` has none of the two decorators, or a use case with `requires_permission` does not keep an `Authorizer` in `self._authorizer`,
+   If `execute` has no `requires_permission`, `requires_staff` or `without_permission` decorator, or a use case with `requires_permission` or `requires_staff` does not keep an `Authorizer` in `self._authorizer`,
    the container raises `ImproperlyConfigured` and Django does not start.
 5. `ApplicationConfig.ready()` (`app/apps.py`) makes the container when Django starts.
    It also registers the system check `check_public_endpoints` (refer to section 10.3).
@@ -385,7 +386,7 @@ Each use case checks the permission of the actor.
 
   | Value | Code | Use case |
   |---|---|---|
-  | `ORG_CREATE` | `org.create` | `CreateOrganizationUseCase` |
+  | `ORG_CREATE` | `org.create` | none (`CreateOrganizationUseCase` has `requires_staff`) |
   | `ORG_SETTINGS` | `org.settings` | `UpdateOrganizationSettingsUseCase` |
   | `MEMBER_MANAGE` | `member.manage` | `AddOrganizationMemberUseCase` |
 
@@ -406,18 +407,38 @@ The `Authorizer` does these checks in this sequence:
 |---|---|---|
 | 1 | The actor has `is_superuser`. | Access is permitted. |
 | 2 | The command has no `organization_id`. | 403, `access.access_denied`. Only a superuser can use such a use case. |
-| 3 | The organization does not exist, the organization is not active, or the user is not a member. | 404, `access.organization_not_found`. The response does not show that the organization exists. |
+| 3 | The organization does not exist, or the user is not a member. | 404, `access.organization_not_found`. The response does not show that the organization exists. |
 | 4 | The member status is not `active` (`invited`, `suspended`, `left`). | 403, `access.inactive_membership`. |
-| 5 | The effective permissions do not have the permission. | 403, `access.access_denied`. |
+| 5 | The organization is blocked (`is_active=False`). | 403, `access.organization_blocked`. |
+| 6 | The effective permissions do not have the permission. | 403, `access.access_denied`. |
 
-`is_staff` gives no application permissions. It only opens the Django admin.
+`is_staff` marks the system administrator. It gives no permissions in an organization.
+It opens the Django admin and the use cases with the decorator `requires_staff`
+(`Authorizer.authorize_staff`; a superuser also passes). Other users get 403, `access.staff_required`.
 
 ### 10.3 Enforcement of the rules
 
 - Authentication: the system check `check_public_endpoints` (ID `app.E001`) examines all routes when Django starts.
   If a DRF view uses `AllowAny` and its route name is not in `PUBLIC_ENDPOINT_NAMES`, the check gives an error.
   To add an anonymous endpoint, add its route name to `PUBLIC_ENDPOINT_NAMES`.
-- Authorization: `DependenciesContainer._verify_authorization()` stops the start of Django if a use case has no `requires_permission` and no `without_permission` (refer to section 8).
+- Authorization: `DependenciesContainer._verify_authorization()` stops the start of Django if a use case has no `requires_permission`, `requires_staff` or `without_permission` (refer to section 8).
+
+### 10.4 System administration
+
+| Method | Path | Function |
+|---|---|---|
+| GET | `/api/admin/organizations/` | Lists all organizations (`limit`, `offset`). |
+| PATCH | `/api/admin/organizations/<id>/` | Blocks or unblocks an organization (`{"is_active": false}`). JSON only. |
+| GET | `/api/admin/users/` | Lists all accounts (`limit`, `offset`). |
+| PATCH | `/api/admin/users/<id>/` | Blocks or unblocks an account. An administrator cannot block their own account (409). Only a superuser can block or unblock a superuser (403, `administration.cannot_change_superuser`). |
+
+A system administrator creates an organization with `POST /api/organization/`.
+
+A blocked organization refuses its members with 403 `access.organization_blocked`. `Authorizer.authorize` checks this.
+A use case with `without_permission` for members calls `get_logged_in_member_id`, which checks this too.
+
+Blocking changes only the flag `is_active`. A blocked account cannot log in, and its open sessions get 401.
+A session that did not expire works again after the account is unblocked.
 
 ## 11. Procedure: move a model from `api` to `app`
 
@@ -459,7 +480,7 @@ The `Authorizer` does these checks in this sequence:
 | 3 | The frontend has no notification templates (`locales/<lang>/notifications.json`, key `entity_type.action`). | The API returns the template key and the params, but no text is shown. |
 | 4 | `DependenciesContainer.repositories` has the type `dict[type, Any]`. | `mypy` cannot check the types of the repositories. |
 | 5 | The directories `object_relational_db` and `nonrelational_db` are empty. | Only the relational variant is available. |
-| 6 | The permissions of `is_staff` are not decided. | `is_staff` gives no application permissions. |
+| 6 | Blocks and unblocks are not written to the activity log. | There is no record of who blocked what. |
 | 7 | `OrganizationAccessPort` has no project scope. | Role assignments with a project do not give permissions. |
 | 8 | The frontend (`frontend/src/features/auth/authApi.ts`) uses the paths `/api/auth/...`. | The frontend login does not work until the paths change to `/api/access/...`. |
 | 9 | `PermissionEnum` has only the codes of the existing use cases. The PRD catalog (section 3.4) has more codes. | Add a code when a use case needs it. |

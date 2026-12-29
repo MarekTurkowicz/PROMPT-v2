@@ -6,6 +6,7 @@ import pytest
 
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.domain.entities.organization_access import OrganizationAccess
+from app.access.core.domain.entities.user import User
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.activity.core.domain.entities.activity_log import ActivityLog
 from app.activity.core.domain.enums.activity_action import ActivityAction
@@ -52,6 +53,12 @@ class FakeOrganizationRepository:
         settings = OrganizationSettings(timezone=None, currency=None, priority_levels=None)
         return Organization(organization_id, "Acme", None, True, settings)
 
+    def get_list(self, limit: int, offset: int) -> EntityListPage[Organization]:
+        raise AssertionError
+
+    def set_active(self, organization_id: int, is_active: bool) -> Organization | None:
+        raise AssertionError
+
 
 class FakeMemberRepository:
     def __init__(self, members: dict[int, int]) -> None:
@@ -88,6 +95,15 @@ class FakeMemberRepository:
 class FakeUserRepository:
     def get_id_by_email(self, email: str) -> int | None:
         return INVITED_USER_ID if email == INVITED_EMAIL else None
+
+    def get_by_id(self, user_id: int) -> User | None:
+        raise AssertionError
+
+    def get_list(self, limit: int, offset: int) -> EntityListPage[User]:
+        raise AssertionError
+
+    def set_active(self, user_id: int, is_active: bool) -> User | None:
+        raise AssertionError
 
 
 class FakeActivityLogRepository:
@@ -129,7 +145,9 @@ class FakeCreateNotification:
 class FakeAccessRepository:
     def get_organization_access(self, user_id: int, organization_id: int) -> OrganizationAccess:
         return OrganizationAccess(
-            is_active_member=True, permissions=frozenset({PermissionEnum.ADD_ORGANIZATION_MEMBER})
+            is_active_member=True,
+            permissions=frozenset({PermissionEnum.ADD_ORGANIZATION_MEMBER}),
+            is_organization_active=True,
         )
 
 

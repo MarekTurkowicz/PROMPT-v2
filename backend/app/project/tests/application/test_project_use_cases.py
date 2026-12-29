@@ -136,6 +136,7 @@ def test_returns_requested_page() -> None:
         _organization(),
         page,
         OrganizationAccess(
+            is_organization_active=True,
             is_active_member=True,
             permissions=frozenset({PermissionEnum.GET_PROJECT_LIST}),
         ),
@@ -153,6 +154,7 @@ def test_missing_organization_is_not_found_and_skips_projects() -> None:
         None,
         _page(),
         OrganizationAccess(
+            is_organization_active=True,
             is_active_member=True,
             permissions=frozenset({PermissionEnum.GET_PROJECT_LIST}),
         ),
@@ -169,7 +171,7 @@ def test_missing_permission_denies_access_and_skips_projects() -> None:
     use_case, projects = _list_use_case(
         _organization(),
         _page(),
-        OrganizationAccess(is_active_member=True, permissions=frozenset()),
+        OrganizationAccess(is_active_member=True, permissions=frozenset(), is_organization_active=True),
     )
     with pytest.raises(AccessDeniedError):
         use_case.execute(
@@ -184,6 +186,7 @@ def test_creates_project_for_member_of_the_organization() -> None:
         _organization(),
         _member(),
         OrganizationAccess(
+            is_organization_active=True,
             is_active_member=True,
             permissions=frozenset({PermissionEnum.CREATE_PROJECT}),
         ),
@@ -217,6 +220,7 @@ def test_rejects_owner_from_another_organization() -> None:
             status=MemberStatus.ACTIVE,
         ),
         OrganizationAccess(
+            is_organization_active=True,
             is_active_member=True,
             permissions=frozenset({PermissionEnum.CREATE_PROJECT}),
         ),
@@ -236,6 +240,7 @@ def test_rejects_owner_who_is_not_an_active_member(member_status: MemberStatus) 
         _organization(),
         OrganizationMember(id=2, user_id=1, organization_id=4, status=member_status),
         OrganizationAccess(
+            is_organization_active=True,
             is_active_member=True,
             permissions=frozenset({PermissionEnum.CREATE_PROJECT}),
         ),
@@ -253,6 +258,7 @@ def test_create_in_missing_organization_is_not_found() -> None:
         None,
         _member(),
         OrganizationAccess(
+            is_organization_active=True,
             is_active_member=True,
             permissions=frozenset({PermissionEnum.CREATE_PROJECT}),
         ),
@@ -269,7 +275,7 @@ def test_create_without_permission_denies_access() -> None:
     use_case, projects = _create_use_case(
         _organization(),
         _member(),
-        OrganizationAccess(is_active_member=True, permissions=frozenset()),
+        OrganizationAccess(is_active_member=True, permissions=frozenset(), is_organization_active=True),
     )
     with pytest.raises(AccessDeniedError):
         use_case.execute(
@@ -284,6 +290,7 @@ def test_create_rejects_end_date_before_start_date() -> None:
         _organization(),
         _member(),
         OrganizationAccess(
+            is_organization_active=True,
             is_active_member=True,
             permissions=frozenset({PermissionEnum.CREATE_PROJECT}),
         ),

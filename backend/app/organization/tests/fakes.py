@@ -31,6 +31,12 @@ class OrganizationRepositoryFake:
     def update_obj(self, organization_entity: Organization) -> Organization:
         raise AssertionError
 
+    def get_list(self, limit: int, offset: int) -> EntityListPage[Organization]:
+        raise AssertionError
+
+    def set_active(self, organization_id: int, is_active: bool) -> Organization | None:
+        raise AssertionError
+
 
 class AccessRepositoryFake:
     def __init__(self, access: OrganizationAccess) -> None:

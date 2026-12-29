@@ -35,6 +35,33 @@ class InactiveMembershipError(DomainError):
         )
 
 
+class OrganizationBlockedError(DomainError):
+    kind = ErrorKind.FORBIDDEN
+    code = "access.organization_blocked"
+
+    def __init__(self, organization_id: int) -> None:
+        super().__init__(
+            f"Organization {organization_id} is blocked.",
+            organization_id=organization_id,
+        )
+
+
+class StaffRequiredError(DomainError):
+    kind = ErrorKind.FORBIDDEN
+    code = "access.staff_required"
+
+    def __init__(self, user_id: int) -> None:
+        super().__init__(f"User {user_id} is not a system administrator.")
+
+
+class UserNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "access.user_not_found"
+
+    def __init__(self, user_id: int) -> None:
+        super().__init__(f"User {user_id} does not exist.", user_id=user_id)
+
+
 class OrganizationAccessNotFoundError(DomainError):
     kind = ErrorKind.NOT_FOUND
     code = "access.organization_not_found"
