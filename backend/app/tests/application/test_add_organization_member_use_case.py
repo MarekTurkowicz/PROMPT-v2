@@ -165,11 +165,7 @@ def test_a_member_cannot_be_invited_again() -> None:
     with pytest.raises(MemberAlreadyExistsError) as error:
         invite(Actor(INVITER_USER_ID, is_superuser=False), {INVITED_USER_ID: INVITED_MEMBER_ID})
 
-    assert error.value.params == {
-        "organization_id": ORGANIZATION_ID,
-        "account_email": INVITED_EMAIL,
-        "status": "active",
-    }
+    assert error.value.params == {"organization_id": ORGANIZATION_ID, "account_email": INVITED_EMAIL}
 
 
 def test_inviting_logs_the_invitation_by_the_inviting_member() -> None:

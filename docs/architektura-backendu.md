@@ -348,7 +348,7 @@ Example, `POST /api/organization/<id>/members/`:
 | The organization does not exist or the actor does not belong to it | 404 | `access.organization_not_found` | `organization_id` |
 | The organization does not exist and the actor is a superuser | 404 | `organization.organization_not_found` | `organization_id` |
 | No account has this e-mail | 404 | `organization.user_not_found` | `account_email` |
-| The person already belongs to the organization | 409 | `organization.member_already_exists` | `organization_id`, `account_email`, `status` |
+| The person already belongs to the organization | 409 | `organization.member_already_exists` | `organization_id`, `account_email` |
 
 ## 10. Authentication and authorization
 

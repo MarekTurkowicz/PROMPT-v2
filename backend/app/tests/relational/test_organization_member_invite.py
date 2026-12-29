@@ -62,7 +62,7 @@ def test_an_email_without_an_account_is_not_found(organization: Organization, cl
     assert not OrganizationMember.objects.exists()
 
 
-def test_inviting_a_member_again_says_which_status_they_have(
+def test_inviting_a_member_again_does_not_reveal_their_status(
     organization: Organization, invited: User, client: APIClient
 ) -> None:
     OrganizationMember.objects.create(organization=organization, user=invited, status="suspended")
@@ -71,7 +71,8 @@ def test_inviting_a_member_again_says_which_status_they_have(
 
     assert response.status_code == 409
     body = response.json()
-    assert (body["code"], body["params"]["status"]) == ("organization.member_already_exists", "suspended")
+    assert body["code"] == "organization.member_already_exists"
+    assert "suspended" not in str(body)
     assert OrganizationMember.objects.count() == 1
 
 

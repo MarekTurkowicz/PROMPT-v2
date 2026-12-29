@@ -58,9 +58,8 @@ class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
         user_id = self._user_repository.get_id_by_email(command.account_email)
         if user_id is None:
             raise UserNotFoundError(command.account_email)
-        member = self._member_repository.get_member_by_user_id(command.organization_id, user_id)
-        if member is not None:
-            raise MemberAlreadyExistsError(command.organization_id, command.account_email, member.status)
+        if self._member_repository.exists(command.organization_id, user_id):
+            raise MemberAlreadyExistsError(command.organization_id, command.account_email)
 
         member_entity = OrganizationMember(
             id=None,
