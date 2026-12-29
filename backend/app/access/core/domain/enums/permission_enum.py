@@ -8,6 +8,8 @@ class PermissionEnum(StrEnum):
     GET_TASK_LIST = "task.get_tasks_list"
     GET_PROJECT_LIST = "project.get_project_list"
     CREATE_PROJECT = "project.create_project"
+    GET_MILESTONES = "project.get_milestones"
+    MANAGE_MILESTONES = "milestone.manage"
     GET_ACTIVITY_LIST = "activity.get_activity_list"
     GET_ORGANIZATION_MEMBER_LIST = "organization.get_organization_member_list"
     GET_COMMENT_LIST = "annotation.get_comment_list"
