@@ -107,9 +107,10 @@ def test_rejects_amount_not_greater_than_zero(make_funding: MakeFunding, amount:
     "amount",
     [Decimal("1.234"), Decimal("1000000000000"), Decimal("1E+12"), Decimal("1E+30"), Decimal("9" * 40)],
 )
-def test_rejects_amount_beyond_the_stored_precision(amount: Decimal) -> None:
+def test_rejects_amount_beyond_the_stored_precision(make_funding: MakeFunding, amount: Decimal) -> None:
     with pytest.raises(InvalidFundingAmountError) as error:
         make_funding(amount_total=amount)
+
     assert error.value.code == "finance.invalid_funding_amount"
 
 
@@ -121,7 +122,9 @@ def test_rejects_amount_beyond_the_stored_precision(amount: Decimal) -> None:
         (Decimal("999999999999.99"), "999999999999.99"),
     ],
 )
-def test_keeps_amount_with_two_decimal_places(amount: Decimal, stored: str) -> None:
+def test_keeps_amount_with_two_decimal_places(
+    make_funding: MakeFunding, amount: Decimal, stored: str
+) -> None:
     assert str(make_funding(amount_total=amount).amount_total) == stored
 
 

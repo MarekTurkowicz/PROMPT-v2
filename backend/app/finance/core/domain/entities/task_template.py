@@ -1,9 +1,12 @@
 from dataclasses import dataclass
 
-from app.finance.core.domain.exceptions import InvalidTaskTemplateTitleError
+from app.finance.core.domain.exceptions import (
+    InvalidTaskTemplateDescriptionError,
+    InvalidTaskTemplateTitleError,
+)
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.project.core.domain.enums.status_category import StatusCategory
-from app.task.core.domain.constants import TASK_TITLE_MAX_LENGTH
+from app.task.core.domain.constants import TASK_DESCRIPTION_MAX_LENGTH, TASK_TITLE_MAX_LENGTH
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 from app.task.core.domain.value_objects.priority import Priority
 
@@ -27,7 +30,7 @@ class TaskTemplate:
     due_days: DueDays | None = None
 
     def __post_init__(self) -> None:
-        # The title becomes the task title, so it follows the task's limit.
+        # Both texts are copied into the task, so they follow its limits.
         title = self.title.strip()
         if not title or len(title) > TASK_TITLE_MAX_LENGTH:
             raise InvalidTaskTemplateTitleError(
@@ -35,3 +38,8 @@ class TaskTemplate:
                 f"must be between 1 and {TASK_TITLE_MAX_LENGTH} characters.",
             )
         object.__setattr__(self, "title", title)
+        if len(self.description) > TASK_DESCRIPTION_MAX_LENGTH:
+            raise InvalidTaskTemplateDescriptionError(
+                f"{len(self.description)} characters",
+                f"must be at most {TASK_DESCRIPTION_MAX_LENGTH} characters.",
+            )

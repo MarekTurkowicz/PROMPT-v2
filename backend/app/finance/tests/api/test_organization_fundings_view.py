@@ -225,7 +225,6 @@ def test_create_fills_defaults_for_missing_fields(create: Send, use_case: UseCas
         {"amount_total": "100"},
         {"name": "Grant"},
         {"name": "Grant", "amount_total": "abc"},
-        {"name": "Grant", "amount_total": "1.234"},
         {"name": "Grant", "amount_total": "100", "type": "loan"},
         {"name": "Grant", "amount_total": "100", "start_date": "01-02-2026"},
     ],
@@ -233,7 +232,6 @@ def test_create_fills_defaults_for_missing_fields(create: Send, use_case: UseCas
         "no-name",
         "no-amount",
         "amount-not-a-number",
-        "three-decimals",
         "unknown-type",
         "wrong-date-format",
     ],
@@ -243,6 +241,23 @@ def test_create_rejects_malformed_body(create: Send, use_case: UseCaseFake, body
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert use_case.argument is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"name": "", "amount_total": "100"},
+        {"name": "Grant", "amount_total": "100", "currency": ""},
+        {"name": "Grant", "amount_total": "1.234"},
+    ],
+    ids=["blank-name", "blank-currency", "three-decimals"],
+)
+def test_create_leaves_value_rules_to_the_entity(
+    create: Send, use_case: UseCaseFake, body: dict[str, object]
+) -> None:
+    create(body=body)
+
+    assert use_case.argument is not None
 
 
 def test_create_returns_domain_error_code(create: Send, use_case: UseCaseFake) -> None:
@@ -382,7 +397,7 @@ def test_delete_rejects_malformed_ids(delete_many: Send, use_case: UseCaseFake, 
 
 
 def test_delete_race_with_an_attachment_is_a_conflict(delete_many: Send, use_case: UseCaseFake) -> None:
-    use_case.error = FundingInUseError(8)
+    use_case.error = FundingInUseError()
 
     response = delete_many("?funding_ids=8")
 

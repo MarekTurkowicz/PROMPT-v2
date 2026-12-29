@@ -285,6 +285,7 @@ def test_updates_only_sent_template_fields(
     expected = replace(stored_template, title="Annual report", priority=Priority(1), est_hours=None)
     assert updated == expected
     assert funding_repository.updated_templates == [(expected,)]
+    assert funding_repository.updated_template_fields == [("title", "priority", "est_hours")]
 
 
 @pytest.mark.parametrize(
@@ -337,6 +338,20 @@ def test_update_of_missing_template_is_not_found(
 
     assert error.value.code == "finance.task_template_not_found"
     assert funding_repository.updated_templates == []
+
+
+def test_update_of_a_template_deleted_in_parallel_is_not_found(
+    update: UpdateTaskTemplateUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored_template: TaskTemplate,
+    actor: Actor,
+) -> None:
+    funding_repository.template_ids_deleted_in_parallel = frozenset({5})
+
+    with pytest.raises(TaskTemplateNotFoundError):
+        update.execute(
+            actor, UpdateTaskTemplateCommand(organization_id=4, funding_id=8, task_template_id=5, title="New")
+        )
 
 
 def test_update_in_foreign_funding_is_not_found(
@@ -411,6 +426,28 @@ def test_applies_the_same_change_to_selected_templates(
         ),
     )
     assert funding_repository.updated_templates == [(changed(second), changed(first))]
+    assert funding_repository.updated_template_fields == [("priority", "due_days")]
+
+
+def test_update_many_skips_a_template_deleted_in_parallel(
+    update_many: UpdateTaskTemplatesUseCase,
+    funding_repository: FundingRepositoryFake,
+    stored: Funding,
+    make_task_template: MakeTemplate,
+    actor: Actor,
+) -> None:
+    funding_repository.templates = [make_task_template(id=1), make_task_template(id=2)]
+    funding_repository.template_ids_deleted_in_parallel = frozenset({1})
+
+    result = update_many.execute(
+        actor,
+        UpdateTaskTemplatesCommand(organization_id=4, funding_id=8, task_template_ids=(1, 2), priority=5),
+    )
+
+    assert result == UpdateTaskTemplatesResult(
+        updated_task_template_ids=(2,),
+        skipped=(SkippedTaskTemplate(1, TaskTemplateSkipReason.TASK_TEMPLATE_NOT_FOUND),),
+    )
 
 
 def test_update_many_rejects_a_value_invalid_for_every_template(

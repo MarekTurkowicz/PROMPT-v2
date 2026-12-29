@@ -47,15 +47,21 @@ class UpdateTaskTemplatesUseCase(UpdateTaskTemplatesPort):
             for template_id in requested
             if template_id in found
         )
-        skipped = tuple(
-            SkippedTaskTemplate(template_id, TaskTemplateSkipReason.TASK_TEMPLATE_NOT_FOUND)
-            for template_id in requested
-            if template_id not in found
-        )
-
+        saved_ids: set[int | None] = set()
         if updated:
-            self._funding_repository.update_task_templates(updated)
+            changed = tuple(
+                name for name in ("priority", "est_hours", "due_days") if getattr(command, name) is not UNSET
+            )
+            self._funding_repository.update_task_templates(updated, changed)
+            # Read again, because a template may have been deleted in the meantime.
+            saved = self._funding_repository.get_task_templates_by_ids(command.funding_id, requested)
+            saved_ids = {template.id for template in saved}
+
         return UpdateTaskTemplatesResult(
-            updated_task_template_ids=tuple(template.id for template in updated if template.id is not None),
-            skipped=skipped,
+            updated_task_template_ids=tuple(id_ for id_ in requested if id_ in saved_ids),
+            skipped=tuple(
+                SkippedTaskTemplate(id_, TaskTemplateSkipReason.TASK_TEMPLATE_NOT_FOUND)
+                for id_ in requested
+                if id_ not in saved_ids
+            ),
         )

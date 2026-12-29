@@ -47,9 +47,12 @@ class FundingRepositoryFake:
         self.created: list[Funding] = []
         self.updated: list[Funding] = []
         self.updated_many: list[tuple[Funding, ...]] = []
+        self.updated_fields: list[tuple[str, ...]] = []
         self.deleted_many: list[tuple[int, ...]] = []
         self.created_templates: list[TaskTemplate] = []
         self.updated_templates: list[tuple[TaskTemplate, ...]] = []
+        self.updated_template_fields: list[tuple[str, ...]] = []
+        self.template_ids_deleted_in_parallel: frozenset[int] = frozenset()
         self.deleted_templates: list[tuple[int, tuple[int, ...]]] = []
 
     def add(self, *fundings: Funding) -> None:
@@ -82,8 +85,9 @@ class FundingRepositoryFake:
         self.updated.append(funding_entity)
         return funding_entity
 
-    def update_many(self, funding_entities: tuple[Funding, ...]) -> None:
+    def update_many(self, funding_entities: tuple[Funding, ...], fields: tuple[str, ...]) -> None:
         self.updated_many.append(funding_entities)
+        self.updated_fields.append(fields)
 
     def delete_many(self, funding_ids: tuple[int, ...]) -> None:
         self.deleted_many.append(funding_ids)
@@ -101,8 +105,17 @@ class FundingRepositoryFake:
         found = (t for t in self.templates if t.funding_id == funding_id and t.id in task_template_ids)
         return tuple(sorted(found, key=lambda template: template.id or 0))
 
-    def update_task_templates(self, template_entities: tuple[TaskTemplate, ...]) -> None:
+    def update_task_templates(
+        self, template_entities: tuple[TaskTemplate, ...], fields: tuple[str, ...]
+    ) -> None:
         self.updated_templates.append(template_entities)
+        self.updated_template_fields.append(fields)
+        saved = {template.id: template for template in template_entities}
+        self.templates = [
+            saved.get(template.id, template)
+            for template in self.templates
+            if template.id not in self.template_ids_deleted_in_parallel
+        ]
 
     def delete_task_templates(self, funding_id: int, task_template_ids: tuple[int, ...]) -> None:
         self.deleted_templates.append((funding_id, task_template_ids))

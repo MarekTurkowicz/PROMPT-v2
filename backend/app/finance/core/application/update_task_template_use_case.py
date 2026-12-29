@@ -9,6 +9,7 @@ from app.finance.core.ports.api.commands.update_task_template_command import Upd
 from app.finance.core.ports.api.update_task_template_port import UpdateTaskTemplatePort
 from app.finance.core.ports.spi.db.repositories.funding_port import FundingPort
 from app.shared.core.ports.api.actor import Actor
+from app.shared.core.ports.api.unset import UNSET
 
 
 class UpdateTaskTemplateUseCase(UpdateTaskTemplatePort):
@@ -20,19 +21,27 @@ class UpdateTaskTemplateUseCase(UpdateTaskTemplatePort):
     def execute(self, actor: Actor, command: UpdateTaskTemplateCommand) -> TaskTemplate:
         get_organization_funding(self._funding_repository, command.organization_id, command.funding_id)
         # Looking it up inside the funding also hides a template of another funding.
-        templates = self._funding_repository.get_task_templates_by_ids(
-            command.funding_id, (command.task_template_id,)
-        )
-        if not templates:
-            raise TaskTemplateNotFoundError(command.task_template_id)
-
         updated = apply_task_template_changes(
-            templates[0],
+            self._get_template(command),
             title=command.title,
             description=command.description,
             priority=command.priority,
             est_hours=command.est_hours,
             due_days=command.due_days,
         )
-        self._funding_repository.update_task_templates((updated,))
-        return updated
+        changed = tuple(
+            name
+            for name in ("title", "description", "priority", "est_hours", "due_days")
+            if getattr(command, name) is not UNSET
+        )
+        self._funding_repository.update_task_templates((updated,), changed)
+        # Read again, because the template may have been deleted or changed in the meantime.
+        return self._get_template(command)
+
+    def _get_template(self, command: UpdateTaskTemplateCommand) -> TaskTemplate:
+        templates = self._funding_repository.get_task_templates_by_ids(
+            command.funding_id, (command.task_template_id,)
+        )
+        if not templates:
+            raise TaskTemplateNotFoundError(command.task_template_id)
+        return templates[0]

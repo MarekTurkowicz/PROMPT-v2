@@ -3,10 +3,15 @@ from decimal import Decimal
 
 import pytest
 
+from app.finance.core.domain.constants import DUE_DAYS_MAX
 from app.finance.core.domain.entities.task_template import TaskTemplate
-from app.finance.core.domain.exceptions import InvalidTaskTemplateTitleError
+from app.finance.core.domain.exceptions import (
+    InvalidDueDaysError,
+    InvalidTaskTemplateDescriptionError,
+    InvalidTaskTemplateTitleError,
+)
 from app.finance.core.domain.value_objects.due_days import DueDays
-from app.task.core.domain.constants import TASK_TITLE_MAX_LENGTH
+from app.task.core.domain.constants import TASK_DESCRIPTION_MAX_LENGTH, TASK_TITLE_MAX_LENGTH
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 
 MakeTemplate = Callable[..., TaskTemplate]
@@ -43,3 +48,26 @@ def test_rejects_invalid_title(make_task_template: MakeTemplate, title: str) -> 
         make_task_template(title=title)
 
     assert error.value.code == "finance.invalid_task_template_title"
+
+
+def test_accepts_description_at_task_description_limit(make_task_template: MakeTemplate) -> None:
+    template = make_task_template(description="a" * TASK_DESCRIPTION_MAX_LENGTH)
+
+    assert len(template.description) == TASK_DESCRIPTION_MAX_LENGTH
+
+
+def test_rejects_too_long_description(make_task_template: MakeTemplate) -> None:
+    with pytest.raises(InvalidTaskTemplateDescriptionError) as error:
+        make_task_template(description="a" * (TASK_DESCRIPTION_MAX_LENGTH + 1))
+
+    assert error.value.code == "finance.invalid_task_template_description"
+
+
+def test_accepts_the_longest_due_days() -> None:
+    assert DueDays(DUE_DAYS_MAX).value == DUE_DAYS_MAX
+
+
+@pytest.mark.parametrize("days", [-1, DUE_DAYS_MAX + 1, 3_000_000_000])
+def test_rejects_due_days_out_of_range(days: int) -> None:
+    with pytest.raises(InvalidDueDaysError):
+        DueDays(days)

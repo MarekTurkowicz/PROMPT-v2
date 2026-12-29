@@ -26,6 +26,9 @@ AttachToProject = Callable[..., ProjectFunding]
 
 pytestmark = pytest.mark.django_db
 
+# Collecting the related rows and deleting them must not grow with the number of fundings.
+DELETE_MANY_QUERIES = 4
+
 
 @pytest.fixture
 def repository() -> FundingRepository:
@@ -204,6 +207,19 @@ def test_updates_funding_and_keeps_created_at(
     assert FundingModel.objects.count() == 1
 
 
+def test_updates_funding_in_one_query(
+    repository: FundingRepository,
+    organization_model: Organization,
+    create_funding_model: CreateFunding,
+    django_assert_num_queries: Callable[..., ContextManager[object]],
+) -> None:
+    current = repository.get_by_id(create_funding_model(organization_model, "Grant").pk)
+    assert current is not None
+
+    with django_assert_num_queries(1):
+        repository.update_obj(replace(current, name="Renamed"))
+
+
 def test_update_of_missing_funding_is_not_found(
     repository: FundingRepository, make_funding: Callable[..., Funding]
 ) -> None:
@@ -235,7 +251,54 @@ def test_updates_many_fundings_in_one_call(
     assert first.name == "A"
 
 
+def test_update_many_keeps_a_parallel_change_of_other_fields(
+    repository: FundingRepository, organization_model: Organization, create_funding_model: CreateFunding
+) -> None:
+    stored = create_funding_model(organization_model, "Grant")
+    (read_before,) = repository.get_by_ids((stored.pk,))
+    FundingModel.objects.filter(pk=stored.pk).update(amount_total=Decimal("900.00"))
+
+    repository.update_many((replace(read_before, funder="Ministry"),), ("funder",))
+
+    stored.refresh_from_db()
+    assert (stored.funder, stored.amount_total) == ("Ministry", Decimal("900.00"))
+
+
+@pytest.mark.parametrize("count", [1, 3])
+def test_reads_and_updates_many_fundings_in_one_query_each(
+    repository: FundingRepository,
+    organization_model: Organization,
+    create_funding_model: CreateFunding,
+    django_assert_num_queries: Callable[..., ContextManager[object]],
+    count: int,
+) -> None:
+    ids = tuple(create_funding_model(organization_model, f"F{number}").pk for number in range(count))
+
+    with django_assert_num_queries(1):
+        fundings = repository.get_by_ids(ids)
+    with django_assert_num_queries(1):
+        repository.update_many(
+            tuple(replace(funding, funder="Ministry") for funding in fundings), ("funder",)
+        )
+
+
 # --- delete
+
+
+@pytest.mark.parametrize("count", [1, 3])
+def test_deletes_many_fundings_in_a_fixed_number_of_queries(
+    repository: FundingRepository,
+    organization_model: Organization,
+    create_funding_model: CreateFunding,
+    django_assert_num_queries: Callable[..., ContextManager[object]],
+    count: int,
+) -> None:
+    ids = tuple(create_funding_model(organization_model, f"F{number}").pk for number in range(count))
+
+    with django_assert_num_queries(DELETE_MANY_QUERIES):
+        repository.delete_many(ids)
+
+    assert not FundingModel.objects.filter(pk__in=ids).exists()
 
 
 def test_deletes_many_fundings_with_their_task_templates(
@@ -348,7 +411,8 @@ def test_updates_task_templates(
     (template,) = repository.get_task_templates_by_ids(funding.pk, (stored.pk,))
 
     repository.update_task_templates(
-        (replace(template, title="Annual report", priority=Priority(5), due_days=None),)
+        (replace(template, title="Annual report", priority=Priority(5), due_days=None),),
+        ("title", "priority", "due_days"),
     )
 
     stored.refresh_from_db()
@@ -370,7 +434,9 @@ def test_updates_many_task_templates_in_one_query(
     templates = repository.get_task_template_list(funding.pk)
 
     with django_assert_num_queries(1):
-        repository.update_task_templates(tuple(replace(t, priority=Priority(1)) for t in templates))
+        repository.update_task_templates(
+            tuple(replace(t, priority=Priority(1)) for t in templates), ("priority",)
+        )
 
     assert set(TaskTemplateModel.objects.values_list("priority", flat=True)) == {1}
 
@@ -389,6 +455,20 @@ def test_deletes_task_templates_only_within_the_funding(
     assert set(TaskTemplateModel.objects.values_list("pk", flat=True)) == {kept.pk, foreign.pk}
 
 
+def test_update_task_templates_keeps_a_parallel_change_of_other_fields(
+    repository: FundingRepository, organization_model: Organization, create_funding_model: CreateFunding
+) -> None:
+    funding = create_funding_model(organization_model, "Grant")
+    stored = TaskTemplateModel.objects.create(funding=funding, title="Report", priority=3)
+    (read_before,) = repository.get_task_templates_by_ids(funding.pk, (stored.pk,))
+    TaskTemplateModel.objects.filter(pk=stored.pk).update(title="Annual report")
+
+    repository.update_task_templates((replace(read_before, priority=Priority(1)),), ("priority",))
+
+    stored.refresh_from_db()
+    assert (stored.title, stored.priority) == ("Annual report", 1)
+
+
 def test_template_keeps_its_category_and_survives_an_update_when_its_status_is_deleted(
     repository: FundingRepository, organization_model: Organization, create_funding_model: CreateFunding
 ) -> None:
@@ -399,7 +479,7 @@ def test_template_keeps_its_category_and_survives_an_update_when_its_status_is_d
     )
 
     (template,) = repository.get_task_template_list(funding.pk)
-    repository.update_task_templates((replace(template, title="Final report"),))
+    repository.update_task_templates((replace(template, title="Final report"),), ("title",))
     model.refresh_from_db()
     assert (model.title, model.status_id, model.status_category) == ("Final report", status.pk, "in_progress")
 

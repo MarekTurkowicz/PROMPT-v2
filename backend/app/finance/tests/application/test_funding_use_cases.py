@@ -426,6 +426,7 @@ def test_applies_the_same_change_to_selected_fundings(
 
     assert result == UpdateFundingsResult(updated_funding_ids=(8, 3), skipped=())
     assert funding_repository.updated_many == [(changed(second), changed(first))]
+    assert funding_repository.updated_fields == [("type", "funder", "reporting_deadline")]
 
 
 def test_update_many_skips_missing_foreign_and_invalid_dates(

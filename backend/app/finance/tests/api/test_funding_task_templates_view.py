@@ -31,6 +31,7 @@ from app.finance.core.ports.api.queries.get_task_template_list_query import GetT
 from app.finance.tests.api.support import TASK_TEMPLATE_URL, TASK_TEMPLATES_URL, UseCaseFake
 from app.shared.core.domain.constants import BULK_IDS_MAX
 from app.shared.core.ports.api.actor import Actor
+from app.task.core.domain.constants import TASK_DESCRIPTION_MAX_LENGTH
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 from app.task.core.domain.value_objects.priority import Priority
 
@@ -185,6 +186,7 @@ def test_create_fills_defaults(create_template: Callable[..., Response], use_cas
         {"title": "R", "est_hours": "1.234"},
         {"title": "R", "est_hours": "10000.00"},
         {"title": "R", "due_days": "soon"},
+        {"title": "R", "description": "a" * (TASK_DESCRIPTION_MAX_LENGTH + 1)},
     ],
     ids=[
         "no-title",
@@ -192,6 +194,7 @@ def test_create_fills_defaults(create_template: Callable[..., Response], use_cas
         "three-decimals",
         "hours-over-numeric-6-2",
         "days-not-a-number",
+        "too-long-description",
     ],
 )
 def test_create_rejects_malformed_body(
@@ -268,8 +271,14 @@ def test_updates_only_sent_template_fields(
 
 @pytest.mark.parametrize(
     "body",
-    [{}, {"title": None}, {"priority": "high"}, {"est_hours": "1.234"}],
-    ids=["empty", "null-title", "priority-not-a-number", "three-decimals"],
+    [
+        {},
+        {"title": None},
+        {"priority": "high"},
+        {"est_hours": "1.234"},
+        {"description": "a" * (TASK_DESCRIPTION_MAX_LENGTH + 1)},
+    ],
+    ids=["empty", "null-title", "priority-not-a-number", "three-decimals", "too-long-description"],
 )
 def test_update_template_rejects_malformed_body(
     update_template: Callable[..., Response], use_case: UseCaseFake, body: dict[str, object]
