@@ -56,7 +56,7 @@ class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
         organization = self._organization_repository.get_by_id(command.organization_id)
         if organization is None:
             raise OrganizationNotFoundError(command.organization_id)
-        user_id = self._user_repository.get_id_by_email(command.account_email)
+        user_id = self._user_repository.get_id_by_email(Email(command.account_email))
         if user_id is None:
             raise UserNotFoundError(command.account_email)
         if self._member_repository.exists(command.organization_id, user_id):

@@ -42,3 +42,15 @@ def test_email_rejected_by_the_domain_is_a_400(client: APIClient, email: str) ->
     assert response.status_code == 400
     assert response.json()["code"] == "shared.invalid_email"
     assert not OrganizationMember.objects.exists()
+
+
+@pytest.mark.parametrize("account_email", ["jan@localhost", f"{'a' * 250}@x.pl"])
+def test_account_email_rejected_by_the_domain_is_a_400(client: APIClient, account_email: str) -> None:
+    organization = Organization.objects.create(name="Acme")
+
+    response = client.post(
+        f"/api/organization/{organization.pk}/members/", {"account_email": account_email}, format="json"
+    )
+
+    assert response.status_code == 400
+    assert response.json()["code"] == "shared.invalid_email"
