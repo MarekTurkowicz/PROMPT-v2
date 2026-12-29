@@ -58,8 +58,9 @@ class OrganizationMemberRepositoryFake:
         return next((m for m in self.members if m.id == member_id), None)
 
     def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
+        members = [*self.members, *(item.member for item in self.list_items)]
         return next(
-            (m for m in self.members if m.organization_id == organization_id and m.user_id == user_id), None
+            (m for m in members if m.organization_id == organization_id and m.user_id == user_id), None
         )
 
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
@@ -73,16 +74,6 @@ class OrganizationMemberRepositoryFake:
                 item
                 for item in self.list_items
                 if item.member.id == member_id and item.member.organization_id == organization_id
-            ),
-            None,
-        )
-
-    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
-        return next(
-            (
-                item.member
-                for item in self.list_items
-                if (item.member.organization_id, item.member.user_id) == (organization_id, user_id)
             ),
             None,
         )

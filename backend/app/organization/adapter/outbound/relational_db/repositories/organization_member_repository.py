@@ -78,12 +78,6 @@ class OrganizationMemberRepository(OrganizationMemberPort):
         )
         return None if model is None else _list_item(model)
 
-    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMemberEntity | None:
-        model = OrganizationMemberModel.objects.filter(
-            organization_id=organization_id, user_id=user_id
-        ).first()
-        return None if model is None else OrganizationMemberMapper.to_entity(model)
-
     def update_profile(self, member_entity: OrganizationMemberEntity) -> None:
         if member_entity.id is None:
             raise ValueError("Only a saved member has a profile to update.")

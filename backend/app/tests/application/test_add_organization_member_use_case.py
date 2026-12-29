@@ -1,5 +1,5 @@
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from app.access.core.application.authorizer import Authorizer
@@ -16,11 +16,11 @@ from app.organization.core.application.add_organization_member_use_case import (
 from app.organization.core.domain.entities.organization import Organization
 from app.organization.core.domain.entities.organization_member import OrganizationMember
 from app.organization.core.domain.enums.member_status import MemberStatus
-from app.organization.core.domain.member_list import MemberListItem
 from app.organization.core.domain.value_objects.organization_settings import OrganizationSettings
 from app.organization.core.ports.api.commands.add_organization_member_command import (
     AddOrganizationMemberCommand,
 )
+from app.organization.tests.fakes import OrganizationMemberRepositoryFake
 from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
 
@@ -49,36 +49,15 @@ class FakeOrganizationRepository:
         return Organization(organization_id, "Acme", None, True, settings)
 
 
-class FakeMemberRepository:
+class FakeMemberRepository(OrganizationMemberRepositoryFake):
     def __init__(self, members: dict[int, int]) -> None:
-        self.members = members
-
-    def exists(self, organization_id: int, user_id: int) -> bool:
-        return user_id in self.members
-
-    def get_by_id(self, member_id: int) -> OrganizationMember | None:
-        raise AssertionError
-
-    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
-        member_id = self.members.get(user_id)
-        if member_id is None:
-            return None
-        return OrganizationMember(member_id, user_id, organization_id, MemberStatus.ACTIVE)
-
-    def get_member_page_for_organization(
-        self,
-        organization_id: int,
-        search: str | None,
-        status: MemberStatus | None,
-        limit: int,
-        offset: int,
-    ) -> EntityListPage[MemberListItem]:
-        raise AssertionError
+        super().__init__(
+            OrganizationMember(member_id, user_id, ORGANIZATION_ID, MemberStatus.ACTIVE)
+            for user_id, member_id in members.items()
+        )
 
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
-        return OrganizationMember(
-            INVITED_MEMBER_ID, member_entity.user_id, member_entity.organization_id, member_entity.status
-        )
+        return replace(member_entity, id=INVITED_MEMBER_ID)
 
 
 class FakeUserRepository:
