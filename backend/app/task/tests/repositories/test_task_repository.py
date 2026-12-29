@@ -225,3 +225,33 @@ def test_parallel_moves_cannot_create_a_cycle(
 
     second.refresh_from_db()
     assert second.parent_id is None
+
+
+def test_new_task_takes_the_category_of_its_status(
+    repository: TaskRepository,
+    project: Project,
+    make_task: Callable[..., TaskEntity],
+    create_status: Callable[..., TaskStatus],
+) -> None:
+    done = create_status("Accepted", "done")
+
+    created = repository.create_obj(
+        make_task(id=None, project_id=project.pk, status_id=done.pk, status_category=StatusCategory.TODO)
+    )
+
+    assert created.status_category is StatusCategory.DONE
+    assert repository.get_by_id(created.id or 0) == created
+
+
+def test_changed_status_always_changes_the_category(
+    repository: TaskRepository,
+    create_status: Callable[..., TaskStatus],
+    create_task: Callable[..., Task],
+) -> None:
+    done = create_status("Accepted", "done")
+    task = repository.get_by_id(create_task("Report", create_status("Todo")).pk)
+    assert task is not None
+
+    updated = repository.update_obj(replace(task, status_id=done.pk), frozenset({"status_id"}))
+
+    assert (updated.status_id, updated.status_category) == (done.pk, StatusCategory.DONE)

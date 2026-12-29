@@ -46,7 +46,7 @@ class TaskRepository(TaskPort):
         model.pk = None
         with transaction.atomic():
             if task.status_id is not None:
-                self._lock_active_status(task.status_id)
+                model.status_category = self._lock_active_status(task.status_id).category
             model.save(force_insert=True)
         return TaskMapper.to_entity(model)
 
@@ -57,7 +57,8 @@ class TaskRepository(TaskPort):
                 if "parent_id" in fields and task.parent_id is not None:
                     self._lock_tree_and_check_parent(model.pk, task.project_id, task.parent_id)
                 if "status_id" in fields and task.status_id is not None:
-                    self._lock_active_status(task.status_id)
+                    model.status_category = self._lock_active_status(task.status_id).category
+                    fields |= {"status_category"}
                 model.save(update_fields=[*fields, "updated_at"])
         except TaskModel.NotUpdated as error:
             raise TaskNotFoundError(model.pk) from error
@@ -77,11 +78,13 @@ class TaskRepository(TaskPort):
         if parent_id == task_id or parent_id in descendant_ids:
             raise InvalidParentTaskError(parent_id, "must not be the task itself or one of its subtasks.")
 
-    def _lock_active_status(self, status_id: int) -> None:
+    def _lock_active_status(self, status_id: int) -> TaskStatusModel:
         # Locked, so the status cannot be deleted or archived before the task is saved.
         statuses = TaskStatusModel.objects.select_for_update(no_key=True)
-        if statuses.filter(pk=status_id, is_active=True).first() is None:
+        status = statuses.filter(pk=status_id, is_active=True).first()
+        if status is None:
             raise InvalidTaskStatusError(status_id, "must be an active status available in the project.")
+        return status
 
     def get_task_page_for_organization(
         self,
