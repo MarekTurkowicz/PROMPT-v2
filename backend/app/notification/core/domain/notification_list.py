@@ -13,9 +13,3 @@ class NotificationListItem:
     @property
     def template(self) -> str:
         return f"{self.activity_log_entry.entity_type.value}.{self.activity_log_entry.action.value}"
-
-
-@dataclass(frozen=True, slots=True)
-class NotificationListPage:
-    items: tuple[NotificationListItem, ...]
-    total: int

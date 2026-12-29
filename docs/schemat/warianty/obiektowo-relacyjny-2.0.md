@@ -228,7 +228,7 @@ Nowa zmiana schematu = nowa wersja w `MIGRATIONS` z poleceniami `ALTER`.
 3. `modified_at` vs `updated_at` w `organization`.
 4. Katalog uprawnień: dziś sprawdza tylko aplikacja. Jeśli kiedyś w bazie, to we wszystkich 3 wariantach.
 5. `project.hidden_status_ids` bez powtórzeń – reguła domeny czy bazy.
-6. `notification`: `kind`, `dedup_key`, `organization_id` – nie wchodzą: szablon wynika z wpisu w logu (`entity_type.action`), organizacja z odbiorcy (`organization_member`). Dodane `seen_at`.
+6. `notification`: `kind`, `dedup_key`, `organization_id` – nie wchodzą: szablon wynika z wpisu w logu (`entity_type.action`), organizacja z odbiorcy (`organization_member`).
 7. Aktywny członek ⇒ `joined_at` – reguła domeny.
 8. Limity tablic (maxItems z MongoDB): w domenie, jak pozostałe limity.
 9. `expense`: XOR projekt / podpięcie (main) vs nowa reguła z PRD 2.1.

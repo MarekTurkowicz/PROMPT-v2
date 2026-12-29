@@ -37,7 +37,7 @@ def test_creates_a_notification_for_the_member() -> None:
         recipient.pk,
         {"title": "Zadanie"},
     )
-    assert (stored.seen_at, stored.read_at) == (None, None)
+    assert stored.read_at is None
 
 
 def test_lists_only_the_member_notifications_newest_first_with_their_log_entries() -> None:
@@ -67,7 +67,7 @@ def test_lists_only_the_member_notifications_newest_first_with_their_log_entries
     assert [item.activity_log_entry.entity_id for item in next_page.items] == [1]
 
 
-def test_counts_the_member_unseen_notifications() -> None:
+def test_counts_the_member_unread_notifications() -> None:
     organization = Organization.objects.create(name="Acme")
     anna = OrganizationMember.objects.create(
         organization=organization, user=User.objects.create_user(email="anna@example.com", password="secret")
@@ -83,7 +83,7 @@ def test_counts_the_member_unseen_notifications() -> None:
     ]
     NotificationModel.objects.create(activity_log_entry=entries[0], recipient=anna)
     NotificationModel.objects.create(activity_log_entry=entries[1], recipient=anna)
-    NotificationModel.objects.create(activity_log_entry=entries[2], recipient=anna, seen_at=timezone.now())
+    NotificationModel.objects.create(activity_log_entry=entries[2], recipient=anna, read_at=timezone.now())
     NotificationModel.objects.create(activity_log_entry=entries[0], recipient=jan)
 
-    assert NotificationRepository().get_unseen_notifications_count(anna.pk) == 2
+    assert NotificationRepository().get_unread_notifications_count(anna.pk) == 2

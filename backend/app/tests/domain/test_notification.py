@@ -16,17 +16,15 @@ def notification(**fields: object) -> Notification:
     )
 
 
-def test_new_notification_is_neither_seen_nor_read() -> None:
+def test_new_notification_is_unread() -> None:
     created = notification()
 
-    assert not created.is_seen
     assert not created.is_read
 
 
-def test_seen_and_read_follow_their_dates() -> None:
-    handled = notification(seen_at=NOW, read_at=NOW)
+def test_notification_with_a_read_date_is_read() -> None:
+    handled = notification(read_at=NOW)
 
-    assert handled.is_seen
     assert handled.is_read
 
 

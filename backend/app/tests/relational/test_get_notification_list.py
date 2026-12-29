@@ -35,7 +35,7 @@ def test_the_member_sees_their_notifications_with_the_log_data() -> None:
     assert item["template"] == "member_group.added_to_group"
     assert (item["entity_type"], item["entity_id"], item["action"]) == ("member_group", 9, "added_to_group")
     assert item["params"] == {"group_name": "Backend"}
-    assert (item["seen_at"], item["read_at"]) == (None, None)
+    assert item["read_at"] is None
 
 
 def test_a_user_outside_the_organization_gets_forbidden() -> None:
@@ -56,7 +56,7 @@ def test_an_anonymous_user_is_not_let_in() -> None:
     assert response.status_code in (401, 403)
 
 
-def test_the_member_sees_how_many_notifications_are_unseen() -> None:
+def test_the_member_sees_how_many_notifications_are_unread() -> None:
     organization = Organization.objects.create(name="Acme")
     user = User.objects.create_user(email="anna@example.com", password="secret")
     member = OrganizationMember.objects.create(organization=organization, user=user)
@@ -67,6 +67,6 @@ def test_the_member_sees_how_many_notifications_are_unseen() -> None:
     client = APIClient()
     client.force_login(user)
 
-    response = client.get(f"/api/notification/organizations/{organization.pk}/notifications/unseen-count/")
+    response = client.get(f"/api/notification/organizations/{organization.pk}/notifications/unread-count/")
 
     assert (response.status_code, response.json()) == (200, {"count": 1})

@@ -10,6 +10,7 @@ from app.access.adapter.outbound.relational_db.repositories.user_repository impo
 )
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import get_required_permission
+from app.access.core.application.without_permission import get_no_permission_reason
 from app.access.core.ports.spi.db.repositories.organization_access_port import (
     OrganizationAccessPort,
 )
@@ -37,17 +38,19 @@ from app.notification.core.application.create_notification_use_case import Creat
 from app.notification.core.application.get_notification_list_use_case import (
     GetNotificationListUseCase,
 )
-from app.notification.core.application.get_unseen_notification_count_use_case import (
-    GetUnseenNotificationCountUseCase,
+from app.notification.core.application.get_unread_notification_count_use_case import (
+    GetUnreadNotificationCountUseCase,
 )
-from app.notification.core.application.mark_all_notifications_use_case import MarkAllNotificationsUseCase
+from app.notification.core.application.mark_all_notifications_as_read_use_case import (
+    MarkAllNotificationsAsReadUseCase,
+)
 from app.notification.core.application.mark_notifications_use_case import MarkNotificationsUseCase
 from app.notification.core.ports.api.create_notification_port import CreateNotificationPort
 from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
-from app.notification.core.ports.api.get_unseen_notification_count_port import (
-    GetUnseenNotificationCountPort,
+from app.notification.core.ports.api.get_unread_notification_count_port import (
+    GetUnreadNotificationCountPort,
 )
-from app.notification.core.ports.api.mark_all_notifications_port import MarkAllNotificationsPort
+from app.notification.core.ports.api.mark_all_notifications_as_read_port import MarkAllNotificationsAsReadPort
 from app.notification.core.ports.api.mark_notifications_port import MarkNotificationsPort
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
@@ -116,27 +119,15 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     ProjectPort: ProjectRepository,
 }
 
-# create_notification is called by other use cases after their own permission check;
-# the inbox use cases work only on the logged-in member's own notifications.
-USE_CASES_WITHOUT_PERMISSION = frozenset(
-    {
-        "create_notification",
-        "get_notification_list",
-        "get_unseen_notification_count",
-        "mark_notifications",
-        "mark_all_notifications",
-    }
-)
-
 
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
 class DependenciesContainer:
     authorizer: Authorizer
     create_notification: CreateNotificationPort
     get_notification_list: GetNotificationListPort
-    get_unseen_notification_count: GetUnseenNotificationCountPort
+    get_unread_notification_count: GetUnreadNotificationCountPort
     mark_notifications: MarkNotificationsPort
-    mark_all_notifications: MarkAllNotificationsPort
+    mark_all_notifications_as_read: MarkAllNotificationsAsReadPort
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
@@ -185,7 +176,7 @@ class DependenciesContainer:
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
         )
-        self.get_unseen_notification_count = GetUnseenNotificationCountUseCase(
+        self.get_unread_notification_count = GetUnreadNotificationCountUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
         )
@@ -193,7 +184,7 @@ class DependenciesContainer:
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
         )
-        self.mark_all_notifications = MarkAllNotificationsUseCase(
+        self.mark_all_notifications_as_read = MarkAllNotificationsAsReadUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
         )
@@ -219,15 +210,15 @@ class DependenciesContainer:
 
     def _verify_authorization(self) -> None:
         for name, dependency in vars(self).items():
-            if name in USE_CASES_WITHOUT_PERMISSION:
-                continue
             execute = getattr(type(dependency), "execute", None)
             if execute is None:
+                continue
+            if get_no_permission_reason(execute) is not None:
                 continue
             if get_required_permission(execute) is None:
                 raise ImproperlyConfigured(
                     f"Use case '{name}' ({type(dependency).__name__}) must decorate execute with "
-                    f"@requires_permission."
+                    f"@requires_permission or @without_permission."
                 )
             if not isinstance(getattr(dependency, "_authorizer", None), Authorizer):
                 raise ImproperlyConfigured(

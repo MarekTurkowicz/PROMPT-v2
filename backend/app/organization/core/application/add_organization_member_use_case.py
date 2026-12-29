@@ -60,7 +60,7 @@ class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
         if self._member_repository.exists(command.organization_id, command.user_id):
             raise MemberAlreadyExistsError(command.organization_id, command.user_id)
 
-        new_member = OrganizationMember(
+        member_entity = OrganizationMember(
             id=None,
             organization_id=command.organization_id,
             user_id=command.user_id,
@@ -70,7 +70,7 @@ class AddOrganizationMemberUseCase(AddOrganizationMemberPort):
             job_title=command.job_title,
             avatar_url=command.avatar_url,
         )
-        created_member = self._member_repository.create_obj(new_member)
+        created_member = self._member_repository.create_obj(member_entity)
         if created_member.id is None:
             raise ValueError("The repository must return the saved member with an id.")
 

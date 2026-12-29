@@ -2,5 +2,5 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True, slots=True)
-class GetUnseenNotificationCountQuery:
+class GetUnreadNotificationCountQuery:
     organization_id: int

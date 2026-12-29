@@ -1,5 +1,6 @@
 import pytest
 
+from app.access.core.domain.exceptions import NotOrganizationMemberError
 from app.activity.core.domain.entities.activity_log import ActivityLog
 from app.activity.core.domain.enums.activity_action import ActivityAction
 from app.activity.core.domain.enums.entity_type import EntityType
@@ -7,11 +8,11 @@ from app.notification.core.application.get_notification_list_use_case import (
     GetNotificationListUseCase,
 )
 from app.notification.core.domain.entities.notification import Notification
-from app.notification.core.domain.exceptions import NotOrganizationMemberError
-from app.notification.core.domain.notification_list import NotificationListItem, NotificationListPage
+from app.notification.core.domain.notification_list import NotificationListItem
 from app.notification.core.ports.api.queries.get_notification_list_query import (
     GetNotificationListQuery,
 )
+from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
 from app.tests.application.notification_fakes import FakeMemberRepository, InMemoryNotificationRepository
 
@@ -29,9 +30,11 @@ class FakeNotificationRepository(InMemoryNotificationRepository):
         super().__init__()
         self.requests: list[tuple[int, int, int]] = []
 
-    def get_notifications_list(self, member_id: int, limit: int, offset: int) -> NotificationListPage:
+    def get_notifications_list(
+        self, member_id: int, limit: int, offset: int
+    ) -> EntityListPage[NotificationListItem]:
         self.requests.append((member_id, limit, offset))
-        return NotificationListPage(items=(ITEM,), total=1)
+        return EntityListPage(items=(ITEM,), total=1)
 
 
 @pytest.fixture
@@ -46,7 +49,7 @@ def test_the_member_gets_their_own_notifications_page(repository: FakeNotificati
         Actor(USER_ID, is_superuser=False), GetNotificationListQuery(ORGANIZATION_ID, 10, 20)
     )
 
-    assert page == NotificationListPage(items=(ITEM,), total=1)
+    assert page == EntityListPage(items=(ITEM,), total=1)
     assert repository.requests == [(MEMBER_ID, 10, 20)]
 
 

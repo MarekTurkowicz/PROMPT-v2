@@ -6,8 +6,7 @@ class Notification(models.Model):
     """
     Represents one organization member's notification about an activity log entry. The entry
     says who did what and when; deleting it deletes its notifications. ``content`` (PostgreSQL
-    jsonb) holds the parameters of the frontend message template. ``seen_at`` clears the bell,
-    ``read_at`` marks the item as read.
+    jsonb) holds the parameters of the frontend message template.
     """
 
     activity_log_entry = models.ForeignKey(
@@ -23,7 +22,6 @@ class Notification(models.Model):
     )
 
     content = models.JSONField(default=dict, blank=True)
-    seen_at = models.DateTimeField(null=True, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -37,11 +35,6 @@ class Notification(models.Model):
             ),
         ]
         indexes = [
-            models.Index(
-                fields=["recipient"],
-                condition=Q(seen_at__isnull=True),
-                name="notification_unseen_ix",
-            ),
             models.Index(
                 fields=["recipient"],
                 condition=Q(read_at__isnull=True),

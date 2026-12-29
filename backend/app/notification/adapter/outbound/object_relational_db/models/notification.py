@@ -9,7 +9,6 @@ CREATE TABLE notification (
     activity_id   bigint NOT NULL REFERENCES activity_log (id) ON DELETE CASCADE,
     recipient_id  bigint NOT NULL REFERENCES organization_member (id) ON DELETE CASCADE,
     content       jsonb NOT NULL,
-    seen_at       timestamptz,
     read_at       timestamptz,
     CONSTRAINT notification_activity_recipient_unique UNIQUE (activity_id, recipient_id)
 )

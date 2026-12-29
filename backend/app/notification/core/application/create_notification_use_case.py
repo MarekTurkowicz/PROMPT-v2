@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 
+from app.access.core.application.without_permission import without_permission
 from app.activity.core.domain.entities.activity_log import ActivityLog
 from app.notification.core.domain.entities.notification import Notification
 from app.notification.core.ports.api.create_notification_port import CreateNotificationPort
@@ -10,7 +11,7 @@ class CreateNotificationUseCase(CreateNotificationPort):
     def __init__(self, notification_repository: NotificationPort) -> None:
         self._notification_repository = notification_repository
 
-    # Called by other use cases after their own permission check, so it has no permission of its own.
+    @without_permission("Other use cases call it after their own permission check.")
     def execute(
         self, entry: ActivityLog, recipient_id: int, params: Mapping[str, str]
     ) -> Notification | None:

@@ -6,17 +6,19 @@ from app.notification.adapter.inbound.django.serializers.get_notification_list_d
     GetNotificationListDeserializer,
 )
 from app.notification.adapter.inbound.django.serializers.mark_notifications_deserializer import (
-    MarkAllNotificationsDeserializer,
     MarkNotificationsDeserializer,
 )
-from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
-from app.notification.core.ports.api.get_unseen_notification_count_port import (
-    GetUnseenNotificationCountPort,
+from app.notification.core.ports.api.commands.mark_all_notifications_as_read_command import (
+    MarkAllNotificationsAsReadCommand,
 )
-from app.notification.core.ports.api.mark_all_notifications_port import MarkAllNotificationsPort
+from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
+from app.notification.core.ports.api.get_unread_notification_count_port import (
+    GetUnreadNotificationCountPort,
+)
+from app.notification.core.ports.api.mark_all_notifications_as_read_port import MarkAllNotificationsAsReadPort
 from app.notification.core.ports.api.mark_notifications_port import MarkNotificationsPort
-from app.notification.core.ports.api.queries.get_unseen_notification_count_query import (
-    GetUnseenNotificationCountQuery,
+from app.notification.core.ports.api.queries.get_unread_notification_count_query import (
+    GetUnreadNotificationCountQuery,
 )
 from app.shared.adapter.inbound.django.actor import get_actor
 
@@ -41,7 +43,6 @@ class NotificationView(APIView):
                         "actor_id": item.activity_log_entry.actor_id,
                         "created_at": item.activity_log_entry.created_at,
                         "params": dict(item.notification.content),
-                        "seen_at": item.notification.seen_at,
                         "read_at": item.notification.read_at,
                     }
                     for item in page.items
@@ -53,12 +54,12 @@ class NotificationView(APIView):
         )
 
 
-class UnseenNotificationCountView(APIView):
-    get_unseen_notification_count: GetUnseenNotificationCountPort = None  # type: ignore[assignment]  # set via as_view()
+class UnreadNotificationCountView(APIView):
+    get_unread_notification_count: GetUnreadNotificationCountPort = None  # type: ignore[assignment]  # set via as_view()
 
     def get(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
-        count = self.get_unseen_notification_count.execute(
-            get_actor(request), GetUnseenNotificationCountQuery(organization_id)
+        count = self.get_unread_notification_count.execute(
+            get_actor(request), GetUnreadNotificationCountQuery(organization_id)
         )
         return Response({"count": count})
 
@@ -73,13 +74,11 @@ class MarkNotificationsView(APIView):
         return Response({"ids": ids})
 
 
-class MarkAllNotificationsView(APIView):
-    mark_all_notifications: MarkAllNotificationsPort = None  # type: ignore[assignment]  # set via as_view()
+class MarkAllNotificationsAsReadView(APIView):
+    mark_all_notifications_as_read: MarkAllNotificationsAsReadPort = None  # type: ignore[assignment]  # set via as_view()
 
     def post(self, request: Request, organization_id: int, *args: object, **kwargs: object) -> Response:
-        serializer = MarkAllNotificationsDeserializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        ids = self.mark_all_notifications.execute(
-            get_actor(request), serializer.create_command(organization_id)
+        count = self.mark_all_notifications_as_read.execute(
+            get_actor(request), MarkAllNotificationsAsReadCommand(organization_id)
         )
-        return Response({"ids": ids})
+        return Response({"count": count})

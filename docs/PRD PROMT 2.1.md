@@ -584,7 +584,7 @@ wyjściowym. Adaptery relacyjne rozkładają agregat na tabele.
 | `CommentPort`            | nowy moduł        | wątki komentarzy z załącznikami                                                                           | do zrobienia                    |
 | `ExpensePort`            | nowy moduł        | wydatki z załącznikami                                                                                    | do zrobienia                    |
 | `ActivityLogPort`        | `activity`        | dziennik zdarzeń – adapter nie ma operacji update ani delete                                              | do zrobienia                    |
-| `NotificationPort`       | `notification`    | skrzynka odbiorcy (członek organizacji), niezobaczone i nieprzeczytane                                    | gotowy (relacyjny)              |
+| `NotificationPort`       | `notification`    | skrzynka odbiorcy (członek organizacji), nieprzeczytane                                    | gotowy (relacyjny)              |
 | `UnitOfWork`             | `shared`          | transakcja obejmująca wiele repozytoriów                                                                  | do zrobienia                    |
 | `ReportQueries`          | `shared` / moduły | agregaty tylko do odczytu: dashboardy, kondycja, porównanie osób, sumy czasu i budżetu, dane do PDF i CSV | do zrobienia                    |
 
@@ -745,8 +745,8 @@ wartością `version` zwraca 409. Listy stronicowane, najwyżej 100 elementów (
 | POST                  | `/api/access/login/`, `/api/access/logout/`                                          | sesja Django + CSRF                                                  |
 | GET/PATCH             | `/api/access/me/`                                                                    | profil konta, zmiana hasła                                           |
 | GET                   | `/api/me/organizations`                                                              | organizacje osoby                                                    |
-| GET                   | `/api/notification/organizations/{id}/notifications/`, `…/unseen-count/` | skrzynka członka organizacji, licznik niezobaczonych |
-| POST                  | `/api/notification/organizations/{id}/notifications/mark/`, `…/mark-all/` | oznaczanie wybranych lub wszystkich powiadomień |
+| GET                   | `/api/notification/organizations/{id}/notifications/`, `…/unread-count/` | skrzynka członka organizacji, licznik nieprzeczytanych |
+| POST                  | `/api/notification/organizations/{id}/notifications/mark/`, `…/mark-all-as-read/` | oznaczanie wybranych jako przeczytane lub nieprzeczytane albo wszystkich jako przeczytane |
 | GET/PATCH             | `/api/orgs/{org}`                                                                    | organizacja i ustawienia                                             |
 | GET                   | `/api/orgs/{org}/overview`                                                           | przegląd organizacji (4.12)                                          |
 | GET/POST              | `/api/orgs/{org}/members`                                                            | lista z wyszukiwaniem i filtrami, zaproszenie                        |

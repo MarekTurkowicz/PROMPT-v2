@@ -833,7 +833,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 </tr>
 <tr>
 <td><code>NotificationRepository</code></td>
-<td>skrzynka odbiorcy (członek organizacji), niezobaczone i nieprzeczytane</td>
+<td>skrzynka odbiorcy (członek organizacji), nieprzeczytane</td>
 </tr>
 <tr>
 <td><code>UnitOfWork</code></td>
@@ -1190,13 +1190,13 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 </tr>
 <tr>
 <td>GET</td>
-<td><code>/api/notification/organizations/{id}/notifications/</code>, <code>…/unseen-count/</code></td>
-<td>skrzynka członka organizacji, licznik niezobaczonych</td>
+<td><code>/api/notification/organizations/{id}/notifications/</code>, <code>…/unread-count/</code></td>
+<td>skrzynka członka organizacji, licznik nieprzeczytanych</td>
 </tr>
 <tr>
 <td>POST</td>
-<td><code>/api/notification/organizations/{id}/notifications/mark/</code>, <code>…/mark-all/</code></td>
-<td>oznaczanie wybranych lub wszystkich powiadomień</td>
+<td><code>/api/notification/organizations/{id}/notifications/mark/</code>, <code>…/mark-all-as-read/</code></td>
+<td>oznaczanie wybranych jako przeczytane lub nieprzeczytane albo wszystkich jako przeczytane</td>
 </tr>
 <tr>
 <td>GET/PATCH</td>

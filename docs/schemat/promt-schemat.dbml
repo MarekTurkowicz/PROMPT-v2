@@ -281,9 +281,8 @@ Table "notification" {
   "activity_id" bigint [not null]
   "recipient_id" bigint [not null]
   "content" jsonb [not null, note: 'dane do szablonu z historii, np. {"organization_name": "Acme"}']
-  "seen_at" timestamptz [null]
   "read_at" timestamptz [null]
-  Note: 'Skrzynka osoby: jedno zdarzenie z historii → po jednym wierszu dla każdego odbiorcy (osoby przypisane do zadania albo członkowie grupy zadania). Wiersz na osobę jest potrzebny, bo każdy osobno widzi (seen_at – gaśnie dzwonek) i czyta (read_at). Szablon wiadomości wynika z wpisu w historii (entity_type.action); content trzyma tylko dane do szablonu (np. nazwa organizacji), a tekst w wybranym języku składa frontend.'
+  Note: 'Skrzynka osoby: jedno zdarzenie z historii → po jednym wierszu dla każdego odbiorcy (osoby przypisane do zadania albo członkowie grupy zadania). Wiersz na osobę jest potrzebny, bo każdy osobno czyta (read_at). Szablon wiadomości wynika z wpisu w historii (entity_type.action); content trzyma tylko dane do szablonu (np. nazwa organizacji), a tekst w wybranym języku składa frontend.'
 }
 
 Ref: "organization_member"."organization_id" > "organization"."id"

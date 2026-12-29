@@ -41,11 +41,11 @@ class Inbox:
         response = self.client.post(url, body, format="json")
         return int(response.status_code), response.json()
 
-    def states(self) -> dict[str, tuple[bool, bool]]:
+    def states(self) -> dict[str, bool]:
         result = {}
         for name in ("first", "second", "foreign"):
             notification = Notification.objects.get(pk=getattr(self, name).pk)
-            result[name] = (notification.seen_at is not None, notification.read_at is not None)
+            result[name] = notification.read_at is not None
         return result
 
 
@@ -58,28 +58,28 @@ def test_reading_chosen_notifications_returns_the_member_ids(inbox: Inbox) -> No
     ids = [inbox.first.pk, inbox.foreign.pk, 999]
 
     assert inbox.post("mark/", {"ids": ids, "action": "read"}) == (200, {"ids": [inbox.first.pk]})
-    assert inbox.states() == {"first": (True, True), "second": (False, False), "foreign": (False, False)}
+    assert inbox.states() == {"first": True, "second": False, "foreign": False}
 
 
 def test_reading_again_keeps_the_first_read_time(inbox: Inbox) -> None:
     earlier = timezone.now() - timedelta(days=1)
-    Notification.objects.filter(pk=inbox.first.pk).update(seen_at=earlier, read_at=earlier)
+    Notification.objects.filter(pk=inbox.first.pk).update(read_at=earlier)
 
     inbox.post("mark/", {"ids": [inbox.first.pk], "action": "read"})
 
     stored = Notification.objects.get(pk=inbox.first.pk)
-    assert (stored.seen_at, stored.read_at) == (earlier, earlier)
+    assert stored.read_at == earlier
 
 
-def test_unreading_chosen_notifications_keeps_them_seen(inbox: Inbox) -> None:
+def test_chosen_notifications_can_be_marked_unread(inbox: Inbox) -> None:
     now = timezone.now()
-    Notification.objects.filter(pk=inbox.first.pk).update(seen_at=now, read_at=now)
+    Notification.objects.filter(pk=inbox.first.pk).update(read_at=now)
 
     assert inbox.post("mark/", {"ids": [inbox.first.pk], "action": "unread"}) == (
         200,
         {"ids": [inbox.first.pk]},
     )
-    assert inbox.states()["first"] == (True, False)
+    assert not inbox.states()["first"]
 
 
 @pytest.mark.parametrize(
@@ -96,31 +96,10 @@ def test_invalid_mark_requests_are_rejected(inbox: Inbox, body: dict[str, object
     assert status == 400
 
 
-def test_seeing_all_returns_the_changed_ids(inbox: Inbox) -> None:
+def test_reading_all_changes_only_the_member_unread_notifications(inbox: Inbox) -> None:
     earlier = timezone.now() - timedelta(days=1)
-    Notification.objects.filter(pk=inbox.first.pk).update(seen_at=earlier)
+    Notification.objects.filter(pk=inbox.first.pk).update(read_at=earlier)
 
-    assert inbox.post("mark-all/", {"action": "seen"}) == (200, {"ids": [inbox.second.pk]})
-    assert inbox.states() == {"first": (True, False), "second": (True, False), "foreign": (False, False)}
-    assert Notification.objects.get(pk=inbox.first.pk).seen_at == earlier
-
-
-def test_unseeing_all_brings_back_only_unread_notifications(inbox: Inbox) -> None:
-    now = timezone.now()
-    Notification.objects.filter(pk__in=[inbox.first.pk, inbox.foreign.pk]).update(seen_at=now)
-    Notification.objects.filter(pk=inbox.second.pk).update(seen_at=now, read_at=now)
-
-    assert inbox.post("mark-all/", {"action": "unseen"}) == (200, {"ids": [inbox.first.pk]})
-    assert inbox.states() == {"first": (False, False), "second": (True, True), "foreign": (True, False)}
-
-
-def test_reading_all_marks_the_member_notifications(inbox: Inbox) -> None:
-    status, body = inbox.post("mark-all/", {"action": "read"})
-
-    assert (status, body) == (200, {"ids": sorted([inbox.first.pk, inbox.second.pk])})
-    assert inbox.states() == {"first": (True, True), "second": (True, True), "foreign": (False, False)}
-
-
-def test_all_notifications_cannot_be_marked_unread(inbox: Inbox) -> None:
-    status, _ = inbox.post("mark-all/", {"action": "unread"})
-    assert status == 400
+    assert inbox.post("mark-all-as-read/", {}) == (200, {"count": 1})
+    assert inbox.states() == {"first": True, "second": True, "foreign": False}
+    assert Notification.objects.get(pk=inbox.first.pk).read_at == earlier

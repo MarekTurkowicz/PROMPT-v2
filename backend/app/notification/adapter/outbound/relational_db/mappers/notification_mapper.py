@@ -15,7 +15,6 @@ class NotificationMapper(BaseMapper[NotificationModel, NotificationEntity]):
             activity_log_entry_id=model.activity_log_entry_id,
             recipient_id=model.recipient_id,
             content=model.content,
-            seen_at=model.seen_at,
             read_at=model.read_at,
         )
 
@@ -25,7 +24,6 @@ class NotificationMapper(BaseMapper[NotificationModel, NotificationEntity]):
             activity_log_entry_id=entity.activity_log_entry_id,
             recipient_id=entity.recipient_id,
             content=dict(entity.content),
-            seen_at=entity.seen_at,
             read_at=entity.read_at,
         )
         if entity.id is not None:

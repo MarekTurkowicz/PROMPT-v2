@@ -1,10 +1,10 @@
 from django.urls import path
 
 from app.notification.adapter.inbound.django.notification_view import (
-    MarkAllNotificationsView,
+    MarkAllNotificationsAsReadView,
     MarkNotificationsView,
     NotificationView,
-    UnseenNotificationCountView,
+    UnreadNotificationCountView,
 )
 from app.shared.adapter.inbound.django.container import get_container
 
@@ -17,11 +17,11 @@ urlpatterns = [
         name="get-notification-list",
     ),
     path(
-        "organizations/<int:organization_id>/notifications/unseen-count/",
-        UnseenNotificationCountView.as_view(
-            get_unseen_notification_count=container.get_unseen_notification_count
+        "organizations/<int:organization_id>/notifications/unread-count/",
+        UnreadNotificationCountView.as_view(
+            get_unread_notification_count=container.get_unread_notification_count
         ),
-        name="get-unseen-notification-count",
+        name="get-unread-notification-count",
     ),
     path(
         "organizations/<int:organization_id>/notifications/mark/",
@@ -29,8 +29,10 @@ urlpatterns = [
         name="mark-notifications",
     ),
     path(
-        "organizations/<int:organization_id>/notifications/mark-all/",
-        MarkAllNotificationsView.as_view(mark_all_notifications=container.mark_all_notifications),
-        name="mark-all-notifications",
+        "organizations/<int:organization_id>/notifications/mark-all-as-read/",
+        MarkAllNotificationsAsReadView.as_view(
+            mark_all_notifications_as_read=container.mark_all_notifications_as_read
+        ),
+        name="mark-all-notifications-as-read",
     ),
 ]
