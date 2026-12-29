@@ -40,4 +40,9 @@ class UpdateTaskStatusUseCase(UpdateTaskStatusPort):
         )
         if any(other.name == updated.name and other.id != updated.id for other in existing):
             raise TaskStatusNameTakenError(updated.name)
-        return self._status_repository.update_obj(updated)
+        changed = tuple(
+            name
+            for name in ("name", "color", "is_default", "is_active")
+            if not isinstance(getattr(command, name), Unset)
+        )
+        return self._status_repository.update_obj(updated, changed)

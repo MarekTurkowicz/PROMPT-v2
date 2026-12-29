@@ -66,7 +66,7 @@ class DeleteTaskStatusesUseCase(DeleteTaskStatusesPort):
             elif self._status_repository.delete_if_unused(status_id):
                 deleted.append(status_id)
             else:
-                self._status_repository.update_obj(replace(status, is_active=False))
+                self._status_repository.update_obj(replace(status, is_active=False), ("is_active",))
                 archived.append(status_id)
 
         return DeleteTaskStatusesResult(
@@ -81,16 +81,14 @@ class DeleteTaskStatusesUseCase(DeleteTaskStatusesPort):
         new_default = next((status for status in candidates if status.id == status_id), None)
         if new_default is None:
             raise InvalidDefaultTaskStatusError(
-                status_id, "must be an active status for open tasks that is not being deleted."
+                status_id, "must be an active todo status that is not being deleted."
             )
-        self._status_repository.update_obj(replace(new_default, is_default=True))
+        self._status_repository.update_obj(replace(new_default, is_default=True), ("is_default",))
 
 
 def _default_candidates(statuses: Iterable[TaskStatus], deleted_ids: tuple[int, ...]) -> list[TaskStatus]:
-    """The best one first. A closed status would make every new task finished from the start."""
-    candidates = [
+    return [
         status
         for status in statuses
-        if status.is_active and not status.category.is_closed and status.id not in deleted_ids
+        if status.is_active and status.category is StatusCategory.TODO and status.id not in deleted_ids
     ]
-    return sorted(candidates, key=lambda status: status.category is not StatusCategory.TODO)

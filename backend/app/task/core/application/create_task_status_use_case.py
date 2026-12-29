@@ -3,6 +3,7 @@ from app.access.core.application.requires_permission import requires_permission
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.organization.core.domain.exceptions import OrganizationNotFoundError
 from app.organization.core.ports.spi.db.repositories.organization_port import OrganizationPort
+from app.project.core.domain.enums.status_category import StatusCategory
 from app.project.core.domain.value_objects.color import Color
 from app.shared.core.domain.value_objects.position import Position
 from app.shared.core.ports.api.actor import Actor
@@ -38,7 +39,7 @@ class CreateTaskStatusUseCase(CreateTaskStatusPort):
             name=command.name,
             color=Color(command.color),
             position=Position(max((status.position.value for status in existing), default=-1) + 1),
-            is_default=command.is_default or not has_default,
+            is_default=command.is_default or (not has_default and command.category is StatusCategory.TODO),
         )
         if any(other.name == status.name for other in existing):
             raise TaskStatusNameTakenError(status.name)

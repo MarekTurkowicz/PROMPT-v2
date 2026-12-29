@@ -38,6 +38,7 @@ class TaskStatusRepositoryFake:
     def __init__(self, *statuses: TaskStatus) -> None:
         self.statuses = {status.id: status for status in statuses}
         self.task_counts: dict[int, int] = {}
+        self.updated_fields: list[tuple[str, ...]] = []
 
     def get_all_for_organization(self, organization_id: int) -> list[TaskStatus]:
         own = [status for status in self.statuses.values() if status.organization_id == organization_id]
@@ -49,7 +50,8 @@ class TaskStatusRepositoryFake:
     def create_obj(self, status: TaskStatus) -> TaskStatus:
         return self._save(replace(status, id=100 + len(self.statuses)))
 
-    def update_obj(self, status: TaskStatus) -> TaskStatus:
+    def update_obj(self, status: TaskStatus, fields: tuple[str, ...]) -> TaskStatus:
+        self.updated_fields.append(fields)
         return self._save(status)
 
     def set_order(self, status_ids: tuple[int, ...]) -> None:

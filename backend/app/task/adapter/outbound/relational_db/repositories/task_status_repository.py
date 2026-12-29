@@ -10,10 +10,18 @@ from app.task.adapter.outbound.relational_db.mappers.task_status_mapper import T
 from app.task.adapter.outbound.relational_db.models.task import Task as TaskModel
 from app.task.adapter.outbound.relational_db.models.task_status import TaskStatus as TaskStatusModel
 from app.task.core.domain.entities.task_status import TaskStatus as TaskStatusEntity
-from app.task.core.domain.exceptions import TaskStatusNameTakenError, TaskStatusNotFoundError
+from app.task.core.domain.exceptions import (
+    DefaultTaskStatusRequiredError,
+    InvalidDefaultTaskStatusError,
+    TaskStatusNameTakenError,
+    TaskStatusNotFoundError,
+)
 from app.task.core.ports.spi.db.repositories.task_status_port import TaskStatusPort
 
 NAME_UNIQUE_CONSTRAINT = "task_status_name_unique"
+
+
+_EDITABLE_FIELDS = ("name", "color", "is_default", "is_active")
 
 
 class TaskStatusRepository(TaskStatusPort):
@@ -35,18 +43,33 @@ class TaskStatusRepository(TaskStatusPort):
     def create_obj(self, status: TaskStatusEntity) -> TaskStatusEntity:
         model = TaskStatusMapper.to_model(status)
         model.pk = None
-        with _saving(status):
+        with _saving(status, status.is_default):
             model.save(force_insert=True)
         return TaskStatusMapper.to_entity(model)
 
-    def update_obj(self, status: TaskStatusEntity) -> TaskStatusEntity:
+    def update_obj(self, status: TaskStatusEntity, fields: tuple[str, ...]) -> TaskStatusEntity:
         model = TaskStatusMapper.to_model(status)
-        try:
-            with _saving(status):
-                model.save(update_fields=["name", "color", "is_default", "is_active"])
-        except TaskStatusModel.NotUpdated as error:
-            raise TaskStatusNotFoundError(model.pk) from error
-        return TaskStatusMapper.to_entity(model)
+        values = {field: getattr(model, field) for field in _EDITABLE_FIELDS if field in fields}
+        archives = values.get("is_active") is False
+        sets_default = values.get("is_default") is True
+        rows = TaskStatusModel.objects.filter(pk=model.pk)
+        # Checked by the UPDATE itself, because the other flag may have changed since the read.
+        if archives:
+            rows = rows.filter(is_default=False)
+        if sets_default and "is_active" not in values:
+            rows = rows.filter(is_active=True)
+
+        with _saving(status, sets_default):
+            if values and not rows.update(**values):
+                if not TaskStatusModel.objects.filter(pk=model.pk).exists():
+                    raise TaskStatusNotFoundError(model.pk)
+                if archives:
+                    raise DefaultTaskStatusRequiredError(model.pk)
+                raise InvalidDefaultTaskStatusError(status.name, "must be active.")
+            saved = TaskStatusModel.objects.filter(pk=model.pk).first()
+        if saved is None:
+            raise TaskStatusNotFoundError(model.pk)
+        return TaskStatusMapper.to_entity(saved)
 
     def set_order(self, status_ids: tuple[int, ...]) -> None:
         positions = [When(pk=status_id, then=Value(index)) for index, status_id in enumerate(status_ids)]
@@ -79,10 +102,10 @@ class TaskStatusRepository(TaskStatusPort):
 
 
 @contextmanager
-def _saving(status: TaskStatusEntity) -> Iterator[None]:
+def _saving(status: TaskStatusEntity, sets_default: bool) -> Iterator[None]:
     try:
         with transaction.atomic():
-            if status.is_default:
+            if sets_default:
                 # Locked, so two requests cannot set two defaults at the same time.
                 Organization.objects.select_for_update().filter(pk=status.organization_id).first()
                 TaskStatusModel.objects.filter(

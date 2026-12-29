@@ -97,11 +97,11 @@ def test_rejects_invalid_ids_to_delete(client: APIClient, statuses_url: str, sta
 def test_default_status_is_deleted_after_confirming_the_suggested_one(
     client: APIClient, statuses_url: str, create_status: Callable[..., TaskStatus]
 ) -> None:
-    todo, review = create_status("Todo", is_default=True), create_status("Review", "in_progress")
+    todo, later = create_status("Todo", is_default=True), create_status("Later")
 
     warning = client.delete(f"{statuses_url}?status_ids={todo.pk}").json()
     assert warning["skipped"] == [{"status_id": todo.pk, "reason": "default_status"}]
-    assert warning["suggested_default_status_id"] == review.pk
+    assert warning["suggested_default_status_id"] == later.pk
 
     rejected = client.delete(f"{statuses_url}?status_ids={todo.pk}&new_default_status_id=999999")
     assert (rejected.status_code, rejected.data["code"]) == (
@@ -109,11 +109,30 @@ def test_default_status_is_deleted_after_confirming_the_suggested_one(
         "task.invalid_default_status",
     )
 
-    confirmed = client.delete(f"{statuses_url}?status_ids={todo.pk}&new_default_status_id={review.pk}")
+    confirmed = client.delete(f"{statuses_url}?status_ids={todo.pk}&new_default_status_id={later.pk}")
     assert confirmed.json()["deleted_status_ids"] == [todo.pk]
     assert [(item["name"], item["is_default"]) for item in client.get(statuses_url).json()["items"]] == [
-        ("Review", True)
+        ("Later", True)
     ]
+
+
+def test_default_status_outside_todo_is_rejected(
+    client: APIClient, statuses_url: str, create_status: Callable[..., TaskStatus]
+) -> None:
+    create_status("Todo", is_default=True)
+    done = create_status("Done", "done")
+
+    created = client.post(
+        statuses_url, {"name": "Closed", "category": "done", "is_default": True}, format="json"
+    )
+    updated = client.patch(f"{statuses_url}{done.pk}/", {"is_default": True}, format="json")
+
+    for response in (created, updated):
+        assert (response.status_code, response.data["code"]) == (
+            status.HTTP_400_BAD_REQUEST,
+            "task.invalid_default_status",
+        )
+    assert TaskStatus.objects.get(is_default=True).name == "Todo"
 
 
 def test_taken_name_and_the_only_default_are_conflicts(

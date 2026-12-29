@@ -321,12 +321,13 @@ identyczny na trzech bazach dla tego samego zbioru danych.
   Kanbanu): opis, osoby, daty, podzadania, checklisty z postępem, czas, załączniki, komentarze, historia zadania.
 - Pula grupy, przypisania z datą rozpoczęcia i zakończenia pracy, zaległość – wg FR-TASK-04, 05, 10.
 - **Kategoria i status:** zadanie zawsze ma jedną z 4 kategorii, a dokładniejszy status (etykieta w tej kategorii)
-  może być pusty. Nowe zadanie dostaje status domyślny organizacji.
+  może być pusty. Nowe zadanie dostaje status domyślny organizacji,
+  zawsze z kategorii „do zrobienia”.
 - **Brak wybranego statusu:** zadanie po usunięciu jego statusu zostaje w swojej kategorii, ale ma „Brak wybranego
   statusu” z podpowiedzią, jaki był poprzedni: jest na samej górze listy, a pasek nad listą pokazuje liczbę takich zadań
   z linkiem do nich i znika, gdy nie ma żadnego. Zadania zrobione i anulowane zachowują swój status.
 - **Usunięcie statusu domyślnego:** okienko ostrzega, że to status domyślny, i proponuje następny: pierwszy aktywny
-  z kategorii „do zrobienia”, a gdy go nie ma – „w toku”. Po potwierdzeniu nowy status staje się domyślny, a stary
+  z kategorii „do zrobienia”. Po potwierdzeniu nowy status staje się domyślny, a stary
   jest usuwany. Gdy nie ma czym go zastąpić, nie da się go usunąć, więc organizacja nie zostaje bez statusu domyślnego.
 - Usunięcie zadania utworzonego z szablonu finansowania wymaga uzasadnienia (P9).
 

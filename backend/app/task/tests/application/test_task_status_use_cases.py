@@ -87,14 +87,29 @@ def test_new_status_goes_to_the_end(create: CreateTaskStatusUseCase, actor: Acto
     assert (created.position.value, created.is_default, created.is_active) == (4, False, True)
 
 
-def test_first_status_becomes_the_default(
+def test_first_todo_status_becomes_the_default(
     create: CreateTaskStatusUseCase, status_repository: TaskStatusRepositoryFake, actor: Actor
 ) -> None:
     status_repository.statuses = {}
 
-    created = create.execute(actor, CreateTaskStatusCommand(ORGANIZATION_ID, "Test", StatusCategory.TODO))
+    done = create.execute(actor, CreateTaskStatusCommand(ORGANIZATION_ID, "Done", StatusCategory.DONE))
+    first = create.execute(actor, CreateTaskStatusCommand(ORGANIZATION_ID, "Todo", StatusCategory.TODO))
+    second = create.execute(actor, CreateTaskStatusCommand(ORGANIZATION_ID, "Later", StatusCategory.TODO))
 
-    assert (created.position.value, created.is_default) == (0, True)
+    assert (done.is_default, first.is_default, second.is_default) == (False, True, False)
+
+
+def test_rejects_a_new_default_outside_todo(
+    create: CreateTaskStatusUseCase, status_repository: TaskStatusRepositoryFake, actor: Actor
+) -> None:
+    before = dict(status_repository.statuses)
+
+    with pytest.raises(InvalidDefaultTaskStatusError):
+        create.execute(
+            actor, CreateTaskStatusCommand(ORGANIZATION_ID, "Done", StatusCategory.DONE, is_default=True)
+        )
+
+    assert status_repository.statuses == before
 
 
 def test_new_default_replaces_the_previous_one(
@@ -132,11 +147,12 @@ def test_missing_organization_is_not_found(
 
 
 def test_updates_only_the_given_fields(
-    update: UpdateTaskStatusUseCase, actor: Actor, make_status: Callable[..., TaskStatus]
+    update: UpdateTaskStatusUseCase, status_repository: TaskStatusRepositoryFake, actor: Actor
 ) -> None:
     updated = update.execute(actor, UpdateTaskStatusCommand(ORGANIZATION_ID, 1, color="#000000"))
 
     assert (updated.name, updated.color.value, updated.is_default) == ("Todo", "#000000", True)
+    assert status_repository.updated_fields == [("color",)]
 
 
 def test_restores_an_archived_status(update: UpdateTaskStatusUseCase, actor: Actor) -> None:
@@ -149,6 +165,8 @@ def test_restores_an_archived_status(update: UpdateTaskStatusUseCase, actor: Act
         (UpdateTaskStatusCommand(ORGANIZATION_ID, 1, is_default=False), DefaultTaskStatusRequiredError),
         (UpdateTaskStatusCommand(ORGANIZATION_ID, 1, is_active=False), DefaultTaskStatusRequiredError),
         (UpdateTaskStatusCommand(ORGANIZATION_ID, 4, is_default=True), InvalidDefaultTaskStatusError),
+        (UpdateTaskStatusCommand(ORGANIZATION_ID, 2, is_default=True), InvalidDefaultTaskStatusError),
+        (UpdateTaskStatusCommand(ORGANIZATION_ID, 3, is_default=True), InvalidDefaultTaskStatusError),
         (UpdateTaskStatusCommand(ORGANIZATION_ID, 2, name="Todo"), TaskStatusNameTakenError),
         (UpdateTaskStatusCommand(ORGANIZATION_ID, 99, name="New"), TaskStatusNotFoundError),
         (UpdateTaskStatusCommand(ORGANIZATION_ID + 1, 1, name="New"), TaskStatusNotFoundError),
@@ -207,68 +225,54 @@ def test_skips_the_default_and_unknown_statuses(delete: DeleteTaskStatusesUseCas
 
     assert result.deleted_status_ids == (3,)
     assert result.skipped == (
-        SkippedTaskStatus(1, TaskStatusSkipReason.DEFAULT_STATUS),
+        SkippedTaskStatus(1, TaskStatusSkipReason.NO_OTHER_DEFAULT),
         SkippedTaskStatus(99, TaskStatusSkipReason.STATUS_NOT_FOUND),
     )
 
 
-@pytest.mark.parametrize(
-    ("other_category", "suggested_id"), [(StatusCategory.TODO, 5), (StatusCategory.IN_PROGRESS, 2)]
-)
-def test_suggests_the_next_default_and_prefers_a_todo_one(
+def test_suggests_the_first_todo_status_as_the_next_default(
     delete: DeleteTaskStatusesUseCase,
     status_repository: TaskStatusRepositoryFake,
     make_status: Callable[..., TaskStatus],
     actor: Actor,
-    other_category: StatusCategory,
-    suggested_id: int,
 ) -> None:
-    status_repository.statuses[5] = make_status(
-        id=5, name="Later", category=other_category, position=Position(9)
-    )
+    status_repository.statuses[5] = make_status(id=5, name="Later", position=Position(9))
 
     result = delete.execute(actor, DeleteTaskStatusesCommand(ORGANIZATION_ID, (1,)))
 
     assert result.skipped == (SkippedTaskStatus(1, TaskStatusSkipReason.DEFAULT_STATUS),)
-    assert result.suggested_default_status_id == suggested_id
+    assert result.suggested_default_status_id == 5
     assert status_repository.statuses[1].is_default
 
 
 def test_deletes_the_default_status_when_the_new_one_is_given(
-    delete: DeleteTaskStatusesUseCase, status_repository: TaskStatusRepositoryFake, actor: Actor
-) -> None:
-    result = delete.execute(actor, DeleteTaskStatusesCommand(ORGANIZATION_ID, (1,), new_default_status_id=2))
-
-    assert (result.deleted_status_ids, result.skipped) == ((1,), ())
-    assert result.suggested_default_status_id is None
-    assert [status.id for status in status_repository.statuses.values() if status.is_default] == [2]
-
-
-def test_used_closed_default_is_archived_when_the_new_one_is_given(
     delete: DeleteTaskStatusesUseCase,
     status_repository: TaskStatusRepositoryFake,
     make_status: Callable[..., TaskStatus],
     actor: Actor,
 ) -> None:
-    status_repository.statuses[1] = make_status(id=1, category=StatusCategory.DONE, is_default=True)
-    status_repository.task_counts = {1: 5}
+    status_repository.statuses[5] = make_status(id=5, name="Later", position=Position(9))
 
-    result = delete.execute(actor, DeleteTaskStatusesCommand(ORGANIZATION_ID, (1,), new_default_status_id=2))
+    result = delete.execute(actor, DeleteTaskStatusesCommand(ORGANIZATION_ID, (1,), new_default_status_id=5))
 
-    assert (result.deleted_status_ids, result.archived_status_ids) == ((), (1,))
-    old = status_repository.statuses[1]
-    assert (old.is_active, old.is_default, status_repository.statuses[2].is_default) == (False, False, True)
+    assert (result.deleted_status_ids, result.skipped) == ((1,), ())
+    assert result.suggested_default_status_id is None
+    assert [status.id for status in status_repository.statuses.values() if status.is_default] == [5]
 
 
 @pytest.mark.parametrize(
-    "new_default_id", [1, 3, 4, 99], ids=["being-deleted", "closed", "archived", "unknown"]
+    "new_default_id",
+    [1, 2, 3, 4, 99],
+    ids=["being-deleted", "in-progress", "closed", "archived", "unknown"],
 )
 def test_rejects_an_unsuitable_new_default(
     delete: DeleteTaskStatusesUseCase,
     status_repository: TaskStatusRepositoryFake,
+    make_status: Callable[..., TaskStatus],
     actor: Actor,
     new_default_id: int,
 ) -> None:
+    status_repository.statuses[5] = make_status(id=5, name="Later", position=Position(9))
     before = dict(status_repository.statuses)
 
     with pytest.raises(InvalidDefaultTaskStatusError):
@@ -280,9 +284,9 @@ def test_rejects_an_unsuitable_new_default(
 def test_default_status_stays_when_no_other_can_replace_it(
     delete: DeleteTaskStatusesUseCase, status_repository: TaskStatusRepositoryFake, actor: Actor
 ) -> None:
-    result = delete.execute(actor, DeleteTaskStatusesCommand(ORGANIZATION_ID, (1, 2)))
+    result = delete.execute(actor, DeleteTaskStatusesCommand(ORGANIZATION_ID, (1, 3)))
 
-    assert result.deleted_status_ids == (2,)
+    assert result.deleted_status_ids == (3,)
     assert result.skipped == (SkippedTaskStatus(1, TaskStatusSkipReason.NO_OTHER_DEFAULT),)
     assert result.suggested_default_status_id is None
     assert status_repository.statuses[1].is_default

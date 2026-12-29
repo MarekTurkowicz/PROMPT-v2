@@ -24,6 +24,16 @@ def test_default_status_is_active(make_status: Callable[..., TaskStatus]) -> Non
 
 
 @pytest.mark.parametrize(
+    "category", [StatusCategory.IN_PROGRESS, StatusCategory.DONE, StatusCategory.CANCELLED]
+)
+def test_default_status_is_a_todo_one(
+    make_status: Callable[..., TaskStatus], category: StatusCategory
+) -> None:
+    with pytest.raises(InvalidDefaultTaskStatusError):
+        make_status(is_default=True, category=category)
+
+
+@pytest.mark.parametrize(
     ("category", "is_closed"),
     [
         (StatusCategory.TODO, False),

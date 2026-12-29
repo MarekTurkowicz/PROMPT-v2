@@ -9,7 +9,12 @@ from app.task.adapter.outbound.relational_db.repositories.task_status_repository
     TaskStatusRepository,
 )
 from app.task.core.domain.entities.task_status import TaskStatus as TaskStatusEntity
-from app.task.core.domain.exceptions import TaskStatusNameTakenError, TaskStatusNotFoundError
+from app.task.core.domain.exceptions import (
+    DefaultTaskStatusRequiredError,
+    InvalidDefaultTaskStatusError,
+    TaskStatusNameTakenError,
+    TaskStatusNotFoundError,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -70,7 +75,7 @@ def test_new_default_replaces_the_previous_one_only_in_its_organization(
     }
 
     old.refresh_from_db()
-    repository.update_obj(replace(TaskStatusMapper.to_entity(old), is_default=True))
+    repository.update_obj(replace(TaskStatusMapper.to_entity(old), is_default=True), ("is_default",))
     assert set(TaskStatus.objects.filter(is_default=True).values_list("pk", flat=True)) == {
         old.pk,
         foreign.pk,
@@ -98,7 +103,61 @@ def test_updating_a_deleted_status_is_not_found(
     repository: TaskStatusRepository, organization: Organization, make_status: Callable[..., TaskStatusEntity]
 ) -> None:
     with pytest.raises(TaskStatusNotFoundError):
-        repository.update_obj(make_status(id=99, organization_id=organization.pk))
+        repository.update_obj(make_status(id=99, organization_id=organization.pk), ("name",))
+
+
+def test_editing_the_name_keeps_a_default_set_in_parallel(
+    repository: TaskStatusRepository, create_status: Callable[..., TaskStatus]
+) -> None:
+    create_status("Todo", is_default=True)
+    later = create_status("Later")
+    stale = TaskStatusMapper.to_entity(later)
+    repository.update_obj(replace(stale, is_default=True), ("is_default",))
+
+    updated = repository.update_obj(replace(stale, name="Renamed"), ("name",))
+
+    assert (updated.name, updated.is_default) == ("Renamed", True)
+    assert TaskStatus.objects.get(is_default=True).pk == later.pk
+
+
+def test_editing_the_old_default_does_not_take_the_place_of_the_new_one(
+    repository: TaskStatusRepository, create_status: Callable[..., TaskStatus]
+) -> None:
+    todo = create_status("Todo", is_default=True)
+    stale = TaskStatusMapper.to_entity(todo)
+    later = create_status("Later")
+    repository.update_obj(replace(TaskStatusMapper.to_entity(later), is_default=True), ("is_default",))
+
+    repository.update_obj(replace(stale, name="Renamed"), ("name",))
+
+    assert TaskStatus.objects.get(is_default=True).pk == later.pk
+
+
+def test_cannot_archive_a_status_made_the_default_in_parallel(
+    repository: TaskStatusRepository, create_status: Callable[..., TaskStatus]
+) -> None:
+    later = create_status("Later")
+    stale = TaskStatusMapper.to_entity(later)
+    repository.update_obj(replace(stale, is_default=True), ("is_default",))
+
+    with pytest.raises(DefaultTaskStatusRequiredError):
+        repository.update_obj(replace(stale, is_active=False), ("is_active",))
+
+    assert TaskStatus.objects.get(is_default=True).is_active
+
+
+def test_status_archived_in_parallel_does_not_become_the_default(
+    repository: TaskStatusRepository, create_status: Callable[..., TaskStatus]
+) -> None:
+    todo = create_status("Todo", is_default=True)
+    later = create_status("Later")
+    stale = TaskStatusMapper.to_entity(later)
+    repository.update_obj(replace(stale, is_active=False), ("is_active",))
+
+    with pytest.raises(InvalidDefaultTaskStatusError):
+        repository.update_obj(replace(stale, is_default=True), ("is_default",))
+
+    assert TaskStatus.objects.get(is_default=True).pk == todo.pk
 
 
 def test_sets_the_order(

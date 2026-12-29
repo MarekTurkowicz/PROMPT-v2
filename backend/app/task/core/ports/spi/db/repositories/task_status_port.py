@@ -15,8 +15,12 @@ class TaskStatusPort(Protocol):
     def create_obj(self, status: TaskStatus) -> TaskStatus:
         """A new default status takes the place of the previous one."""
 
-    def update_obj(self, status: TaskStatus) -> TaskStatus:
-        """A new default status takes the place of the previous one. The position is not saved."""
+    def update_obj(self, status: TaskStatus, fields: tuple[str, ...]) -> TaskStatus:
+        """
+        Save only the given fields and return the saved status. A new default status takes the place
+        of the previous one. The default status is never archived, also when it became the default or
+        was archived in the meantime.
+        """
 
     def set_order(self, status_ids: tuple[int, ...]) -> None: ...
 

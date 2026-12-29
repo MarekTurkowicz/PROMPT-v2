@@ -30,3 +30,6 @@ class TaskStatus:
         object.__setattr__(self, "name", name)
         if self.is_default and not self.is_active:
             raise InvalidDefaultTaskStatusError(name, "must be active.")
+        # New tasks get the default status, so it decides where their work starts.
+        if self.is_default and self.category is not StatusCategory.TODO:
+            raise InvalidDefaultTaskStatusError(name, "must be in the todo category.")
