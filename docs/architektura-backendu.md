@@ -174,8 +174,11 @@ app/<module>/
   The use case must keep the `Authorizer` in the attribute `self._authorizer`.
 - The method `execute` has the decorator `@requires_permission(PermissionEnum.<VALUE>)` (refer to section 10.2).
   A use case that needs no permission has the decorator `@without_permission("<reason>")` instead.
-  Examples: `CreateNotificationUseCase` (other use cases call it after their own permission check)
-  and the inbox use cases (a member uses only their own notifications).
+  Examples: `CreateNotificationUseCase` (other use cases call it after their own permission check),
+  the inbox use cases (a member uses only their own notifications)
+  and `AcceptInvitationUseCase` / `DeclineInvitationUseCase` (an invited member is not yet active).
+  A use case that reads or changes the data of the actor must find the data by `actor.user_id`,
+  not by an id from the client.
 - A use case does these steps:
   1. The decorator checks the permission of the actor. If the check fails, the body of `execute` does not start.
   2. It reads the data through the outbound ports.

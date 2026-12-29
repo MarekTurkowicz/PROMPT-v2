@@ -21,3 +21,6 @@ class OrganizationMemberPort(Protocol):
         limit: int,
         offset: int,
     ) -> EntityListPage[MemberListItem]: ...
+
+    def update_status(self, member_entity: OrganizationMember) -> None:
+        """Save only `status` and `joined_at`, so a concurrent profile change is kept."""

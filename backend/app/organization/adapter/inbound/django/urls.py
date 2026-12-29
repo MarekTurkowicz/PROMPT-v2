@@ -1,5 +1,9 @@
 from django.urls import path
 
+from app.organization.adapter.inbound.django.invitation_views import (
+    AcceptInvitationView,
+    DeclineInvitationView,
+)
 from app.organization.adapter.inbound.django.organization_members_view import (
     OrganizationMembersView,
 )
@@ -31,5 +35,15 @@ urlpatterns = [
             get_organization_member_list=container.get_organization_member_list,
         ),
         name="organization-members",
+    ),
+    path(
+        "<int:organization_id>/invitation/accept/",
+        AcceptInvitationView.as_view(accept_invitation=container.accept_invitation),
+        name="accept-invitation",
+    ),
+    path(
+        "<int:organization_id>/invitation/decline/",
+        DeclineInvitationView.as_view(decline_invitation=container.decline_invitation),
+        name="decline-invitation",
     ),
 ]

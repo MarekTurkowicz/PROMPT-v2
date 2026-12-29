@@ -103,3 +103,6 @@ class FakeMemberRepository:
 
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
         return member_entity
+
+    def update_status(self, member_entity: OrganizationMember) -> None:
+        raise AssertionError

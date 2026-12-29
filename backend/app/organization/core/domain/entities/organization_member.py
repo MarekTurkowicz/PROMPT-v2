@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from app.organization.core.domain.constants import (
@@ -8,7 +8,10 @@ from app.organization.core.domain.constants import (
     MEMBER_PHONE_MAX_LENGTH,
 )
 from app.organization.core.domain.enums.member_status import MemberStatus
-from app.organization.core.domain.exceptions import InvalidMemberProfileError
+from app.organization.core.domain.exceptions import (
+    InvalidMemberProfileError,
+    InvitationNotPendingError,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,3 +40,15 @@ class OrganizationMember:
                     self,
                     f"{field_name} must be at most {max_length} characters.",
                 )
+
+    def accept_invitation(self, accepted_at: datetime) -> OrganizationMember:
+        self._require_pending_invitation()
+        return replace(self, status=MemberStatus.ACTIVE, joined_at=accepted_at)
+
+    def decline_invitation(self) -> OrganizationMember:
+        self._require_pending_invitation()
+        return replace(self, status=MemberStatus.LEFT)
+
+    def _require_pending_invitation(self) -> None:
+        if self.status is not MemberStatus.INVITED:
+            raise InvitationNotPendingError(self.organization_id, self.status)
