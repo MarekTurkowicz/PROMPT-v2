@@ -6,6 +6,7 @@ from app.notification.core.domain.entities.notification import Notification
 from app.notification.core.domain.notification_list import NotificationListItem
 from app.organization.core.domain.entities.organization_member import OrganizationMember
 from app.organization.core.domain.enums.member_status import MemberStatus
+from app.organization.core.domain.member_list import MemberListItem
 from app.shared.core.domain.entity_list_page import EntityListPage
 
 ORGANIZATION_ID = 7
@@ -89,6 +90,16 @@ class FakeMemberRepository:
         if member_id is None:
             return None
         return OrganizationMember(member_id, user_id, organization_id, self.status)
+
+    def get_member_page_for_organization(
+        self,
+        organization_id: int,
+        search: str | None,
+        status: MemberStatus | None,
+        limit: int,
+        offset: int,
+    ) -> EntityListPage[MemberListItem]:
+        raise AssertionError
 
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
         return member_entity

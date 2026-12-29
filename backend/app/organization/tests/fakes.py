@@ -56,6 +56,11 @@ class OrganizationMemberRepositoryFake:
     def get_by_id(self, member_id: int) -> OrganizationMember | None:
         return next((m for m in self.members if m.id == member_id), None)
 
+    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
+        return next(
+            (m for m in self.members if m.organization_id == organization_id and m.user_id == user_id), None
+        )
+
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
         created = replace(member_entity, id=len(self.members) + 1)
         self.members.append(created)
@@ -80,4 +85,4 @@ class OrganizationMemberRepositoryFake:
 
 def _matches(item: MemberListItem, search: str) -> bool:
     fields = (item.first_name, item.last_name, item.account_email, item.member.email, item.member.job_title)
-    return any(search in value.lower() for value in fields if value)
+    return all(any(word in value.lower() for value in fields if value) for word in search.split())
