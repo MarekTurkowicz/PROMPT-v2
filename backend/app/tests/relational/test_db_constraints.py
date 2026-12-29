@@ -14,10 +14,12 @@ from app.access.adapter.outbound.relational_db.models.role import Role
 from app.access.adapter.outbound.relational_db.models.role_assignment import RoleAssignment
 from app.access.adapter.outbound.relational_db.models.user import User
 from app.activity.adapter.outbound.relational_db.models.activity_log import ActivityLog
+from app.annotation.adapter.outbound.relational_db.models.comment import Comment
 from app.finance.adapter.outbound.relational_db.models.expense import Expense
 from app.finance.adapter.outbound.relational_db.models.funding import Funding
 from app.finance.adapter.outbound.relational_db.models.project_funding import ProjectFunding
 from app.finance.adapter.outbound.relational_db.models.task_template import TaskTemplate
+from app.notification.adapter.outbound.relational_db.models.notification import Notification
 from app.organization.adapter.outbound.relational_db.models.member_group import MemberGroup
 from app.organization.adapter.outbound.relational_db.models.organization import Organization
 from app.organization.adapter.outbound.relational_db.models.organization_member import OrganizationMember
@@ -175,6 +177,22 @@ def status_values(**overrides: Any) -> dict[str, Any]:
 
 
 # (constraint name, what breaks it, the breaking write)
+def comment_values(**overrides: Any) -> dict[str, Any]:
+    target = project()
+    return {"project": target, "author": target.owner, "content": "Looks good"} | overrides
+
+
+def comment_on_task_and_project() -> None:
+    values = comment_values()
+    target_task = Task.objects.create(**task_values(project=values["project"]))
+    insert(Comment, **values | {"task": target_task})
+
+
+def duplicate_notification() -> None:
+    entry = ActivityLog.objects.create(**activity_values())
+    duplicate(Notification, {"activity_log_entry": entry, "recipient": member(entry.organization)})
+
+
 BREAKING_CASES: list[tuple[str, str, Callable[[], object]]] = [
     ("role_name_unique", "same name", lambda: duplicate(Role, role_values())),
     (
@@ -290,6 +308,10 @@ BREAKING_CASES: list[tuple[str, str, Callable[[], object]]] = [
     ("task_status_color_hex", "not hex", lambda: insert(TaskStatus, **status_values(color="red"))),
     ("task_status_name_unique", "same name without project", duplicate_status_name),
     ("task_status_one_default_in_org", "two defaults", second_default_status),
+    ("comment_one_of_task_project", "both", comment_on_task_and_project),
+    ("comment_one_of_task_project", "neither", lambda: insert(Comment, **comment_values(project=None))),
+    ("comment_content_not_empty", "empty", lambda: insert(Comment, **comment_values(content=""))),
+    ("notification_activity_recipient_unique", "notified twice", duplicate_notification),
 ]
 
 
