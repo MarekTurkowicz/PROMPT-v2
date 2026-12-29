@@ -108,7 +108,7 @@ The dotted lines show adapters that are not available at this time.
 | Module | Business area | Models in `app` | Status |
 |---|---|---|---|
 | `organization` | Organization, members, member groups | `Organization`, `OrganizationMember`, `MemberGroup`, `MemberGroupMember` | Use cases and REST endpoints: create an organization, update its settings, add a member, list the members. The use cases check permissions. |
-| `access` | User accounts, roles, role assignments, login, permissions | `User`, `Role`, `RoleAssignment` | Models, the ports `UserPort` and `OrganizationAccessPort`, `PermissionEnum`, `Authorizer`, the decorator `requires_permission` and the login endpoints are available. There are no use cases. |
+| `access` | User accounts, roles, role assignments, login, password reset, permissions | `User`, `Role`, `RoleAssignment` | Models, the ports `UserPort` and `OrganizationAccessPort`, `PermissionEnum`, `Authorizer`, the decorator `requires_permission` and the login endpoints are available. 2 use cases without a permission reset the password by e-mail. |
 | `project` | Projects | `Project` | Only the Django model is available. There are no ports and no use cases. |
 | `activity` | Activity log | `ActivityLog` | The list of log entries with filters (REST endpoint) and the retention command. |
 | `notification` | Notifications about log entries | `Notification` | `CreateNotificationUseCase` (called by other use cases), the inbox of the logged-in member: list, unread count, mark chosen as read or unread, mark all as read (REST endpoints). |
@@ -374,6 +374,17 @@ The login procedure for a client:
 1. Send `GET /api/access/csrf/`. Keep the cookie `csrftoken`.
 2. Send `POST /api/access/login/` with `email` and `password`. Put the value of `csrftoken` in the header `X-CSRFToken`.
 3. Send the header `X-CSRFToken` with each request that changes data.
+
+The password reset endpoints use two use cases for anonymous callers. They have no actor, and their `execute` has
+the decorator `@without_permission`. `RequestPasswordResetUseCase` finds the account with `UserPort.get_id_by_email`.
+
+| Method | Path | Route name | Access | Function |
+|---|---|---|---|---|
+| POST | `/api/access/password-reset/` | `access-password-reset` | anonymous, CSRF token necessary | Sends a reset link to `email`. Always returns 202. |
+| POST | `/api/access/password-reset/confirm/` | `access-password-reset-confirm` | anonymous, CSRF token necessary | Sets `new_password` with `uid` and `token`. Returns 204. |
+
+The link in the e-mail is `FRONTEND_URL` + `/reset-password?uid=..&token=..`.
+If `EMAIL_ENABLED` is off, the application sends no e-mail and writes a warning to the log.
 
 A wrong password and an account with `is_active=False` give the same error: 401 with the code `access.invalid_credentials`.
 
