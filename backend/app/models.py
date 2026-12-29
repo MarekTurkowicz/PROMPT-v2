@@ -10,6 +10,7 @@ from app.finance.adapter.outbound.relational_db.models.project_funding import (
     ProjectFunding,
 )
 from app.finance.adapter.outbound.relational_db.models.task_template import TaskTemplate
+from app.notification.adapter.outbound.relational_db.models.notification import Notification
 from app.organization.adapter.outbound.relational_db.models.member_group import (
     MemberGroup,
 )
@@ -31,6 +32,7 @@ __all__ = [
     "ActivityLog",
     "MemberGroup",
     "MemberGroupMember",
+    "Notification",
     "Organization",
     "OrganizationMember",
     "Project",

@@ -982,7 +982,7 @@ Historia zdarzeń: kto, co, na czym. Każda zmiana zadania (np. nowy status) zap
 
 ### 22. notification
 
-Skrzynka osoby: jedno zdarzenie z historii → po jednym wierszu dla każdego odbiorcy (osoby przypisane do zadania albo członkowie grupy zadania). Wiersz na osobę jest potrzebny, bo każdy czyta osobno (read_at). content trzyma gotową treść wiadomości (tytuł, tekst, link), żeby skrzynka nie musiała jej składać z logu.
+Skrzynka osoby: jedno zdarzenie z historii → po jednym wierszu dla każdego odbiorcy (osoby przypisane do zadania albo członkowie grupy zadania). Wiersz na osobę jest potrzebny, bo każdy osobno czyta (read_at). Szablon wiadomości wynika z wpisu w historii (entity_type.action); content trzyma tylko dane do szablonu (np. nazwa organizacji), a tekst w wybranym języku składa frontend.
 
 **NOTIFICATION**(<u>id</u>, #activity_id, #recipient_id, content, read_at)
 
@@ -991,8 +991,8 @@ Skrzynka osoby: jedno zdarzenie z historii → po jednym wierszu dla każdego od
 | id | `bigint` | liczba całkowita 64-bit (identyfikator) | nie | PK |  |
 | activity_id | `bigint` | liczba całkowita 64-bit (identyfikator) | nie | FK → activity_log |  |
 | recipient_id | `bigint` | liczba całkowita 64-bit (identyfikator) | nie | FK → organization_member |  |
-| content | `jsonb` | dokument JSON (binarny) | nie |  | treść: tytuł, tekst, link |
-| read_at | `timestamptz` | data i czas ze strefą | tak |  |  |
+| content | `jsonb` | dokument JSON (binarny) | nie |  | dane do szablonu wiadomości |
+| read_at | `timestamptz` | data i czas ze strefą | tak |  | odbiorca oznaczył jako przeczytane |
 
 **Klucze obce**
 

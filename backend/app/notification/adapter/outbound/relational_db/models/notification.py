@@ -4,34 +4,30 @@ from django.db.models import Q
 
 class Notification(models.Model):
     """
-    Represents one recipient's notification: a copy of an activity log entry, or a system
-    reminder when ``activity_log_entry`` is empty. ``content`` (PostgreSQL jsonb) holds title,
-    body and link. ``created_at`` drives retention of read notifications.
+    Represents one organization member's notification about an activity log entry. The entry
+    says who did what and when; deleting it deletes its notifications. ``content`` (PostgreSQL
+    jsonb) holds the parameters of the frontend message template.
     """
 
     activity_log_entry = models.ForeignKey(
         "app.ActivityLog",
         on_delete=models.CASCADE,
-        null=True,
-        blank=True,
         related_name="notifications",
         db_column="activity_id",
     )
     recipient = models.ForeignKey(
-        "app.User",
+        "app.OrganizationMember",
         on_delete=models.CASCADE,
         related_name="notifications",
     )
 
-    content = models.JSONField(null=True, blank=True)
+    content = models.JSONField(default=dict, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
-
-    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         app_label = "app"
         db_table = "notification"
-        ordering = ["-created_at", "-id"]
+        ordering = ["-id"]
         constraints = [
             models.UniqueConstraint(
                 fields=["activity_log_entry", "recipient"],
@@ -47,9 +43,4 @@ class Notification(models.Model):
         ]
 
     def __str__(self) -> str:
-        title = (self.content or {}).get("title")
-        return f"{self.recipient}: {title or self.activity_log_entry or 'reminder'}"
-
-    @property
-    def is_read(self) -> bool:
-        return self.read_at is not None
+        return f"{self.recipient}: {self.activity_log_entry_id}"

@@ -44,3 +44,14 @@ class OrganizationAccessNotFoundError(DomainError):
             f"Organization {organization_id} does not exist.",
             organization_id=organization_id,
         )
+
+
+class NotOrganizationMemberError(DomainError):
+    kind = ErrorKind.FORBIDDEN
+    code = "access.not_organization_member"
+
+    def __init__(self, user_id: int, organization_id: int) -> None:
+        super().__init__(
+            f"User {user_id} is not a member of organization {organization_id}.",
+            organization_id=organization_id,
+        )

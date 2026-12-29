@@ -10,15 +10,13 @@ from app.access.adapter.outbound.relational_db.repositories.user_repository impo
 )
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import get_required_permission
+from app.access.core.application.without_permission import get_no_permission_reason
 from app.access.core.ports.spi.db.repositories.organization_access_port import (
     OrganizationAccessPort,
 )
 from app.access.core.ports.user_port import UserPort
 from app.activity.adapter.outbound.relational_db.repositories.activity_log_repository import (
     ActivityLogRepository,
-)
-from app.activity.adapter.outbound.relational_db.repositories.notification_repository import (
-    NotificationRepository,
 )
 from app.activity.core.application.delete_old_activity_logs_use_case import (
     DeleteOldActivityLogsUseCase,
@@ -33,7 +31,28 @@ from app.activity.core.ports.api.get_activity_list_port import GetActivityListPo
 from app.activity.core.ports.spi.db.repositories.activity_log_port import (
     ActivityLogPort,
 )
-from app.activity.core.ports.spi.db.repositories.notification_port import (
+from app.notification.adapter.outbound.relational_db.repositories.notification_repository import (
+    NotificationRepository,
+)
+from app.notification.core.application.create_notification_use_case import CreateNotificationUseCase
+from app.notification.core.application.get_notification_list_use_case import (
+    GetNotificationListUseCase,
+)
+from app.notification.core.application.get_unread_notification_count_use_case import (
+    GetUnreadNotificationCountUseCase,
+)
+from app.notification.core.application.mark_all_notifications_as_read_use_case import (
+    MarkAllNotificationsAsReadUseCase,
+)
+from app.notification.core.application.mark_notifications_use_case import MarkNotificationsUseCase
+from app.notification.core.ports.api.create_notification_port import CreateNotificationPort
+from app.notification.core.ports.api.get_notification_list_port import GetNotificationListPort
+from app.notification.core.ports.api.get_unread_notification_count_port import (
+    GetUnreadNotificationCountPort,
+)
+from app.notification.core.ports.api.mark_all_notifications_as_read_port import MarkAllNotificationsAsReadPort
+from app.notification.core.ports.api.mark_notifications_port import MarkNotificationsPort
+from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (
@@ -104,6 +123,11 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
 class DependenciesContainer:
     authorizer: Authorizer
+    create_notification: CreateNotificationPort
+    get_notification_list: GetNotificationListPort
+    get_unread_notification_count: GetUnreadNotificationCountPort
+    mark_notifications: MarkNotificationsPort
+    mark_all_notifications_as_read: MarkAllNotificationsAsReadPort
     create_organization: CreateOrganizationPort
     update_organization_settings: UpdateOrganizationSettingsPort
     add_organization_member: AddOrganizationMemberPort
@@ -124,6 +148,9 @@ class DependenciesContainer:
 
     def _build(self) -> None:
         self.authorizer = Authorizer(access_repository=self.repositories[OrganizationAccessPort])
+        self.create_notification = CreateNotificationUseCase(
+            notification_repository=self.repositories[NotificationPort],
+        )
         self.create_organization = CreateOrganizationUseCase(
             repository=self.repositories[OrganizationPort],
             authorizer=self.authorizer,
@@ -136,13 +163,30 @@ class DependenciesContainer:
             organization_repository=self.repositories[OrganizationPort],
             member_repository=self.repositories[OrganizationMemberPort],
             user_repository=self.repositories[UserPort],
-            notification_repository=self.repositories[NotificationPort],
+            activity_log_repository=self.repositories[ActivityLogPort],
+            create_notification=self.create_notification,
             authorizer=self.authorizer,
         )
         self.get_organization_task_list = GetOrganizationTaskGetUseCase(
             organization_repository=self.repositories[OrganizationPort],
             task_query_repository=self.repositories[TaskPort],
             authorizer=self.authorizer,
+        )
+        self.get_notification_list = GetNotificationListUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
+        self.get_unread_notification_count = GetUnreadNotificationCountUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
+        self.mark_notifications = MarkNotificationsUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+        )
+        self.mark_all_notifications_as_read = MarkAllNotificationsAsReadUseCase(
+            notification_repository=self.repositories[NotificationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
         )
         self.get_activity_list = GetActivityListUseCase(
             repository=self.repositories[ActivityLogPort],
@@ -169,10 +213,12 @@ class DependenciesContainer:
             execute = getattr(type(dependency), "execute", None)
             if execute is None:
                 continue
+            if get_no_permission_reason(execute) is not None:
+                continue
             if get_required_permission(execute) is None:
                 raise ImproperlyConfigured(
                     f"Use case '{name}' ({type(dependency).__name__}) must decorate execute with "
-                    f"@requires_permission."
+                    f"@requires_permission or @without_permission."
                 )
             if not isinstance(getattr(dependency, "_authorizer", None), Authorizer):
                 raise ImproperlyConfigured(
