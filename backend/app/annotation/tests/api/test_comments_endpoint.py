@@ -2,6 +2,7 @@ import pytest
 from rest_framework import status
 from rest_framework.test import APIClient
 
+from app.annotation.core.domain.constants import COMMENT_CONTENT_MAX_LENGTH
 from app.models import (
     Comment,
     Organization,
@@ -92,6 +93,19 @@ def test_rejects_invalid_data(client: APIClient, task: Task, payload: dict[str, 
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert not Comment.objects.exists()
+
+
+def test_too_long_content_names_the_field(client: APIClient, author: OrganizationMember, task: Task) -> None:
+    comment = Comment.objects.create(task=task, author=author, content="Old")
+    payload = {"content": "x" * (COMMENT_CONTENT_MAX_LENGTH + 1)}
+
+    created = client.post(_task_url(task), payload, format="json")
+    edited = client.patch(_comment_url(comment, author.organization_id), payload, format="json")
+
+    for response in (created, edited):
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert list(response.json()) == ["content"]
+    assert [saved.content for saved in Comment.objects.all()] == ["Old"]
 
 
 def test_rejects_a_reply_to_a_comment_of_another_object(client: APIClient, task: Task) -> None:

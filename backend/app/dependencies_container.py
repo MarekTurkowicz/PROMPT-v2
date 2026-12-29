@@ -31,6 +31,19 @@ from app.activity.core.ports.api.get_activity_list_port import GetActivityListPo
 from app.activity.core.ports.spi.db.repositories.activity_log_port import (
     ActivityLogPort,
 )
+from app.annotation.adapter.outbound.relational_db.repositories.comment_repository import (
+    CommentRepository,
+)
+from app.annotation.core.application.comment_target_checker import CommentTargetChecker
+from app.annotation.core.application.create_comment_use_case import CreateCommentUseCase
+from app.annotation.core.application.delete_comment_use_case import DeleteCommentUseCase
+from app.annotation.core.application.get_comment_list_use_case import GetCommentListUseCase
+from app.annotation.core.application.update_comment_use_case import UpdateCommentUseCase
+from app.annotation.core.ports.api.create_comment_port import CreateCommentPort
+from app.annotation.core.ports.api.delete_comment_port import DeleteCommentPort
+from app.annotation.core.ports.api.get_comment_list_port import GetCommentListPort
+from app.annotation.core.ports.api.update_comment_port import UpdateCommentPort
+from app.annotation.core.ports.spi.db.repositories.comment_port import CommentPort
 from app.notification.adapter.outbound.relational_db.repositories.notification_repository import (
     NotificationRepository,
 )
@@ -55,19 +68,6 @@ from app.notification.core.ports.api.mark_notifications_port import MarkNotifica
 from app.notification.core.ports.spi.db.repositories.notification_port import (
     NotificationPort,
 )
-from app.annotation.adapter.outbound.relational_db.repositories.comment_repository import (
-    CommentRepository,
-)
-from app.annotation.core.application.comment_target_checker import CommentTargetChecker
-from app.annotation.core.application.create_comment_use_case import CreateCommentUseCase
-from app.annotation.core.application.delete_comment_use_case import DeleteCommentUseCase
-from app.annotation.core.application.get_comment_list_use_case import GetCommentListUseCase
-from app.annotation.core.application.update_comment_use_case import UpdateCommentUseCase
-from app.annotation.core.ports.api.create_comment_port import CreateCommentPort
-from app.annotation.core.ports.api.delete_comment_port import DeleteCommentPort
-from app.annotation.core.ports.api.get_comment_list_port import GetCommentListPort
-from app.annotation.core.ports.api.update_comment_port import UpdateCommentPort
-from app.annotation.core.ports.spi.db.repositories.comment_port import CommentPort
 from app.organization.adapter.outbound.relational_db.repositories.organization_member_repository import (
     OrganizationMemberRepository,
 )

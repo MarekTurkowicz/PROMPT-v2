@@ -29,6 +29,7 @@ from app.annotation.core.ports.api.commands.update_comment_command import Update
 from app.annotation.core.ports.api.queries.get_comment_list_query import GetCommentListQuery
 from app.organization.core.domain.entities.organization_member import OrganizationMember
 from app.organization.core.domain.enums.member_status import MemberStatus
+from app.organization.tests.fakes import OrganizationMemberRepositoryFake
 from app.project.core.domain.entities.project import Project
 from app.project.core.domain.exceptions import ProjectNotFoundError
 from app.shared.core.domain.entity_list_page import EntityListPage
@@ -102,24 +103,11 @@ class ProjectRepositoryFake:
         raise AssertionError
 
 
-class MemberRepositoryFake:
-    def __init__(self, status: MemberStatus) -> None:
-        self.member = OrganizationMember(
-            id=MEMBER_ID, user_id=ACTOR.user_id, organization_id=ORGANIZATION_ID, status=status
-        )
-
-    def exists(self, organization_id: int, user_id: int) -> bool:
-        raise AssertionError
-
-    def get_by_id(self, member_id: int) -> OrganizationMember | None:
-        raise AssertionError
-
-    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
-        is_member = (organization_id, user_id) == (self.member.organization_id, self.member.user_id)
-        return self.member if is_member else None
-
-    def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
-        raise AssertionError
+def _member_repository(status: MemberStatus = MemberStatus.ACTIVE) -> OrganizationMemberRepositoryFake:
+    member = OrganizationMember(
+        id=MEMBER_ID, user_id=ACTOR.user_id, organization_id=ORGANIZATION_ID, status=status
+    )
+    return OrganizationMemberRepositoryFake([member])
 
 
 class AccessRepositoryFake:
@@ -145,7 +133,7 @@ def _create_use_case(
 ) -> CreateCommentUseCase:
     return CreateCommentUseCase(
         repository,
-        MemberRepositoryFake(member_status),
+        _member_repository(member_status),
         _checker(),
         Authorizer(AccessRepositoryFake(*permissions)),
     )
@@ -289,7 +277,7 @@ def test_creating_requires_its_permission() -> None:
 def _update_use_case(repository: CommentRepositoryFake, *permissions: PermissionEnum) -> UpdateCommentUseCase:
     return UpdateCommentUseCase(
         repository,
-        MemberRepositoryFake(MemberStatus.ACTIVE),
+        _member_repository(),
         Authorizer(AccessRepositoryFake(*permissions)),
     )
 
@@ -297,7 +285,7 @@ def _update_use_case(repository: CommentRepositoryFake, *permissions: Permission
 def _delete_use_case(repository: CommentRepositoryFake, *permissions: PermissionEnum) -> DeleteCommentUseCase:
     return DeleteCommentUseCase(
         repository,
-        MemberRepositoryFake(MemberStatus.ACTIVE),
+        _member_repository(),
         Authorizer(AccessRepositoryFake(*permissions)),
     )
 
