@@ -325,6 +325,9 @@ identyczny na trzech bazach dla tego samego zbioru danych.
 - **Brak wybranego statusu:** zadanie po usunięciu jego statusu zostaje w swojej kategorii, ale ma „Brak wybranego
   statusu” z podpowiedzią, jaki był poprzedni: jest na samej górze listy, a pasek nad listą pokazuje liczbę takich zadań
   z linkiem do nich i znika, gdy nie ma żadnego. Zadania zrobione i anulowane zachowują swój status.
+- **Usunięcie statusu domyślnego:** okienko ostrzega, że to status domyślny, i proponuje następny: pierwszy aktywny
+  z kategorii „do zrobienia”, a gdy go nie ma – „w toku”. Po potwierdzeniu nowy status staje się domyślny, a stary
+  jest usuwany. Gdy nie ma czym go zastąpić, nie da się go usunąć, więc organizacja nie zostaje bez statusu domyślnego.
 - Usunięcie zadania utworzonego z szablonu finansowania wymaga uzasadnienia (P9).
 
 ### 4.5 Kanban

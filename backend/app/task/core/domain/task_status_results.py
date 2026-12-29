@@ -22,3 +22,4 @@ class DeleteTaskStatusesResult:
     archived_status_ids: tuple[int, ...]
     tasks_without_status: int
     skipped: tuple[SkippedTaskStatus, ...]
+    suggested_default_status_id: int | None = None

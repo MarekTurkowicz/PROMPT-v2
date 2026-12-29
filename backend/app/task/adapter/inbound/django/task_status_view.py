@@ -59,6 +59,7 @@ class TaskStatusesView(APIView):
                 "skipped": [
                     {"status_id": item.status_id, "reason": item.reason.value} for item in result.skipped
                 ],
+                "suggested_default_status_id": result.suggested_default_status_id,
             },
             status=status.HTTP_200_OK,
         )

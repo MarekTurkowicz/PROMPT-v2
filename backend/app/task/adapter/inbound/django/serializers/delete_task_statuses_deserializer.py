@@ -6,6 +6,7 @@ from app.task.core.ports.api.commands.delete_task_statuses_command import Delete
 
 class DeleteTaskStatusesDeserializer(serializers.Serializer[DeleteTaskStatusesCommand]):
     status_ids = serializers.CharField()
+    new_default_status_id = serializers.IntegerField(required=False, min_value=1)
 
     def validate_status_ids(self, value: str) -> list[int]:
         parts = [part.strip() for part in value.split(",") if part.strip()]
@@ -16,4 +17,8 @@ class DeleteTaskStatusesDeserializer(serializers.Serializer[DeleteTaskStatusesCo
         return [int(part) for part in parts]
 
     def create_command(self, organization_id: int) -> DeleteTaskStatusesCommand:
-        return DeleteTaskStatusesCommand(organization_id, tuple(self.validated_data["status_ids"]))
+        return DeleteTaskStatusesCommand(
+            organization_id,
+            tuple(self.validated_data["status_ids"]),
+            self.validated_data.get("new_default_status_id"),
+        )

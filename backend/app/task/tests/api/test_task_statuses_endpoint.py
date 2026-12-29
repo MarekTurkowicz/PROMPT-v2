@@ -58,7 +58,8 @@ def test_deletes_statuses_and_shows_the_tasks_left_without_one(
         "deleted_status_ids": [review.pk],
         "archived_status_ids": [accepted.pk],
         "tasks_without_status": 1,
-        "skipped": [{"status_id": todo.pk, "reason": "default_status"}],
+        "skipped": [{"status_id": todo.pk, "reason": "no_other_default"}],
+        "suggested_default_status_id": None,
     }
     tasks_url = f"/api/task/organizations/{organization.pk}/tasks/"
     waiting = client.get(tasks_url, {"without_status": "true"}).json()
@@ -91,6 +92,28 @@ def test_rejects_invalid_status(client: APIClient, statuses_url: str, payload: d
 def test_rejects_invalid_ids_to_delete(client: APIClient, statuses_url: str, status_ids: str) -> None:
     response = client.delete(f"{statuses_url}?status_ids={status_ids}")
     assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+def test_default_status_is_deleted_after_confirming_the_suggested_one(
+    client: APIClient, statuses_url: str, create_status: Callable[..., TaskStatus]
+) -> None:
+    todo, review = create_status("Todo", is_default=True), create_status("Review", "in_progress")
+
+    warning = client.delete(f"{statuses_url}?status_ids={todo.pk}").json()
+    assert warning["skipped"] == [{"status_id": todo.pk, "reason": "default_status"}]
+    assert warning["suggested_default_status_id"] == review.pk
+
+    rejected = client.delete(f"{statuses_url}?status_ids={todo.pk}&new_default_status_id=999999")
+    assert (rejected.status_code, rejected.data["code"]) == (
+        status.HTTP_400_BAD_REQUEST,
+        "task.invalid_default_status",
+    )
+
+    confirmed = client.delete(f"{statuses_url}?status_ids={todo.pk}&new_default_status_id={review.pk}")
+    assert confirmed.json()["deleted_status_ids"] == [todo.pk]
+    assert [(item["name"], item["is_default"]) for item in client.get(statuses_url).json()["items"]] == [
+        ("Review", True)
+    ]
 
 
 def test_taken_name_and_the_only_default_are_conflicts(
