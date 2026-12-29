@@ -13,6 +13,7 @@ from app.activity.core.domain.enums.entity_type import EntityType
 from app.activity.core.ports.api.queries.get_activity_list_query import GetActivityListQuery
 from app.organization.core.domain.entities.organization_member import OrganizationMember
 from app.organization.core.domain.enums.member_status import MemberStatus
+from app.organization.tests.fakes import AccessRepositoryFake, OrganizationMemberRepositoryFake
 from app.project.core.application.create_milestone_use_case import CreateMilestoneUseCase
 from app.project.core.application.delete_milestone_use_case import DeleteMilestoneUseCase
 from app.project.core.application.get_milestone_list_use_case import GetMilestoneListUseCase
@@ -84,24 +85,6 @@ class ProjectRepositoryFake:
         raise AssertionError
 
 
-class MemberRepositoryFake:
-    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
-        if user_id != ACTOR.user_id:
-            return None
-        return OrganizationMember(
-            id=2, user_id=user_id, organization_id=organization_id, status=MemberStatus.ACTIVE
-        )
-
-    def exists(self, organization_id: int, user_id: int) -> bool:
-        raise AssertionError
-
-    def get_by_id(self, member_id: int) -> OrganizationMember | None:
-        raise AssertionError
-
-    def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
-        raise AssertionError
-
-
 class ActivityLogRepositoryFake:
     def __init__(self) -> None:
         self.entries: list[ActivityLog] = []
@@ -117,20 +100,15 @@ class ActivityLogRepositoryFake:
         raise AssertionError
 
 
-class AccessRepositoryFake:
-    def __init__(self, *permissions: PermissionEnum) -> None:
-        self.permissions = frozenset(permissions)
-
-    def get_organization_access(self, user_id: int, organization_id: int) -> OrganizationAccess:
-        return OrganizationAccess(is_active_member=True, permissions=self.permissions)
-
-
 class Setup:
     def __init__(self, *permissions: PermissionEnum) -> None:
         self.projects = ProjectRepositoryFake()
         self.log = ActivityLogRepositoryFake()
-        authorizer = Authorizer(AccessRepositoryFake(*permissions))
-        members = MemberRepositoryFake()
+        access = OrganizationAccess(is_active_member=True, permissions=frozenset(permissions))
+        authorizer = Authorizer(AccessRepositoryFake(access))
+        members = OrganizationMemberRepositoryFake(
+            [OrganizationMember(id=2, user_id=ACTOR.user_id, organization_id=4, status=MemberStatus.ACTIVE)]
+        )
         self.list = GetMilestoneListUseCase(self.projects, authorizer)
         self.create = CreateMilestoneUseCase(self.projects, members, self.log, authorizer)
         self.update = UpdateMilestoneUseCase(self.projects, members, self.log, authorizer)
