@@ -16,8 +16,8 @@ from app.access.core.ports.spi.db.repositories.password_reset_port import (
 
 
 class PasswordResetRepository(PasswordResetPort):
-    def create_reset_token(self, email: str) -> PasswordResetToken | None:
-        user = User.objects.filter(email=User.objects.normalize_email(email), is_active=True).first()
+    def create_reset_token(self, user_id: int) -> PasswordResetToken | None:
+        user = self._find_active_user(user_id)
         if user is None:
             return None
         return PasswordResetToken(
@@ -27,7 +27,8 @@ class PasswordResetRepository(PasswordResetPort):
         )
 
     def reset_password(self, uid: str, token: str, new_password: str) -> None:
-        user = self._find_active_user(uid)
+        user_id = self._decode_uid(uid)
+        user = None if user_id is None else self._find_active_user(user_id)
         if user is None or not default_token_generator.check_token(user, token):
             raise InvalidPasswordResetTokenError()
         try:
@@ -38,9 +39,11 @@ class PasswordResetRepository(PasswordResetPort):
         user.set_password(new_password)
         user.save(update_fields=["password"])
 
-    def _find_active_user(self, uid: str) -> User | None:
+    def _find_active_user(self, user_id: int) -> User | None:
+        return User.objects.filter(pk=user_id, is_active=True).first()
+
+    def _decode_uid(self, uid: str) -> int | None:
         try:
-            user_id = int(force_str(urlsafe_base64_decode(uid)))
+            return int(force_str(urlsafe_base64_decode(uid)))
         except ValueError:
             return None
-        return User.objects.filter(pk=user_id, is_active=True).first()

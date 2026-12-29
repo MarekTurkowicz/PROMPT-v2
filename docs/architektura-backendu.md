@@ -108,7 +108,7 @@ The dotted lines show adapters that are not available at this time.
 | Module | Business area | Models in `app` | Status |
 |---|---|---|---|
 | `organization` | Organization, members, member groups | `Organization`, `OrganizationMember`, `MemberGroup`, `MemberGroupMember` | Use cases and REST endpoints: create an organization, update its settings, add a member, list the members. The use cases check permissions. |
-| `access` | User accounts, roles, role assignments, login, password reset, permissions | `User`, `Role`, `RoleAssignment` | Models, the ports `UserPort` and `OrganizationAccessPort`, `PermissionEnum`, `Authorizer`, the decorator `requires_permission` and the login endpoints are available. 2 public use cases reset the password by e-mail. |
+| `access` | User accounts, roles, role assignments, login, password reset, permissions | `User`, `Role`, `RoleAssignment` | Models, the ports `UserPort` and `OrganizationAccessPort`, `PermissionEnum`, `Authorizer`, the decorator `requires_permission` and the login endpoints are available. 2 use cases without a permission reset the password by e-mail. |
 | `project` | Projects | `Project` | Only the Django model is available. There are no ports and no use cases. |
 | `activity` | Activity log | `ActivityLog` | The list of log entries with filters (REST endpoint) and the retention command. |
 | `notification` | Notifications about log entries | `Notification` | `CreateNotificationUseCase` (called by other use cases), the inbox of the logged-in member: list, unread count, mark chosen as read or unread, mark all as read (REST endpoints). |
@@ -375,8 +375,8 @@ The login procedure for a client:
 2. Send `POST /api/access/login/` with `email` and `password`. Put the value of `csrftoken` in the header `X-CSRFToken`.
 3. Send the header `X-CSRFToken` with each request that changes data.
 
-The password reset endpoints use two public use cases (`execute(command)`, no actor and no permission).
-They are in `PUBLIC_USE_CASES` in `app/dependencies_container.py`.
+The password reset endpoints use two use cases for anonymous callers. They have no actor, and their `execute` has
+the decorator `@without_permission`. `RequestPasswordResetUseCase` finds the account with `UserPort.get_id_by_email`.
 
 | Method | Path | Route name | Access | Function |
 |---|---|---|---|---|

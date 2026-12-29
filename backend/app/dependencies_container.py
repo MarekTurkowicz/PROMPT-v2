@@ -161,9 +161,6 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     PasswordResetPort: PasswordResetRepository,
 }
 
-# Use cases for callers who are not logged in, so there is no permission to check.
-PUBLIC_USE_CASES = (RequestPasswordResetUseCase, ConfirmPasswordResetUseCase)
-
 
 # TODO Na szybko miałem problem żeby typowanie ogarnąć więc do przekminki
 class DependenciesContainer:
@@ -291,6 +288,7 @@ class DependenciesContainer:
             authorizer=self.authorizer,
         )
         self.request_password_reset = RequestPasswordResetUseCase(
+            user_repository=self.repositories[UserPort],
             repository=self.repositories[PasswordResetPort],
             mail=DjangoPasswordResetMail(),
         )
@@ -301,7 +299,7 @@ class DependenciesContainer:
     def _verify_authorization(self) -> None:
         for name, dependency in vars(self).items():
             execute = getattr(type(dependency), "execute", None)
-            if execute is None or isinstance(dependency, PUBLIC_USE_CASES):
+            if execute is None:
                 continue
             if get_no_permission_reason(execute) is not None:
                 continue
