@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -27,6 +29,7 @@ class OrganizationSettingsView(APIView):
                 "timezone": organization.settings.timezone,
                 "currency": organization.settings.currency,
                 "priority_levels": None if levels is None else list(levels),
+                "contacts": asdict(organization.settings.contacts),
             },
             status=status.HTTP_200_OK,
         )

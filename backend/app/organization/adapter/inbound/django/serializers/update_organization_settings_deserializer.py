@@ -2,6 +2,10 @@ from typing import Any
 
 from rest_framework import serializers
 
+from app.organization.adapter.inbound.django.serializers.organization_contacts_deserializer import (
+    OrganizationContactsDeserializer,
+    create_contacts,
+)
 from app.organization.core.ports.api.commands.update_organization_settings_command import (
     UpdateOrganizationSettingsCommand,
 )
@@ -16,6 +20,7 @@ class UpdateOrganizationSettingsDeserializer(serializers.Serializer[UpdateOrgani
         required=False,
         allow_null=True,
     )
+    contacts = OrganizationContactsDeserializer(required=False, allow_null=True)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if not attrs:
@@ -29,9 +34,12 @@ class UpdateOrganizationSettingsDeserializer(serializers.Serializer[UpdateOrgani
         return _blank_to_none(value)
 
     def create_command(self, organization_id: int) -> UpdateOrganizationSettingsCommand:
+        data = dict(self.validated_data)
+        if "contacts" in data:
+            data["contacts"] = create_contacts(data["contacts"])
         return UpdateOrganizationSettingsCommand(
             organization_id=organization_id,
-            **self.validated_data,
+            **data,
         )
 
 

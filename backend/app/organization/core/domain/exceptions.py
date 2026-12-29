@@ -66,6 +66,14 @@ class InvalidOrganizationSettingsDataError(InvalidOrganizationSettingsError):
         )
 
 
+class InvalidContactPersonError(DomainError):
+    kind = ErrorKind.INVALID
+    code = "organization.invalid_contact_person"
+
+    def __init__(self, field: str, msg: str) -> None:
+        super().__init__(f"Invalid contact person {field}: {msg}", field=field, msg=msg)
+
+
 class OrganizationNotFoundError(DomainError):
     kind = ErrorKind.NOT_FOUND
     code = "organization.organization_not_found"
