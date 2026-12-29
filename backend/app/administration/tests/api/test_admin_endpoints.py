@@ -127,6 +127,18 @@ def test_blocking_an_organization_forbids_members_and_keeps_data(
     assert client.get(projects_url(organization)).json()["code"] == "access.access_denied"
 
 
+def test_blocking_an_organization_forbids_the_notification_inbox(
+    staff: User, member: User, organization: Organization
+) -> None:
+    url = f"/api/notification/organizations/{organization.pk}/notifications/"
+    client = client_of(member)
+
+    assert set_active(staff, f"{ORGANIZATIONS}{organization.pk}/", False) == 200
+
+    response = client.get(url)
+    assert (response.status_code, response.json()["code"]) == (403, "access.organization_blocked")
+
+
 def test_administrator_cannot_block_own_account(staff: User) -> None:
     assert set_active(staff, f"{USERS}{staff.pk}/", False) == 409
 

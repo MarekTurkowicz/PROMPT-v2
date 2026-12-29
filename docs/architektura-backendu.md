@@ -434,6 +434,9 @@ It opens the Django admin and the use cases with the decorator `requires_staff`
 
 A system administrator creates an organization with `POST /api/organization/`.
 
+A blocked organization refuses its members with 403 `access.organization_blocked`. `Authorizer.authorize` checks this.
+A use case with `without_permission` for members calls `get_logged_in_member_id`, which checks this too.
+
 Blocking changes only the flag `is_active`. A blocked account cannot log in, and its open sessions get 401.
 A session that did not expire works again after the account is unblocked.
 

@@ -228,18 +228,22 @@ class DependenciesContainer:
         self.get_notification_list = GetNotificationListUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
         )
         self.get_unread_notification_count = GetUnreadNotificationCountUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
         )
         self.mark_notifications = MarkNotificationsUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
         )
         self.mark_all_notifications_as_read = MarkAllNotificationsAsReadUseCase(
             notification_repository=self.repositories[NotificationPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
         )
         self.get_activity_list = GetActivityListUseCase(
             repository=self.repositories[ActivityLogPort],

@@ -33,6 +33,14 @@ class Authorizer:
         if permission not in access.permissions:
             raise AccessDeniedError(actor.user_id, permission, organization_id)
 
+    def check_organization_not_blocked(self, actor: Actor, organization_id: int) -> None:
+        """For use cases without a permission; `authorize` already includes this check."""
+        if actor.is_superuser:
+            return
+        access = self._access_repository.get_organization_access(actor.user_id, organization_id)
+        if access is not None and not access.is_organization_active:
+            raise OrganizationBlockedError(organization_id)
+
     def authorize_staff(self, actor: Actor) -> None:
         if not (actor.is_staff or actor.is_superuser):
             raise StaffRequiredError(actor.user_id)

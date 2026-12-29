@@ -14,7 +14,11 @@ from app.notification.core.ports.api.queries.get_notification_list_query import 
 )
 from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
-from app.tests.application.notification_fakes import FakeMemberRepository, InMemoryNotificationRepository
+from app.tests.application.notification_fakes import (
+    AUTHORIZER,
+    FakeMemberRepository,
+    InMemoryNotificationRepository,
+)
 
 ORGANIZATION_ID = 7
 USER_ID = 12
@@ -43,7 +47,7 @@ def repository() -> FakeNotificationRepository:
 
 
 def test_the_member_gets_their_own_notifications_page(repository: FakeNotificationRepository) -> None:
-    use_case = GetNotificationListUseCase(repository, FakeMemberRepository({USER_ID: MEMBER_ID}))
+    use_case = GetNotificationListUseCase(repository, FakeMemberRepository({USER_ID: MEMBER_ID}), AUTHORIZER)
 
     page = use_case.execute(
         Actor(USER_ID, is_superuser=False), GetNotificationListQuery(ORGANIZATION_ID, 10, 20)
@@ -54,7 +58,7 @@ def test_the_member_gets_their_own_notifications_page(repository: FakeNotificati
 
 
 def test_a_user_outside_the_organization_is_refused(repository: FakeNotificationRepository) -> None:
-    use_case = GetNotificationListUseCase(repository, FakeMemberRepository({}))
+    use_case = GetNotificationListUseCase(repository, FakeMemberRepository({}), AUTHORIZER)
 
     with pytest.raises(NotOrganizationMemberError):
         use_case.execute(Actor(USER_ID, is_superuser=True), GetNotificationListQuery(ORGANIZATION_ID))

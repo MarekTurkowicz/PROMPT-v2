@@ -17,6 +17,7 @@ from app.notification.core.ports.api.commands.mark_notifications_command import 
 )
 from app.shared.core.ports.api.actor import Actor
 from app.tests.application.notification_fakes import (
+    AUTHORIZER,
     MEMBER_ID,
     ORGANIZATION_ID,
     OTHER_MEMBER_ID,
@@ -49,12 +50,12 @@ def mark(
     repository: InMemoryNotificationRepository, ids: set[int], action: NotificationActionEnum
 ) -> list[int]:
     command = MarkNotificationsCommand(ORGANIZATION_ID, frozenset(ids), action)
-    return MarkNotificationsUseCase(repository, MEMBERS).execute(ACTOR, command)
+    return MarkNotificationsUseCase(repository, MEMBERS, AUTHORIZER).execute(ACTOR, command)
 
 
 def mark_all(repository: InMemoryNotificationRepository) -> int:
     command = MarkAllNotificationsAsReadCommand(ORGANIZATION_ID)
-    return MarkAllNotificationsAsReadUseCase(repository, MEMBERS).execute(ACTOR, command)
+    return MarkAllNotificationsAsReadUseCase(repository, MEMBERS, AUTHORIZER).execute(ACTOR, command)
 
 
 def test_reading_chosen_notifications_returns_only_the_member_ids(
@@ -79,4 +80,6 @@ def test_reading_all_marks_only_the_member_unread_notifications(
 def test_a_user_outside_the_organization_cannot_mark(repository: InMemoryNotificationRepository) -> None:
     command = MarkAllNotificationsAsReadCommand(ORGANIZATION_ID)
     with pytest.raises(NotOrganizationMemberError):
-        MarkAllNotificationsAsReadUseCase(repository, FakeMemberRepository({})).execute(ACTOR, command)
+        MarkAllNotificationsAsReadUseCase(repository, FakeMemberRepository({}), AUTHORIZER).execute(
+            ACTOR, command
+        )

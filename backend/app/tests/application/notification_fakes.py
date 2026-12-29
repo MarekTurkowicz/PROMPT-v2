@@ -2,6 +2,8 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
 
+from app.access.core.application.authorizer import Authorizer
+from app.access.core.domain.entities.organization_access import OrganizationAccess
 from app.notification.core.domain.entities.notification import Notification
 from app.notification.core.domain.notification_list import NotificationListItem
 from app.organization.core.domain.entities.organization_member import OrganizationMember
@@ -103,3 +105,14 @@ class FakeMemberRepository:
 
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
         return member_entity
+
+
+class FakeAccessRepository:
+    def __init__(self, is_organization_active: bool = True) -> None:
+        self.is_organization_active = is_organization_active
+
+    def get_organization_access(self, user_id: int, organization_id: int) -> OrganizationAccess:
+        return OrganizationAccess(True, frozenset(), self.is_organization_active)
+
+
+AUTHORIZER = Authorizer(FakeAccessRepository())
