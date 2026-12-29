@@ -13,10 +13,17 @@ class TaskPort(Protocol):
     def get_descendants(self, task_id: int) -> tuple[Task, ...]:
         """Subtasks of every level, without the task itself."""
 
-    def create_obj(self, task: Task) -> Task: ...
+    def create_obj(self, task: Task) -> Task:
+        """Raises InvalidTaskStatusError when the status has been deleted or archived in the meantime."""
 
     def update_obj(self, task: Task, fields: frozenset[str]) -> Task:
-        """Save only the given fields, so an older copy of the task cannot overwrite the other ones."""
+        """
+        Save only the given fields, so an older copy of the task cannot overwrite the other ones.
+
+        Changes made in parallel cannot create a cycle of parents, a due date before the start date or
+        a task with a deleted or archived status: such a save raises InvalidParentTaskError,
+        InvalidTaskDatesError or InvalidTaskStatusError.
+        """
 
     def get_task_page_for_organization(
         self,

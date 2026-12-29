@@ -5,6 +5,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from app.models import Organization, OrganizationMember, Project, Task, TaskStatus
+from app.task.core.domain.constants import TASK_DESCRIPTION_MAX_LENGTH
 
 pytestmark = pytest.mark.django_db
 
@@ -80,6 +81,11 @@ def test_chooses_a_status_after_the_old_one_was_deleted(
         {"title": "A", "est_hours": "1.234"},
         {"title": "A", "status_id": None},
         {"title": "A", "parent_id": 999999},
+        {"title": "A", "status_id": 999999},
+        {"title": "A", "priority": 0},
+        {"title": "A", "est_hours": "0"},
+        {"title": "A", "start_date": "2026-05-02", "due_date": "2026-05-01"},
+        {"title": "A", "description": "a" * (TASK_DESCRIPTION_MAX_LENGTH + 1)},
     ],
 )
 def test_rejects_invalid_new_task(client: APIClient, new_task_url: str, payload: dict[str, object]) -> None:
@@ -87,7 +93,20 @@ def test_rejects_invalid_new_task(client: APIClient, new_task_url: str, payload:
     assert response.status_code == status.HTTP_400_BAD_REQUEST
 
 
-@pytest.mark.parametrize("payload", [{}, {"title": ""}, {"status_id": None}, {"priority": 9}])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"title": ""},
+        {"status_id": None},
+        {"priority": 9},
+        {"status_id": 999999},
+        {"parent_id": 999999},
+        {"est_hours": "0"},
+        {"start_date": "2026-05-02", "due_date": "2026-05-01"},
+        {"description": "a" * (TASK_DESCRIPTION_MAX_LENGTH + 1)},
+    ],
+)
 def test_rejects_invalid_change(
     client: APIClient, tasks_url: str, create_task: Callable[..., Task], payload: dict[str, object]
 ) -> None:

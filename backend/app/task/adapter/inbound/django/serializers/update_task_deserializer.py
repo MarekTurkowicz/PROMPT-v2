@@ -2,12 +2,15 @@ from typing import Any
 
 from rest_framework import serializers
 
+from app.task.core.domain.constants import TASK_DESCRIPTION_MAX_LENGTH
 from app.task.core.ports.api.commands.update_task_command import UpdateTaskCommand
 
 
 class UpdateTaskDeserializer(serializers.Serializer[UpdateTaskCommand]):
     title = serializers.CharField(required=False)
-    description = serializers.CharField(required=False, allow_blank=True)
+    description = serializers.CharField(
+        required=False, allow_blank=True, max_length=TASK_DESCRIPTION_MAX_LENGTH
+    )
     priority = serializers.IntegerField(required=False)
     status_id = serializers.IntegerField(required=False, min_value=1)
     parent_id = serializers.IntegerField(required=False, allow_null=True, min_value=1)

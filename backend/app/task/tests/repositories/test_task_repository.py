@@ -1,15 +1,23 @@
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeoutError
 from contextlib import AbstractContextManager as ContextManager
 from dataclasses import replace
 from datetime import date
 
 import pytest
+from django.db import IntegrityError, connection, transaction
 
 from app.models import Organization, OrganizationMember, Project, Task, TaskStatus
 from app.project.core.domain.enums.status_category import StatusCategory
 from app.task.adapter.outbound.relational_db.repositories.task_repository import TaskRepository
 from app.task.core.domain.entities.task import Task as TaskEntity
-from app.task.core.domain.exceptions import TaskNotFoundError
+from app.task.core.domain.exceptions import (
+    InvalidParentTaskError,
+    InvalidTaskDatesError,
+    InvalidTaskStatusError,
+    TaskNotFoundError,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -116,3 +124,104 @@ def test_updating_a_deleted_task_is_not_found(
 ) -> None:
     with pytest.raises(TaskNotFoundError):
         repository.update_obj(make_task(id=999_999), frozenset({"title"}))
+
+
+def test_dates_made_invalid_by_someone_else_are_rejected(
+    repository: TaskRepository, create_task: Callable[..., Task]
+) -> None:
+    model = create_task("Report", None, start_date=date(2026, 1, 1))
+    stale = repository.get_by_id(model.pk)
+    assert stale is not None
+    Task.objects.filter(pk=model.pk).update(start_date=date(2026, 6, 1))
+
+    with pytest.raises(InvalidTaskDatesError):
+        repository.update_obj(replace(stale, due_date=date(2026, 3, 1)), frozenset({"due_date"}))
+
+
+@pytest.mark.django_db(transaction=True)
+def test_other_integrity_errors_are_not_reported_as_invalid_dates(
+    repository: TaskRepository, create_task: Callable[..., Task]
+) -> None:
+    task = repository.get_by_id(create_task("Report", None).pk)
+    assert task is not None
+
+    with pytest.raises(IntegrityError):
+        repository.update_obj(replace(task, created_by_id=999_999), frozenset({"created_by_id"}))
+
+
+@pytest.fixture(params=["deleted", "archived"])
+def unavailable_status(request: pytest.FixtureRequest, create_status: Callable[..., TaskStatus]) -> int:
+    status = create_status("Review", is_active=request.param == "deleted")
+    status_id: int = status.pk
+    if request.param == "deleted":
+        status.delete()
+    return status_id
+
+
+def test_new_task_cannot_get_a_status_that_has_just_become_unavailable(
+    repository: TaskRepository,
+    project: Project,
+    make_task: Callable[..., TaskEntity],
+    unavailable_status: int,
+) -> None:
+    with pytest.raises(InvalidTaskStatusError):
+        repository.create_obj(make_task(id=None, project_id=project.pk, status_id=unavailable_status))
+
+    assert not Task.objects.exists()
+
+
+def test_task_cannot_change_to_a_status_that_has_just_become_unavailable(
+    repository: TaskRepository, create_task: Callable[..., Task], unavailable_status: int
+) -> None:
+    task = repository.get_by_id(create_task("Report", None).pk)
+    assert task is not None
+
+    with pytest.raises(InvalidTaskStatusError):
+        repository.update_obj(replace(task, status_id=unavailable_status), frozenset({"status_id"}))
+
+
+def test_task_cannot_be_saved_under_its_own_subtask(
+    repository: TaskRepository, create_task: Callable[..., Task]
+) -> None:
+    root = create_task("root", None)
+    child = create_task("child", None, parent=root)
+    task = repository.get_by_id(root.pk)
+    assert task is not None
+
+    with pytest.raises(InvalidParentTaskError):
+        repository.update_obj(replace(task, parent_id=child.pk), frozenset({"parent_id"}))
+
+    root.refresh_from_db()
+    assert root.parent_id is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_parallel_moves_cannot_create_a_cycle(
+    repository: TaskRepository, create_task: Callable[..., Task]
+) -> None:
+    first, second = create_task("first", None), create_task("second", None)
+    first_child = create_task("first child", None, parent=first)
+    second_child = create_task("second child", None, parent=second)
+
+    def move(task_id: int, parent_id: int) -> None:
+        task = repository.get_by_id(task_id)
+        assert task is not None
+        repository.update_obj(replace(task, parent_id=parent_id), frozenset({"parent_id"}))
+
+    def move_in_another_connection(task_id: int, parent_id: int) -> None:
+        try:
+            move(task_id, parent_id)
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        with transaction.atomic():
+            move(first.pk, second_child.pk)
+            parallel = executor.submit(move_in_another_connection, second.pk, first_child.pk)
+            with pytest.raises(FutureTimeoutError):
+                parallel.result(timeout=1)
+        with pytest.raises(InvalidParentTaskError):
+            parallel.result(timeout=10)
+
+    second.refresh_from_db()
+    assert second.parent_id is None

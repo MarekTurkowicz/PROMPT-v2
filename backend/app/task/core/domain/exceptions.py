@@ -30,6 +30,13 @@ class InvalidTaskTitleError(InvalidValueError):
         super().__init__("title", value, msg)
 
 
+class InvalidTaskDescriptionError(InvalidValueError):
+    code = "task.invalid_description"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("description", value, msg)
+
+
 class InvalidTaskDatesError(InvalidValueError):
     code = "task.invalid_dates"
 
