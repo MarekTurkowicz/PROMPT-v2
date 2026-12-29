@@ -17,6 +17,8 @@ class CommentPort(Protocol):
     ) -> EntityListPage[CommentThread]:
         """Page over the threads; every thread has all its replies."""
 
+    def count_replies(self, comment_id: int) -> int: ...
+
     def create_obj(self, comment: Comment) -> Comment: ...
 
     def update_content(self, comment: Comment) -> Comment:

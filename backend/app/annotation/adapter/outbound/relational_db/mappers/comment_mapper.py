@@ -1,5 +1,6 @@
 from app.annotation.adapter.outbound.relational_db.models.comment import Comment as CommentModel
 from app.annotation.core.domain.entities.comment import Comment as CommentEntity
+from app.annotation.core.domain.exceptions import StoredCommentTooLongError
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
 from app.shared.core.ports.spi.db.base_mapper import BaseMapper
 
@@ -7,6 +8,8 @@ from app.shared.core.ports.spi.db.base_mapper import BaseMapper
 class CommentMapper(BaseMapper[CommentModel, CommentEntity]):
     @staticmethod
     def to_entity(model: CommentModel) -> CommentEntity:
+        if len(model.content) > CommentContent.MAX_LENGTH:
+            raise StoredCommentTooLongError(model.pk, len(model.content), CommentContent.MAX_LENGTH)
         return CommentEntity(
             id=model.pk,
             author_id=model.author_id,

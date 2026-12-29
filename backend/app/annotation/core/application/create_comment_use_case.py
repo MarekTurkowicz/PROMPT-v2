@@ -2,10 +2,12 @@ from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import requires_permission
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.annotation.core.application.comment_target_checker import CommentTargetChecker
+from app.annotation.core.domain.constants import THREAD_REPLIES_MAX_COUNT
 from app.annotation.core.domain.entities.comment import Comment
 from app.annotation.core.domain.exceptions import (
     CommentAuthorNotMemberError,
     InvalidParentCommentError,
+    ThreadRepliesLimitReachedError,
 )
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
 from app.annotation.core.ports.api.commands.create_comment_command import CreateCommentCommand
@@ -61,3 +63,5 @@ class CreateCommentUseCase(CreateCommentPort):
                 parent_id,
                 "must be a comment that starts a thread of the same task or project.",
             )
+        if self._comment_repository.count_replies(parent_id) >= THREAD_REPLIES_MAX_COUNT:
+            raise ThreadRepliesLimitReachedError(parent_id, THREAD_REPLIES_MAX_COUNT)

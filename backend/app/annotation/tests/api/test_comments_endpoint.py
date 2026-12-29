@@ -2,7 +2,7 @@ import pytest
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from app.annotation.core.domain.constants import COMMENT_CONTENT_MAX_LENGTH
+from app.annotation.core.domain.constants import COMMENT_CONTENT_MAX_LENGTH, THREAD_REPLIES_MAX_COUNT
 from app.models import (
     Comment,
     Organization,
@@ -106,6 +106,45 @@ def test_too_long_content_names_the_field(client: APIClient, author: Organizatio
         assert response.status_code == status.HTTP_400_BAD_REQUEST
         assert list(response.json()) == ["content"]
     assert [saved.content for saved in Comment.objects.all()] == ["Old"]
+
+
+def test_a_stored_comment_over_the_current_limit_is_reported(
+    client: APIClient, author: OrganizationMember, task: Task
+) -> None:
+    length = COMMENT_CONTENT_MAX_LENGTH + 1
+    comment = Comment.objects.create(task=task, author=author, content="x" * length)
+
+    response = client.get(_task_url(task))
+
+    assert response.status_code == status.HTTP_409_CONFLICT
+    body = response.json()
+    assert (body["code"], body["params"]) == (
+        "annotation.stored_comment_too_long",
+        {"comment_id": comment.pk, "length": length, "max_length": COMMENT_CONTENT_MAX_LENGTH},
+    )
+
+
+def test_a_reply_over_the_thread_limit_is_a_conflict(
+    client: APIClient, author: OrganizationMember, task: Task
+) -> None:
+    full, other = (Comment.objects.create(task=task, author=author, content=text) for text in ("a", "b"))
+    Comment.objects.bulk_create(
+        Comment(task=task, author=author, content="Reply", parent=full)
+        for _ in range(THREAD_REPLIES_MAX_COUNT)
+    )
+
+    rejected = client.post(_task_url(task), {"content": "Hi", "parent_id": full.pk}, format="json")
+    accepted = client.post(_task_url(task), {"content": "Hi", "parent_id": other.pk}, format="json")
+
+    assert (rejected.status_code, accepted.status_code) == (
+        status.HTTP_409_CONFLICT,
+        status.HTTP_201_CREATED,
+    )
+    body = rejected.json()
+    assert (body["code"], body["params"]) == (
+        "annotation.thread_replies_limit_reached",
+        {"comment_id": full.pk, "max_count": THREAD_REPLIES_MAX_COUNT},
+    )
 
 
 def test_rejects_a_reply_to_a_comment_of_another_object(client: APIClient, task: Task) -> None:

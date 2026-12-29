@@ -13,6 +13,7 @@ from app.annotation.core.application.delete_comment_use_case import DeleteCommen
 from app.annotation.core.application.get_comment_list_use_case import GetCommentListUseCase
 from app.annotation.core.application.update_comment_use_case import UpdateCommentUseCase
 from app.annotation.core.domain.comment_thread import CommentThread
+from app.annotation.core.domain.constants import THREAD_REPLIES_MAX_COUNT
 from app.annotation.core.domain.entities.comment import Comment
 from app.annotation.core.domain.exceptions import (
     CommentAuthorNotMemberError,
@@ -21,6 +22,7 @@ from app.annotation.core.domain.exceptions import (
     InvalidCommentTargetError,
     InvalidParentCommentError,
     NotCommentAuthorError,
+    ThreadRepliesLimitReachedError,
 )
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
 from app.annotation.core.ports.api.commands.create_comment_command import CreateCommentCommand
@@ -61,6 +63,9 @@ class CommentRepositoryFake:
     ) -> EntityListPage[CommentThread]:
         self.page_calls.append((task_id, project_id, limit, offset))
         return EntityListPage(items=(), total=0)
+
+    def count_replies(self, comment_id: int) -> int:
+        return sum(comment.parent_id == comment_id for comment in self.comments.values())
 
     def create_obj(self, comment: Comment) -> Comment:
         self.created.append(comment)
@@ -215,6 +220,23 @@ def test_creates_reply() -> None:
     )
 
     assert repository.created[0].parent_id == 50
+
+
+@pytest.mark.parametrize(
+    ("replies", "is_accepted"), [(THREAD_REPLIES_MAX_COUNT - 1, True), (THREAD_REPLIES_MAX_COUNT, False)]
+)
+def test_a_thread_has_a_limited_number_of_replies(replies: int, is_accepted: bool) -> None:
+    existing = [replace(_root(parent_id=50), id=100 + number) for number in range(replies)]
+    repository = CommentRepositoryFake(_root(), *existing)
+    use_case = _create_use_case(repository, PermissionEnum.CREATE_COMMENT)
+    command = CreateCommentCommand(ORGANIZATION_ID, "Reply", task_id=TASK_ID, parent_id=50)
+
+    if is_accepted:
+        use_case.execute(ACTOR, command)
+    else:
+        with pytest.raises(ThreadRepliesLimitReachedError):
+            use_case.execute(ACTOR, command)
+    assert len(repository.created) == int(is_accepted)
 
 
 @pytest.mark.parametrize(

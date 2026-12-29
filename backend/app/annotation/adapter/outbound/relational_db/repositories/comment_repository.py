@@ -41,6 +41,9 @@ class CommentRepository(CommentPort):
         )
         return EntityListPage(items=items, total=total)
 
+    def count_replies(self, comment_id: int) -> int:
+        return CommentModel.objects.filter(parent_id=comment_id).count()
+
     def create_obj(self, comment: CommentEntity) -> CommentEntity:
         model = CommentMapper.to_model(comment)
         model.pk = None

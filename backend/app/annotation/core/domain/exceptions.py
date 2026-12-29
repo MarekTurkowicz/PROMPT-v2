@@ -9,6 +9,20 @@ class InvalidCommentContentError(InvalidValueError):
         super().__init__("comment content", value, msg)
 
 
+class StoredCommentTooLongError(DomainError):
+    kind = ErrorKind.CONFLICT
+    code = "annotation.stored_comment_too_long"
+
+    def __init__(self, comment_id: int, length: int, max_length: int) -> None:
+        super().__init__(
+            f"Comment {comment_id} cannot be read: it has {length} characters "
+            f"and the current limit is {max_length}.",
+            comment_id=comment_id,
+            length=length,
+            max_length=max_length,
+        )
+
+
 class InvalidCommentTargetError(InvalidValueError):
     code = "annotation.invalid_comment_target"
 
@@ -21,6 +35,18 @@ class InvalidParentCommentError(InvalidValueError):
 
     def __init__(self, value: object, msg: str) -> None:
         super().__init__("parent comment", value, msg)
+
+
+class ThreadRepliesLimitReachedError(DomainError):
+    kind = ErrorKind.CONFLICT
+    code = "annotation.thread_replies_limit_reached"
+
+    def __init__(self, comment_id: int, max_count: int) -> None:
+        super().__init__(
+            f"The thread of comment {comment_id} already has the maximum of {max_count} replies.",
+            comment_id=comment_id,
+            max_count=max_count,
+        )
 
 
 class InvalidFileSizeError(InvalidValueError):
