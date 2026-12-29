@@ -101,17 +101,17 @@ class UserNotFoundError(DomainError):
     kind = ErrorKind.NOT_FOUND
     code = "organization.user_not_found"
 
-    def __init__(self, user_id: int) -> None:
-        super().__init__(f"User with user_id: {user_id} does not exist.", user_id=user_id)
+    def __init__(self, account_email: str) -> None:
+        super().__init__(f"There is no account with the e-mail {account_email}.", account_email=account_email)
 
 
 class MemberAlreadyExistsError(DomainError):
     kind = ErrorKind.CONFLICT
     code = "organization.member_already_exists"
 
-    def __init__(self, organization_id: int, user_id: int) -> None:
+    def __init__(self, organization_id: int, account_email: str) -> None:
         super().__init__(
-            f"User {user_id} is already a member of organization {organization_id}.",
+            f"{account_email} is already in organization {organization_id}.",
             organization_id=organization_id,
-            user_id=user_id,
+            account_email=account_email,
         )

@@ -2,6 +2,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
+import pytest
+
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.domain.entities.organization_access import OrganizationAccess
 from app.access.core.domain.enums.permission_enum import PermissionEnum
@@ -16,6 +18,7 @@ from app.organization.core.application.add_organization_member_use_case import (
 from app.organization.core.domain.entities.organization import Organization
 from app.organization.core.domain.entities.organization_member import OrganizationMember
 from app.organization.core.domain.enums.member_status import MemberStatus
+from app.organization.core.domain.exceptions import MemberAlreadyExistsError, UserNotFoundError
 from app.organization.core.domain.member_list import MemberListItem
 from app.organization.core.domain.value_objects.organization_settings import OrganizationSettings
 from app.organization.core.ports.api.commands.add_organization_member_command import (
@@ -28,6 +31,7 @@ ORGANIZATION_ID = 7
 INVITER_USER_ID = 12
 INVITER_MEMBER_ID = 5
 INVITED_USER_ID = 30
+INVITED_EMAIL = "anna@example.com"
 INVITED_MEMBER_ID = 9
 
 
@@ -82,8 +86,8 @@ class FakeMemberRepository:
 
 
 class FakeUserRepository:
-    def exists_by_id(self, user_id: int) -> bool:
-        return True
+    def get_id_by_email(self, email: str) -> int | None:
+        return INVITED_USER_ID if email == INVITED_EMAIL else None
 
 
 class FakeActivityLogRepository:
@@ -130,7 +134,7 @@ class FakeAccessRepository:
 
 
 def invite(
-    actor: Actor, members: dict[int, int]
+    actor: Actor, members: dict[int, int], account_email: str = INVITED_EMAIL
 ) -> tuple[OrganizationMember, FakeActivityLogRepository, FakeCreateNotification]:
     log = FakeActivityLogRepository()
     notifications = FakeCreateNotification()
@@ -142,8 +146,26 @@ def invite(
         create_notification=notifications,
         authorizer=Authorizer(FakeAccessRepository()),
     )
-    member = use_case.execute(actor, AddOrganizationMemberCommand(ORGANIZATION_ID, INVITED_USER_ID))
+    member = use_case.execute(actor, AddOrganizationMemberCommand(ORGANIZATION_ID, account_email))
     return member, log, notifications
+
+
+def test_inviting_finds_the_person_by_their_account_email() -> None:
+    member, _, _ = invite(Actor(INVITER_USER_ID, is_superuser=False), {INVITER_USER_ID: INVITER_MEMBER_ID})
+
+    assert (member.user_id, member.status) == (INVITED_USER_ID, MemberStatus.INVITED)
+
+
+def test_an_email_without_an_account_cannot_be_invited() -> None:
+    with pytest.raises(UserNotFoundError):
+        invite(Actor(INVITER_USER_ID, is_superuser=False), {}, "nobody@example.com")
+
+
+def test_a_member_cannot_be_invited_again() -> None:
+    with pytest.raises(MemberAlreadyExistsError) as error:
+        invite(Actor(INVITER_USER_ID, is_superuser=False), {INVITED_USER_ID: INVITED_MEMBER_ID})
+
+    assert error.value.params == {"organization_id": ORGANIZATION_ID, "account_email": INVITED_EMAIL}
 
 
 def test_inviting_logs_the_invitation_by_the_inviting_member() -> None:
