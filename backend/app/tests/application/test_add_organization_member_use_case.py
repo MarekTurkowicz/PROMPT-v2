@@ -63,6 +63,9 @@ class FakeMemberRepository:
     def get_by_id(self, member_id: int) -> OrganizationMember | None:
         raise AssertionError
 
+    def get_active_member_ids(self, organization_id: int, member_ids: frozenset[int]) -> frozenset[int]:
+        raise AssertionError
+
     def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
         member_id = self.members.get(user_id)
         if member_id is None:

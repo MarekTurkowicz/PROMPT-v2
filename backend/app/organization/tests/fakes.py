@@ -56,6 +56,13 @@ class OrganizationMemberRepositoryFake:
     def get_by_id(self, member_id: int) -> OrganizationMember | None:
         return next((m for m in self.members if m.id == member_id), None)
 
+    def get_active_member_ids(self, organization_id: int, member_ids: frozenset[int]) -> frozenset[int]:
+        return frozenset(
+            m.id
+            for m in self.members
+            if m.id in member_ids and m.organization_id == organization_id and m.status is MemberStatus.ACTIVE
+        )
+
     def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
         return next(
             (m for m in self.members if m.organization_id == organization_id and m.user_id == user_id), None

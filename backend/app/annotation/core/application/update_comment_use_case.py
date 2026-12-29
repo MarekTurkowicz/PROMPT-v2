@@ -3,6 +3,8 @@ from dataclasses import replace
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import requires_permission
 from app.access.core.domain.enums.permission_enum import PermissionEnum
+from app.activity.core.domain.enums.activity_action import ActivityAction
+from app.annotation.core.application.comment_activity_recorder import CommentActivityRecorder
 from app.annotation.core.domain.entities.comment import Comment
 from app.annotation.core.domain.exceptions import CommentNotFoundError, NotCommentAuthorError
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
@@ -20,10 +22,12 @@ class UpdateCommentUseCase(UpdateCommentPort):
         self,
         comment_repository: CommentPort,
         member_repository: OrganizationMemberPort,
+        activity_recorder: CommentActivityRecorder,
         authorizer: Authorizer,
     ) -> None:
         self._comment_repository = comment_repository
         self._member_repository = member_repository
+        self._activity_recorder = activity_recorder
         self._authorizer = authorizer
 
     @requires_permission(PermissionEnum.UPDATE_COMMENT)
@@ -37,6 +41,14 @@ class UpdateCommentUseCase(UpdateCommentPort):
         if member is None or member.id != comment.author_id:
             raise NotCommentAuthorError(command.comment_id)
 
-        return self._comment_repository.update_content(
+        updated = self._comment_repository.update_content(
             replace(comment, content=CommentContent(command.content))
         )
+        # Only new mentions notify, so fixing a typo does not notify the same person again.
+        self._activity_recorder.record(
+            command.organization_id,
+            updated,
+            ActivityAction.UPDATED,
+            updated.content.mentioned_member_ids - comment.content.mentioned_member_ids,
+        )
+        return updated

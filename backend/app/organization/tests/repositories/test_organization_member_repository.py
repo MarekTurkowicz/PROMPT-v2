@@ -75,3 +75,21 @@ def test_filters_by_status_and_pages() -> None:
 
     assert page.total == 2
     assert [item.member.id for item in page.items] == [second.pk]
+
+
+@pytest.mark.django_db
+def test_returns_only_active_members_of_the_organization_among_the_given_ids() -> None:
+    acme = Organization.objects.create(name="Acme")
+    other = Organization.objects.create(name="Other")
+    active = _member(acme, "a@example.com", "A", "A", status=MemberStatus.ACTIVE)
+    ids = frozenset(
+        member.pk
+        for member in (
+            active,
+            _member(acme, "b@example.com", "B", "B", status=MemberStatus.SUSPENDED),
+            _member(acme, "c@example.com", "C", "C", status=MemberStatus.INVITED),
+            _member(other, "d@example.com", "D", "D", status=MemberStatus.ACTIVE),
+        )
+    )
+
+    assert OrganizationMemberRepository().get_active_member_ids(acme.pk, ids) == {active.pk}
