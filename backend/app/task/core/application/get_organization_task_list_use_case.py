@@ -7,6 +7,7 @@ from app.organization.core.domain.exceptions import OrganizationNotFoundError
 from app.organization.core.ports.spi.db.repositories.organization_port import (
     OrganizationPort,
 )
+from app.shared.core.application.read_only import read_only
 from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
 from app.task.core.domain.entities.task import Task
@@ -30,6 +31,7 @@ class GetOrganizationTaskGetUseCase(GetOrganizationTaskListPort):
         self._task_query_repository = task_query_repository
         self._authorizer = authorizer
 
+    @read_only
     @requires_permission(PermissionEnum.GET_TASK_LIST)
     def execute(self, actor: Actor, query: GetOrganizationTaskListQuery) -> EntityListPage[Task]:
         organization = self._organization_repository.get_by_id(query.organization_id)

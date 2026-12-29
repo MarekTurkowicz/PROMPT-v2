@@ -13,6 +13,7 @@ from app.project.core.ports.api.queries.get_organization_project_list_query impo
     GetOrganizationProjectListQuery,
 )
 from app.project.core.ports.spi.db.repositories.project_port import ProjectPort
+from app.shared.core.application.read_only import read_only
 from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
 
@@ -28,6 +29,7 @@ class GetOrganizationProjectListUseCase(GetOrganizationProjectListPort):
         self._project_repository = project_repository
         self._authorizer = authorizer
 
+    @read_only
     @requires_permission(PermissionEnum.GET_PROJECT_LIST)
     def execute(self, actor: Actor, query: GetOrganizationProjectListQuery) -> EntityListPage[Project]:
         if self._organization_repository.get_by_id(query.organization_id) is None:
