@@ -28,7 +28,8 @@ urlpatterns = [
         "<int:organization_id>/members/",
         OrganizationMembersView.as_view(
             add_organization_member=container.add_organization_member,
+            get_organization_member_list=container.get_organization_member_list,
         ),
-        name="add-organization-member",
+        name="organization-members",
     ),
 ]

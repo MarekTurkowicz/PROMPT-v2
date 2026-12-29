@@ -16,6 +16,7 @@ from app.organization.core.application.add_organization_member_use_case import (
 from app.organization.core.domain.entities.organization import Organization
 from app.organization.core.domain.entities.organization_member import OrganizationMember
 from app.organization.core.domain.enums.member_status import MemberStatus
+from app.organization.core.domain.member_list import MemberListItem
 from app.organization.core.domain.value_objects.organization_settings import OrganizationSettings
 from app.organization.core.ports.api.commands.add_organization_member_command import (
     AddOrganizationMemberCommand,
@@ -63,6 +64,16 @@ class FakeMemberRepository:
         if member_id is None:
             return None
         return OrganizationMember(member_id, user_id, organization_id, MemberStatus.ACTIVE)
+
+    def get_member_page_for_organization(
+        self,
+        organization_id: int,
+        search: str | None,
+        status: MemberStatus | None,
+        limit: int,
+        offset: int,
+    ) -> EntityListPage[MemberListItem]:
+        raise AssertionError
 
     def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
         return OrganizationMember(
