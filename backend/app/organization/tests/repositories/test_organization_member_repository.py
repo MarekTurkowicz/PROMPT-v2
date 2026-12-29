@@ -38,7 +38,7 @@ def test_returns_members_sorted_by_name_with_account_data() -> None:
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("search", ["nowak", "JAN@EXAMPLE", "acme.pl", "analit"])
+@pytest.mark.parametrize("search", ["nowak", "JAN@EXAMPLE", "acme.pl", "analit", "Jan Nowak", "nowak  jan"])
 def test_search_covers_names_both_emails_and_job_title(search: str) -> None:
     acme = Organization.objects.create(name="Acme")
     nowak = _member(acme, "jan@example.com", "Jan", "Nowak", email="jan@acme.pl", job_title="Analityk")
@@ -47,6 +47,19 @@ def test_search_covers_names_both_emails_and_job_title(search: str) -> None:
     page = OrganizationMemberRepository().get_member_page_for_organization(acme.pk, search, None, 10, 0)
 
     assert [item.member.id for item in page.items] == [nowak.pk]
+
+
+@pytest.mark.django_db
+def test_search_needs_every_word_to_match_the_same_member() -> None:
+    acme = Organization.objects.create(name="Acme")
+    _member(acme, "jan@example.com", "Jan", "Nowak")
+    _member(acme, "ola@example.com", "Ola", "Zielińska")
+
+    page = OrganizationMemberRepository().get_member_page_for_organization(
+        acme.pk, "Jan Zielińska", None, 10, 0
+    )
+
+    assert (page.items, page.total) == ((), 0)
 
 
 @pytest.mark.django_db

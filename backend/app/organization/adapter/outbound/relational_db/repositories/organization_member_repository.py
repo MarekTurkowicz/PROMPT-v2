@@ -54,13 +54,14 @@ class OrganizationMemberRepository(OrganizationMemberPort):
         queryset = OrganizationMemberModel.objects.filter(organization_id=organization_id)
         if status is not None:
             queryset = queryset.filter(status=status.value)
-        if search:
+        # Every word must match some field, so a full name is found although it spans two columns.
+        for word in (search or "").split():
             queryset = queryset.filter(
-                Q(user__first_name__icontains=search)
-                | Q(user__last_name__icontains=search)
-                | Q(user__email__icontains=search)
-                | Q(email__icontains=search)
-                | Q(job_title__icontains=search)
+                Q(user__first_name__icontains=word)
+                | Q(user__last_name__icontains=word)
+                | Q(user__email__icontains=word)
+                | Q(email__icontains=word)
+                | Q(job_title__icontains=word)
             )
         queryset = queryset.select_related("user").order_by(
             Lower("user__last_name"), Lower("user__first_name"), "id"
