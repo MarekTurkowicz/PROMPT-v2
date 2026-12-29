@@ -576,7 +576,7 @@ wyjściowym. Adaptery relacyjne rozkładają agregat na tabele.
 | `OrganizationPort`       | `organization`    | organizacja z ustawieniami, statusami i rolami organizacji                                                | jest (organizacja i ustawienia) |
 | `OrganizationMemberPort` | `organization`    | członkostwo z profilem służbowym, przynależnością do grup i nadaniami ról; wyszukiwanie; efektywne role   | jest (`exists`, `create_obj`)   |
 | `MemberGroupPort`        | `organization`    | grupa z hierarchią (przodkowie), grupy projektowe                                                         | do zrobienia                    |
-| `UserPort`               | `access`          | konto (tylko odczyt z domeny)                                                                             | jest (`exists_by_id`)           |
+| `UserPort`               | `access`          | konto (tylko odczyt z domeny)                                                                             | jest (`get_id_by_email`)        |
 | `ProjectPort`            | nowy moduł        | projekt z etapami, podpięciami finansowań i statusami projektu                                            | do zrobienia                    |
 | `FundingPort`            | nowy moduł        | finansowanie z szablonami zadań                                                                           | do zrobienia                    |
 | `TaskPort`               | nowy moduł        | zadanie z przypisaniami, checklistą i załącznikami; podzadania, pula grupy                                | do zrobienia                    |
@@ -749,7 +749,7 @@ wartością `version` zwraca 409. Listy stronicowane, najwyżej 100 elementów (
 | POST                  | `/api/notification/organizations/{id}/notifications/mark/`, `…/mark-all-as-read/` | oznaczanie wybranych jako przeczytane lub nieprzeczytane albo wszystkich jako przeczytane |
 | GET/PATCH             | `/api/orgs/{org}`                                                                    | organizacja i ustawienia                                             |
 | GET                   | `/api/orgs/{org}/overview`                                                           | przegląd organizacji (4.12)                                          |
-| GET/POST              | `/api/orgs/{org}/members`                                                            | lista z wyszukiwaniem i filtrami, zaproszenie                        |
+| GET/POST              | `/api/orgs/{org}/members`                                                            | lista z wyszukiwaniem i filtrami, zaproszenie po e-mailu konta       |
 | GET/PATCH             | `/api/orgs/{org}/members/{id}`                                                       | profil, status, „gdzie jest osoba”                                   |
 | GET                   | `/api/orgs/{org}/members/compare?ids=…`                                              | porównanie 2–4 osób (4.7)                                            |
 | GET/POST/PATCH/DELETE | `/api/orgs/{org}/groups[/{id}]`                                                      | drzewo grup, członkowie grupy                                        |

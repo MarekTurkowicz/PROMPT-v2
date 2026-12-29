@@ -1,9 +1,8 @@
-from django.contrib.auth import get_user_model
-
+from app.access.adapter.outbound.relational_db.models.user import User
 from app.access.core.ports.user_port import UserPort
 
 
 class UserRepository(UserPort):
-    def exists_by_id(self, user_id: int) -> bool:
-        # TODO do sprawdzenia jeszcze
-        return get_user_model().objects.filter(pk=user_id).exists()
+    def get_id_by_email(self, email: str) -> int | None:
+        normalized = User.objects.normalize_email(email)
+        return User.objects.filter(email=normalized).values_list("pk", flat=True).first()
