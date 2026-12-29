@@ -198,7 +198,7 @@ FK bez osobnego indeksu: w relacyjnym mają `db_index=False` albo zaczyna się o
 | FK `attachment.uploaded_by_id` | pole elementu tablicy, bez FK |
 
 Test `test_indexes.py` porównuje indeksy modeli relacyjnych (z `_meta`, także modeli spoza `app/models.py`:
-`Attachment`, `Comment`, `Notification`, `ChecklistItem`, `TaskAssignment`, `TimeEntry`) z `pg_indexes`
+`Attachment`, `ChecklistItem`, `TaskAssignment`, `TimeEntry`) z `pg_indexes`
 i dopuszcza tylko powyższe wyjątki.
 
 ## 5. Zmiany tabela po tabeli (main → OR)
