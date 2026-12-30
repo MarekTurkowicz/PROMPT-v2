@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, ClassVar
 
 from app.shared.core.domain.error_kind import ErrorKind
-from app.shared.core.domain.exceptions import DomainError
+from app.shared.core.domain.exceptions import DomainError, InvalidValueError
 
 if TYPE_CHECKING:
     from app.organization.core.domain.entities.organization_member import (
@@ -47,7 +47,7 @@ class InvalidOrganizationSettingsStateError(InvalidOrganizationSettingsError):
             f"Organization settings are invalid\n"
             f"Reason: {msg}\n"
             f"Organization_settings: {organization_settings}",
-            organization_settings=organization_settings,
+            organization_settings=str(organization_settings),
             msg=msg,
         )
 
@@ -92,7 +92,7 @@ class InvalidMemberProfileError(DomainError):
     def __init__(self, organization_member: OrganizationMember, msg: str) -> None:
         super().__init__(
             f"Invalid member profile field: {organization_member}\nReason: {msg}",
-            organization_member=organization_member,
+            organization_member=str(organization_member),
             msg=msg,
         )
 
@@ -115,3 +115,52 @@ class MemberAlreadyExistsError(DomainError):
             organization_id=organization_id,
             account_email=account_email,
         )
+
+
+class MemberNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "organization.member_not_found"
+
+    def __init__(self, member_id: int | None) -> None:
+        if member_id is None:
+            super().__init__("You are not a member of this organization.")
+        else:
+            super().__init__(f"Member {member_id} does not exist in this organization.", member_id=member_id)
+
+
+class InvalidGroupNameError(InvalidValueError):
+    code = "organization.invalid_group_name"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("name", value, msg)
+
+
+class InvalidGroupParentError(InvalidValueError):
+    code = "organization.invalid_group_parent"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("parent_id", value, msg)
+
+
+class GroupNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "organization.group_not_found"
+
+    def __init__(self, group_id: int) -> None:
+        super().__init__(f"Group {group_id} does not exist.", group_id=group_id)
+
+
+class GroupNameDuplicationError(DomainError):
+    kind = ErrorKind.CONFLICT
+    code = "organization.group_name_duplication"
+
+    def __init__(self, name: str) -> None:
+        super().__init__(f"A group named {name!r} already exists in this organization.", name=name)
+
+
+class GroupHasSubgroupsError(DomainError):
+    kind = ErrorKind.CONFLICT
+    code = "organization.group_has_subgroups"
+
+    def __init__(self, group_id: int) -> None:
+        super().__init__(f"Group {group_id} has subgroups; delete or move them first.", group_id=group_id)

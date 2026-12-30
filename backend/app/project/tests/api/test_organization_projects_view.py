@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 
 import pytest
 from rest_framework import status
@@ -19,6 +19,9 @@ from app.project.core.ports.api.queries.get_organization_project_list_query impo
 from app.shared.core.domain.constants import PAGE_SIZE_DEFAULT
 from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
+
+CREATED_AT = datetime(2026, 1, 10, 9, 30, tzinfo=UTC)
+UPDATED_AT = datetime(2026, 1, 12, 14, 0, tzinfo=UTC)
 
 
 class AuthenticatedUser:
@@ -63,6 +66,8 @@ def _page() -> EntityListPage[Project]:
                 description="Opis",
                 start_date=date(2026, 2, 1),
                 end_date=None,
+                created_at=CREATED_AT,
+                updated_at=UPDATED_AT,
             ),
         ),
         total=3,
@@ -97,6 +102,8 @@ def test_returns_page_with_limit_and_offset() -> None:
                 "status": "active",
                 "start_date": "2026-02-01",
                 "end_date": None,
+                "created_at": CREATED_AT,
+                "updated_at": UPDATED_AT,
             }
         ],
         "total": 3,
@@ -139,6 +146,8 @@ def test_creates_project() -> None:
         description="Opis",
         start_date=date(2026, 2, 1),
         end_date=date(2026, 3, 1),
+        created_at=CREATED_AT,
+        updated_at=UPDATED_AT,
     )
     fake = CreateProjectFake(project)
     view = OrganizationProjectsView.as_view(create_project=fake)
@@ -166,6 +175,8 @@ def test_creates_project() -> None:
         "status": "active",
         "start_date": "2026-02-01",
         "end_date": "2026-03-01",
+        "created_at": CREATED_AT,
+        "updated_at": UPDATED_AT,
     }
     assert fake.actor == Actor(user_id=4, is_superuser=False)
     assert fake.command == CreateProjectCommand(

@@ -5,6 +5,8 @@ from app.finance.core.domain.enums.funding_type import FundingType
 from app.shared.adapter.outbound.relational_db.enums import enum_choices, enum_values
 from app.shared.core.domain.constants import CURRENCY_PATTERN
 
+FUNDING_DATES_CONSTRAINT = "funding_dates_ok"
+
 
 class Funding(models.Model):
     Type = FundingType
@@ -46,7 +48,7 @@ class Funding(models.Model):
                 condition=(
                     Q(start_date__isnull=True) | Q(end_date__isnull=True) | Q(end_date__gte=F("start_date"))
                 ),
-                name="funding_dates_ok",
+                name=FUNDING_DATES_CONSTRAINT,
             ),
         ]
 

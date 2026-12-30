@@ -71,6 +71,10 @@ Przy starcie backend wykonuje migracje i tworzy domyślne konto administratora z
 | API | http://localhost:8000/api/ |
 | Panel administracyjny | http://localhost:8000/admin/ |
 
+### Zadania cykliczne
+
+Serwis `scheduler` uruchamia zadania z [`backend/crontab`](./backend/crontab): pierwszego dnia każdego miesiąca o 03:00 UTC `delete_old_activity` usuwa wpisy historii aktywności starsze niż okres przechowywania. Uruchomienie i liczbę usuniętych wpisów widać w `docker compose logs scheduler`. Uruchomienie pominięte, gdy stos był wyłączony, nie jest powtarzane; można je wykonać ręcznie: `docker compose exec backend python manage.py delete_old_activity`. Po zmianie crontab przebuduj obraz (`docker compose up --build`).
+
 ### Testy
 
 ```bash

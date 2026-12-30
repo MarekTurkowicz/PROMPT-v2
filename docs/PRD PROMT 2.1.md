@@ -206,6 +206,9 @@ Kody są stałą listą w kodzie (`PermissionEnum`, `access/core/domain/enums/pe
 wbudowana jest zestawem tych kodów. `PermissionEnum` zawiera dziś tylko kody używane przez istniejące przypadki użycia
 (`org.create`, `org.settings`, `member.manage`); pozostałe kody z tabeli dochodzą razem z przypadkami użycia.
 `org.create` jest sprawdzany poza kontekstem organizacji, więc na razie ma go tylko superuser.
+Każdy aktywny członek ma w swojej organizacji, niezależnie od ról, uprawnienia bazowe: odczyt i zmianę własnego
+profilu służbowego (`organization.get_own_member_profile`, `organization.update_own_member_profile`; lista
+`MEMBER_BASELINE_PERMISSIONS` w `access/core/domain/constants.py`).
 
 | Obszar      | Kody                                                                                                                                                           |
 |-------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -220,6 +223,7 @@ wbudowana jest zestawem tych kodów. `PermissionEnum` zawiera dziś tylko kody u
 | Funkcja                                                          | Obserwator | Użytkownik | PM | Dyr. projektu | Dyr. organizacji | Admin organizacji |
 |------------------------------------------------------------------|------------|------------|----|---------------|------------------|-------------------|
 | Podgląd projektów, zadań, dashboardów (w zakresie dostępu)       | ✔         | ✔         | ✔ | ✔            | ✔               | ✔                |
+| Własny profil służbowy (e-mail, telefon, stanowisko, avatar)     | ✔         | ✔         | ✔ | ✔            | ✔               | ✔                |
 | Własne zadania, czas pracy, checklisty, komentarze               |            | ✔         | ✔ | ✔            | ✔               | ✔                |
 | Tworzenie i edycja zadań, przypisywanie, planowanie na osi czasu |            |            | ✔ | ✔            | ✔               | ✔                |
 | Etapy, statusy projektu, grupy projektowe, dodawanie osób        |            |            | ✔ | ✔            | ✔               | ✔                |
@@ -270,6 +274,8 @@ Mapa ekranów odpowiada szkieletowi frontendu (artifact). Nazwy tras są robocze
 - **Grupy** (Administracja → Grupy) – drzewo. Kliknięcie grupy pokazuje jej podgrupy i osoby. Filtrowanie i wyszukiwanie
   jak na liście członków.
 - Statusy członkostwa, zaproszenia, blokady i ochrona ostatniego administratora – bez zmian względem FR-ORG-03…09.
+- **Profil służbowy:** każdy aktywny członek zmienia swój profil w organizacji (e-mail służbowy, telefon, stanowisko,
+  avatar); profil innych osób zmienia administrator. Imię i nazwisko należą do konta i zmienia się je w profilu konta.
 
 ### 4.2 Projekty
 
@@ -563,7 +569,7 @@ zapisuje model Django przez `OrganizationMapper` → widok zwraca 201.
   `relational` | `object_relational` | `nonrelational`. Nie ma mieszania wariantów ani synchronizacji danych między
   nimi.
 - **Konto i logowanie zostają w Django i PostgreSQL we wszystkich wariantach:** `user` (`AUTH_USER_MODEL`), sesje, panel
-  admina. Warianty różnią się danymi domeny. W MongoDB są tylko odwołania `user_id` / `recipient_user_id` i kopia
+  admina. Warianty różnią się danymi domeny. W MongoDB są tylko odwołania `user_id` i kopia
   `display_name`.
 - **Te same identyfikatory w każdej bazie:** `bigint` w PostgreSQL, `_id: long` w MongoDB, nadawane przez port
   `IdGenerator` (sekwencje w PostgreSQL, kolekcja `counters` w MongoDB, przy wsadach rezerwacja zakresu). Dzięki temu
@@ -1000,7 +1006,7 @@ architektury heksagonalnej.
 | D4  | Progi kondycji projektu                                                                                                                                                                                                     | wartości z 4.3, edytowalne w ustawieniach organizacji                                                                                                                              |
 | D5  | Alerty (`alert_raised`, `alert_resolved` w modelu) i brak akcji `checked`                                                                                                                                                   | alert = zmiana kondycji projektu na „Wymaga uwagi” / „Zagrożony”; dodać `checked`                                                                                                  |
 | D6  | Rozmiar zbioru w pomiarach: 100 000 czy 1 mln zadań                                                                                                                                                                         | oba: 100 000 jako podstawowy, 1 mln jako rozszerzony                                                                                                                               |
-| D7  | `notification.organization_id`: analiza (A6) chce go do filtrowania po bieżącej organizacji i ukrywania przypomnień po odejściu z niej; model dokumentowy go pomija (odbiorcą jest konto, klucz shardu `recipient_user_id`) | PostgreSQL: pole zbędne, bo odbiorcą jest członek organizacji (`organization_member`); wariant dokumentowy do dostosowania                                                         |
+| D7  | `notification.organization_id`: analiza (A6) chce go do filtrowania po bieżącej organizacji i ukrywania przypomnień po odejściu z niej; model dokumentowy go pomija (odbiorcą jest członek organizacji, klucz shardu `recipient_member_id`) | PostgreSQL: pole zbędne, bo odbiorcą jest członek organizacji (`organization_member`); w MongoDB też go nie ma                                                                     |
 | D8  | Agregaty dashboardów i raportów jako osobny port `ReportQueries`                                                                                                                                                            | tak – zapytania tylko do odczytu, implementowane w każdym adapterze osobno                                                                                                         |
 | D9  | Nazwa zmiennej wyboru adaptera (na diagramie oznaczona jako propozycja)                                                                                                                                                     | `DATA_BACKEND` = `relational` \| `object_relational` \| `nonrelational`                                                                                                            |
 | D10 | Ścieżki API: obecne `/api/organizations/{id}/…` są docelowe                                                                                                                                                                 | `/api/{moduł}/{widok}/…`; istniejących endpointów modułu `organization` nie zmieniamy                                                                                              |

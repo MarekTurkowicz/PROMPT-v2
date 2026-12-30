@@ -3,6 +3,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from app.annotation.adapter.inbound.django.attachment_payload import attachment_payload
 from app.annotation.adapter.inbound.django.serializers.create_comment_deserializer import (
     CreateCommentDeserializer,
 )
@@ -92,6 +93,7 @@ def _with_author_payload(item: CommentWithAuthor) -> dict[str, object]:
         **_comment_payload(item.comment),
         "author_first_name": item.author_first_name,
         "author_last_name": item.author_last_name,
+        "attachments": [attachment_payload(attachment) for attachment in item.attachments],
     }
 
 
