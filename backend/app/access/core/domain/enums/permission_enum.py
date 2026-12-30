@@ -31,3 +31,7 @@ class PermissionEnum(StrEnum):
     UPDATE_TASK_TEMPLATES = "finance.update_task_templates"
     DELETE_TASK_TEMPLATES = "finance.delete_task_templates"
     DELETE_FUNDINGS = "finance.delete_fundings"
+    GET_GROUP_LIST = "organization.get_group_list"
+    CREATE_GROUP = "organization.create_group"
+    UPDATE_GROUP = "organization.update_group"
+    DELETE_GROUP = "organization.delete_group"
