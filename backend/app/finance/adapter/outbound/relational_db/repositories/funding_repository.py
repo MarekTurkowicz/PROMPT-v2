@@ -5,12 +5,19 @@ from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 
 from app.finance.adapter.outbound.relational_db.mappers.funding_mapper import FundingMapper
+from app.finance.adapter.outbound.relational_db.mappers.task_template_mapper import (
+    TaskTemplateMapper,
+)
 from app.finance.adapter.outbound.relational_db.models.funding import FUNDING_DATES_CONSTRAINT
 from app.finance.adapter.outbound.relational_db.models.funding import Funding as FundingModel
 from app.finance.adapter.outbound.relational_db.models.project_funding import (
     ProjectFunding as ProjectFundingModel,
 )
+from app.finance.adapter.outbound.relational_db.models.task_template import (
+    TaskTemplate as TaskTemplateModel,
+)
 from app.finance.core.domain.entities.funding import Funding as FundingEntity
+from app.finance.core.domain.entities.task_template import TaskTemplate as TaskTemplateEntity
 from app.finance.core.domain.exceptions import (
     FundingInUseError,
     FundingNotFoundError,
@@ -32,6 +39,29 @@ _EDITABLE_FIELDS = [
     "reporting_deadline",
     "description",
 ]
+
+
+_TASK_TEMPLATE_EDITABLE_FIELDS = [
+    "title",
+    "description",
+    "priority",
+    "est_hours",
+    "due_days",
+]
+
+
+@contextmanager
+def _date_conflicts_as_domain_errors(fundings: tuple[FundingEntity, ...]) -> Iterator[None]:
+    try:
+        with transaction.atomic():
+            yield
+    except IntegrityError as error:
+        if FUNDING_DATES_CONSTRAINT in str(error):
+            raise InvalidFundingDatesError(
+                tuple((funding.start_date, funding.end_date) for funding in fundings),
+                "end date must be on or after the start date, which may have just been changed.",
+            ) from error
+        raise
 
 
 class FundingRepository(FundingPort):
@@ -69,11 +99,12 @@ class FundingRepository(FundingPort):
 
     def update_many(self, funding_entities: tuple[FundingEntity, ...], fields: tuple[str, ...]) -> None:
         # Only the changed columns are written, so a parallel edit of other fields is not undone.
+        columns = [field for field in _EDITABLE_FIELDS if field in fields]
+        if not columns:
+            return
         models = [FundingMapper.to_model(entity) for entity in funding_entities]
         with _date_conflicts_as_domain_errors(funding_entities):
-            FundingModel.objects.bulk_update(
-                models, fields=[field for field in _EDITABLE_FIELDS if field in fields]
-            )
+            FundingModel.objects.bulk_update(models, fields=columns)
 
     def get_by_ids(self, funding_ids: tuple[int, ...]) -> tuple[FundingEntity, ...]:
         models = FundingModel.objects.filter(pk__in=funding_ids).order_by("id")
@@ -93,16 +124,33 @@ class FundingRepository(FundingPort):
             # Attached between the check and the delete; the whole request is refused.
             raise FundingInUseError from error
 
+    def get_task_template_list(self, funding_id: int) -> tuple[TaskTemplateEntity, ...]:
+        models = TaskTemplateModel.objects.filter(funding_id=funding_id).order_by("id")
+        return tuple(TaskTemplateMapper.to_entity(model) for model in models)
 
-@contextmanager
-def _date_conflicts_as_domain_errors(fundings: tuple[FundingEntity, ...]) -> Iterator[None]:
-    try:
-        with transaction.atomic():
-            yield
-    except IntegrityError as error:
-        if FUNDING_DATES_CONSTRAINT in str(error):
-            raise InvalidFundingDatesError(
-                tuple((funding.start_date, funding.end_date) for funding in fundings),
-                "end date must be on or after the start date, which may have just been changed.",
-            ) from error
-        raise
+    def create_task_template(self, template_entity: TaskTemplateEntity) -> TaskTemplateEntity:
+        model = TaskTemplateMapper.to_model(template_entity)
+        model.pk = None
+        model.save(force_insert=True)
+        return TaskTemplateMapper.to_entity(model)
+
+    def get_task_templates_by_ids(
+        self, funding_id: int, task_template_ids: tuple[int, ...]
+    ) -> tuple[TaskTemplateEntity, ...]:
+        models = TaskTemplateModel.objects.filter(funding_id=funding_id, pk__in=task_template_ids).order_by(
+            "id"
+        )
+        return tuple(TaskTemplateMapper.to_entity(model) for model in models)
+
+    def update_task_templates(
+        self, template_entities: tuple[TaskTemplateEntity, ...], fields: tuple[str, ...]
+    ) -> None:
+        # Like update_many: only the sent columns, so a parallel edit of other fields stays.
+        columns = [field for field in _TASK_TEMPLATE_EDITABLE_FIELDS if field in fields]
+        if not columns:
+            return
+        models = [TaskTemplateMapper.to_model(entity) for entity in template_entities]
+        TaskTemplateModel.objects.bulk_update(models, fields=columns)
+
+    def delete_task_templates(self, funding_id: int, task_template_ids: tuple[int, ...]) -> None:
+        TaskTemplateModel.objects.filter(funding_id=funding_id, pk__in=task_template_ids).delete()

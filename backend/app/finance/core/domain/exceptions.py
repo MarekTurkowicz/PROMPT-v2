@@ -65,3 +65,27 @@ class FundingInUseError(DomainError):
 
     def __init__(self) -> None:
         super().__init__("A funding is or was attached to a project and cannot be deleted.")
+
+
+class InvalidTaskTemplateTitleError(InvalidValueError):
+    code = "finance.invalid_task_template_title"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("title", value, msg)
+
+
+class InvalidTaskTemplateDescriptionError(InvalidValueError):
+    code = "finance.invalid_task_template_description"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("description", value, msg)
+
+
+class TaskTemplateNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "finance.task_template_not_found"
+
+    def __init__(self, task_template_id: int) -> None:
+        super().__init__(
+            f"Task template {task_template_id} does not exist.", task_template_id=task_template_id
+        )
