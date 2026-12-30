@@ -61,12 +61,19 @@ class OrganizationMapper(BaseMapper[OrganizationModel, OrganizationEntity]):
         if levels is not None and not isinstance(levels, (list, tuple)):
             raise InvalidOrganizationSettingsDataError(raw, "priority_levels are in incorrect format")
 
+        months = raw.get("activity_retention_months")
+        if months is not None and (isinstance(months, bool) or not isinstance(months, int)):
+            raise InvalidOrganizationSettingsDataError(
+                raw, "activity_retention_months is in incorrect format"
+            )
+
         timezone = raw.get("timezone")
         currency = raw.get("currency")
         return OrganizationSettings(
             timezone=str(timezone) if timezone else None,
             currency=str(currency) if currency else None,
             priority_levels=levels,
+            activity_retention_months=months,
         )
 
     # TODO typowanie
@@ -76,4 +83,5 @@ class OrganizationMapper(BaseMapper[OrganizationModel, OrganizationEntity]):
             "timezone": settings.timezone,
             "currency": settings.currency,
             "priority_levels": settings.priority_levels,
+            "activity_retention_months": settings.activity_retention_months,
         }

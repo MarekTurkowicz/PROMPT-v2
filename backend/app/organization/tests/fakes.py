@@ -13,7 +13,7 @@ class OrganizationRepositoryFake:
     def __init__(self, organization: Organization | None) -> None:
         self.organization = organization
 
-    def get_all_ids(self) -> list[int]:
+    def get_all(self) -> list[Organization]:
         raise AssertionError
 
     def exists_by_tax_id(self, tax_id: str) -> bool:

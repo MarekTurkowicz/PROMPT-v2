@@ -43,6 +43,11 @@ class UpdateOrganizationSettingsUseCase(UpdateOrganizationSettingsPort):
                     if is_not_unset(command.priority_levels)
                     else current.priority_levels
                 ),
+                activity_retention_months=(
+                    command.activity_retention_months
+                    if is_not_unset(command.activity_retention_months)
+                    else current.activity_retention_months
+                ),
             ),
         )
         return self._repository.update_obj(updated)

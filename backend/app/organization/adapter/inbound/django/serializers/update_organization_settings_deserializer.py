@@ -16,6 +16,7 @@ class UpdateOrganizationSettingsDeserializer(serializers.Serializer[UpdateOrgani
         required=False,
         allow_null=True,
     )
+    activity_retention_months = serializers.IntegerField(required=False, allow_null=True)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         if not attrs:
