@@ -26,4 +26,6 @@ urlpatterns = [
     path("api/activity/", include("app.activity.adapter.inbound.django.urls")),
     path("api/project/", include("app.project.adapter.inbound.django.urls")),
     path("api/notification/", include("app.notification.adapter.inbound.django.urls")),
+    path("api/annotation/", include("app.annotation.adapter.inbound.django.urls")),
+    path("api/finance/", include("app.finance.adapter.inbound.django.urls")),
 ]

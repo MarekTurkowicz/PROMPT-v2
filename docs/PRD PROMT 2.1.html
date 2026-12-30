@@ -787,7 +787,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 <li><strong>Encje domeny</strong> to czysty Python (<code>dataclasses</code>), identyfikatory <code>int</code>. Kontraktem portów są encje i DTO – nigdy <code>QuerySet</code>, wiersz psycopg ani surowy dokument BSON.</li>
 <li><strong><code>adapter/api</code></strong> serializuje DTO z <code>ports/api</code> (serializer DRF albo Pydantic). Nie używa <code>ModelSerializer</code> na encjach domeny, bo działa on tylko z ORM.</li>
 <li><strong>Jedna instancja = jeden wariant bazy.</strong> <code>dependencies_container</code> wybiera implementacje <code>ports/spi</code> na podstawie zmiennej <code>DATA_BACKEND</code> = <code>relational</code> | <code>object_relational</code> | <code>nonrelational</code>. Nie ma mieszania wariantów ani synchronizacji danych między nimi.</li>
-<li><strong>Konto i logowanie zostają w Django i PostgreSQL we wszystkich wariantach:</strong> <code>user</code> (<code>AUTH_USER_MODEL</code>), sesje, panel admina, JWT. Warianty różnią się danymi domeny. W MongoDB są tylko odwołania <code>user_id</code> / <code>recipient_user_id</code> i kopia <code>display_name</code>.</li>
+<li><strong>Konto i logowanie zostają w Django i PostgreSQL we wszystkich wariantach:</strong> <code>user</code> (<code>AUTH_USER_MODEL</code>), sesje, panel admina, JWT. Warianty różnią się danymi domeny. W MongoDB są tylko odwołania <code>user_id</code> i kopia <code>display_name</code>.</li>
 <li><strong>Te same identyfikatory w każdej bazie:</strong> <code>bigint</code> w PostgreSQL, <code>_id: long</code> w MongoDB, nadawane przez port <code>IdGenerator</code> (sekwencje w PostgreSQL, kolekcja <code>counters</code> w MongoDB, przy wsadach rezerwacja zakresu). Dzięki temu testy portów, adresy API i seed są identyczne dla trzech baz.</li>
 <li><strong>Logika i reguły są w serwisach i domenie</strong>, więc działają tak samo na każdej bazie: izolacja organizacji, uprawnienia, statusy widoczne w projekcie, ochrona ostatniego administratora, waluta wydatku, <code>PROTECT</code> / <code>CASCADE</code> / <code>SET_NULL</code> tam, gdzie baza nie ma kluczy obcych. Ograniczenia w bazie (FK, CHECK, walidator <code>$jsonSchema</code>) są dodatkową ochroną, nie jedynym miejscem reguły.</li>
 <li><strong>Transakcje</strong> przez port <code>UnitOfWork</code>: <code>transaction.atomic</code> (relacyjny), transakcja psycopg (obiektowo-relacyjny), <code>ClientSession.with_transaction</code> (MongoDB – wymaga replica setu, w Dockerze jednowęzłowego <code>rs0</code>).</li>
@@ -1222,7 +1222,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 <tr>
 <td>GET/POST</td>
 <td><code>/api/orgs/{org}/members</code></td>
-<td>lista z wyszukiwaniem i filtrami, zaproszenie</td>
+<td>lista z wyszukiwaniem i filtrami, zaproszenie po e-mailu konta</td>
 </tr>
 <tr>
 <td>GET/PATCH</td>
@@ -1603,8 +1603,8 @@ docs/
 </tr>
 <tr>
 <td>D7</td>
-<td><code>notification.organization_id</code>: analiza (A6) chce go do filtrowania po bieżącej organizacji i ukrywania przypomnień po odejściu z niej; model dokumentowy go pomija (odbiorcą jest konto, klucz shardu <code>recipient_user_id</code>)</td>
-<td>PostgreSQL: pole zbędne, bo odbiorcą jest członek organizacji (<code>organization_member</code>); wariant dokumentowy do dostosowania</td>
+<td><code>notification.organization_id</code>: analiza (A6) chce go do filtrowania po bieżącej organizacji i ukrywania przypomnień po odejściu z niej; model dokumentowy go pomija (odbiorcą jest członek organizacji, klucz shardu <code>recipient_member_id</code>)</td>
+<td>PostgreSQL: pole zbędne, bo odbiorcą jest członek organizacji (<code>organization_member</code>); w MongoDB też go nie ma</td>
 </tr>
 <tr>
 <td>D8</td>

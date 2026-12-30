@@ -28,7 +28,7 @@ class OrganizationRepositoryFake:
     def create_obj(self, organization_entity: Organization) -> Organization:
         raise AssertionError
 
-    def update_obj(self, organization_entity: Organization) -> Organization:
+    def update_obj(self, organization_entity: Organization, fields: frozenset[str]) -> Organization:
         raise AssertionError
 
 
@@ -50,6 +50,7 @@ class OrganizationMemberRepositoryFake:
         self.list_items = list(list_items)
         self.page_calls: list[tuple[int, str | None, MemberStatus | None, int, int]] = []
         self.updated_profiles: list[OrganizationMember] = []
+        self.updated_profile_fields: list[frozenset[str]] = []
 
     def exists(self, organization_id: int, user_id: int) -> bool:
         return any(m.organization_id == organization_id and m.user_id == user_id for m in self.members)
@@ -78,12 +79,16 @@ class OrganizationMemberRepositoryFake:
             None,
         )
 
-    def update_profile(self, member_entity: OrganizationMember) -> None:
+    def update_profile(self, member_entity: OrganizationMember, fields: frozenset[str]) -> None:
         self.updated_profiles.append(member_entity)
+        self.updated_profile_fields.append(fields)
         self.list_items = [
             replace(item, member=member_entity) if item.member.id == member_entity.id else item
             for item in self.list_items
         ]
+
+    def get_by_ids(self, organization_id: int, member_ids: frozenset[int]) -> list[OrganizationMember]:
+        return [m for m in self.members if m.organization_id == organization_id and m.id in member_ids]
 
     def get_member_page_for_organization(
         self,

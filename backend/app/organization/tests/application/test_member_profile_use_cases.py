@@ -84,6 +84,15 @@ def test_admin_updates_only_the_sent_fields_and_clears_with_none() -> None:
     item = use_case.execute(ADMIN, UpdateMemberProfileCommand(4, 2, changes))
     assert (item.member.email, item.member.phone, item.member.job_title) == ("jan@acme.pl", "555", None)
     assert [m.phone for m in members.updated_profiles] == ["555"]
+    assert members.updated_profile_fields == [{"phone", "job_title"}]
+
+
+def test_updating_a_member_of_another_organization_is_not_found() -> None:
+    members = _members()
+    use_case = UpdateMemberProfileUseCase(members, _authorizer(PermissionEnum.UPDATE_MEMBER_PROFILE))
+    with pytest.raises(MemberNotFoundError):
+        use_case.execute(ADMIN, UpdateMemberProfileCommand(4, 3, MemberProfileChanges(phone="555")))
+    assert members.updated_profiles == []
 
 
 def test_updating_another_member_without_permission_is_denied() -> None:
@@ -108,6 +117,7 @@ def test_a_member_without_any_role_updates_their_own_profile() -> None:
     )
     assert item.member.id == 2
     assert item.member.avatar_url == "https://a.pl/j.png"
+    assert members.updated_profile_fields == [{"avatar_url"}]
 
 
 def test_own_profile_of_someone_outside_the_organization_is_not_found() -> None:

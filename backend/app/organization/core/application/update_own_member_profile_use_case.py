@@ -1,7 +1,7 @@
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import requires_permission
 from app.access.core.domain.enums.permission_enum import PermissionEnum
-from app.organization.core.application.member_profile import apply_profile_changes
+from app.organization.core.application.member_profile import apply_profile_changes, get_changed_fields
 from app.organization.core.domain.exceptions import MemberNotFoundError
 from app.organization.core.domain.member_list import MemberListItem
 from app.organization.core.ports.api.commands.update_own_member_profile_command import (
@@ -26,7 +26,9 @@ class UpdateOwnMemberProfileUseCase(UpdateOwnMemberProfilePort):
         member = self._member_repository.get_member_by_user_id(command.organization_id, actor.user_id)
         if member is None or member.id is None:
             raise MemberNotFoundError(None)
-        self._member_repository.update_profile(apply_profile_changes(member, command.changes))
+        self._member_repository.update_profile(
+            apply_profile_changes(member, command.changes), get_changed_fields(command.changes)
+        )
         updated = self._member_repository.get_member_item(command.organization_id, member.id)
         if updated is None:
             raise MemberNotFoundError(member.id)

@@ -331,6 +331,24 @@ The response body has these fields:
 - `params` – the error parameters.
 
 DRF errors (for example, deserializer errors, a missing session or a missing CSRF token) go to the default DRF handler.
+A deserializer error is 400 with the wrong fields as keys (for example, `{"account_email": ["Enter a valid email address."]}`).
+
+Where to put an error:
+- the format of one field – the deserializer,
+- a business rule – a `DomainError` subclass in `core/domain/exceptions.py` of the module, one class for each reason. The use case or the entity raises it.
+
+Example, `POST /api/organization/<id>/members/`:
+
+| Situation | HTTP status | `code` | `params` |
+|---|---|---|---|
+| A field is missing or has a wrong format | 400 | none, the field name is the key | none |
+| No session | 401 | none | none |
+| The actor is a member without the permission | 403 | `access.access_denied` | `permission`, `organization_id` |
+| The actor is not an active member | 403 | `access.inactive_membership` | `organization_id` |
+| The organization does not exist or the actor does not belong to it | 404 | `access.organization_not_found` | `organization_id` |
+| The organization does not exist and the actor is a superuser | 404 | `organization.organization_not_found` | `organization_id` |
+| No account has this e-mail | 404 | `organization.user_not_found` | `account_email` |
+| The person already belongs to the organization | 409 | `organization.member_already_exists` | `organization_id`, `account_email` |
 
 ## 10. Authentication and authorization
 

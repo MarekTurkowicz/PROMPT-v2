@@ -1,11 +1,5 @@
-from app.shared.core.domain.exceptions import InvalidValueError
-
-
-class InvalidCommentContentError(InvalidValueError):
-    code = "task.invalid_comment_content"
-
-    def __init__(self, value: object, msg: str) -> None:
-        super().__init__("comment content", value, msg)
+from app.shared.core.domain.error_kind import ErrorKind
+from app.shared.core.domain.exceptions import DomainError, InvalidValueError
 
 
 class InvalidEstimatedHoursError(InvalidValueError):
@@ -13,13 +7,6 @@ class InvalidEstimatedHoursError(InvalidValueError):
 
     def __init__(self, value: object, msg: str) -> None:
         super().__init__("estimated hours", value, msg)
-
-
-class InvalidFileSizeError(InvalidValueError):
-    code = "task.invalid_file_size"
-
-    def __init__(self, value: object, msg: str) -> None:
-        super().__init__("file size", value, msg)
 
 
 class InvalidHoursError(InvalidValueError):
@@ -48,3 +35,11 @@ class InvalidTaskDatesError(InvalidValueError):
 
     def __init__(self, value: object, msg: str) -> None:
         super().__init__("dates", value, msg)
+
+
+class TaskNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "task.task_not_found"
+
+    def __init__(self, task_id: int) -> None:
+        super().__init__(f"Task {task_id} does not exist.", task_id=task_id)
