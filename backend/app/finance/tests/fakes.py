@@ -81,8 +81,9 @@ class FundingRepositoryFake:
         self.created.append(funding_entity)
         return replace(funding_entity, id=CREATED_FUNDING_ID)
 
-    def update_obj(self, funding_entity: Funding) -> Funding:
+    def update_obj(self, funding_entity: Funding, fields: tuple[str, ...]) -> Funding:
         self.updated.append(funding_entity)
+        self.updated_fields.append(fields)
         return funding_entity
 
     def update_many(self, funding_entities: tuple[Funding, ...], fields: tuple[str, ...]) -> None:

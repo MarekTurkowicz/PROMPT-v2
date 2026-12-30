@@ -40,6 +40,7 @@ from app.finance.core.ports.api.queries.get_organization_funding_list_query impo
     GetOrganizationFundingListQuery,
 )
 from app.finance.tests.fakes import CREATED_FUNDING_ID, FundingRepositoryFake, OrganizationRepositoryFake
+from app.organization.core.domain.entities.organization import Organization
 from app.organization.core.domain.exceptions import OrganizationNotFoundError
 from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.ports.api.actor import Actor
@@ -192,6 +193,34 @@ def test_create_uses_model_defaults(
     assert created.currency == "PLN"
 
 
+@pytest.mark.parametrize(
+    ("requested", "organization_currency", "expected"),
+    [(None, "EUR", "EUR"), ("USD", "EUR", "USD"), (None, None, "PLN")],
+)
+def test_create_takes_missing_currency_from_the_organization(
+    create: CreateFundingUseCase,
+    organization_repository: OrganizationRepositoryFake,
+    funding_repository: FundingRepositoryFake,
+    organization: Organization,
+    actor: Actor,
+    requested: str | None,
+    organization_currency: str | None,
+    expected: str,
+) -> None:
+    settings = replace(organization.settings, currency=organization_currency)
+    organization_repository.organization = replace(organization, settings=settings)
+
+    create.execute(
+        actor,
+        CreateFundingCommand(
+            organization_id=4, name="Grant", amount_total=Decimal("100"), currency=requested
+        ),
+    )
+
+    (created,) = funding_repository.created
+    assert created.currency == expected
+
+
 def test_create_in_missing_organization_is_not_found(
     create: CreateFundingUseCase, funding_repository: FundingRepositoryFake, actor: Actor
 ) -> None:
@@ -317,6 +346,7 @@ def test_updates_only_sent_fields(
 
     assert updated == replace(current, name="New name", amount_total=Decimal("45000.00"), end_date=None)
     assert funding_repository.updated == [updated]
+    assert funding_repository.updated_fields == [("name", "amount_total", "end_date")]
 
 
 def test_update_can_change_type_and_clear_dates(

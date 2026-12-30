@@ -13,7 +13,11 @@ from app.finance.adapter.outbound.relational_db.repositories.funding_repository 
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.entities.task_template import TaskTemplate
 from app.finance.core.domain.enums.funding_type import FundingType
-from app.finance.core.domain.exceptions import FundingInUseError, FundingNotFoundError
+from app.finance.core.domain.exceptions import (
+    FundingInUseError,
+    FundingNotFoundError,
+    InvalidFundingDatesError,
+)
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.organization.adapter.outbound.relational_db.models.organization import Organization
 from app.project.core.domain.enums.status_category import StatusCategory
@@ -28,6 +32,8 @@ pytestmark = pytest.mark.django_db
 
 # Collecting the related rows and deleting them must not grow with the number of fundings.
 DELETE_MANY_QUERIES = 4
+
+SAVEPOINT_QUERIES = 2
 
 
 @pytest.fixture
@@ -194,7 +200,8 @@ def test_updates_funding_and_keeps_created_at(
     assert current is not None
 
     updated = repository.update_obj(
-        replace(current, name="Renamed", amount_total=Decimal("2000.00"), end_date=None)
+        replace(current, name="Renamed", amount_total=Decimal("2000.00"), end_date=None),
+        ("name", "amount_total", "end_date"),
     )
 
     stored.refresh_from_db()
@@ -207,7 +214,7 @@ def test_updates_funding_and_keeps_created_at(
     assert FundingModel.objects.count() == 1
 
 
-def test_updates_funding_in_one_query(
+def test_updates_and_reads_funding_in_one_query_each(
     repository: FundingRepository,
     organization_model: Organization,
     create_funding_model: CreateFunding,
@@ -216,17 +223,52 @@ def test_updates_funding_in_one_query(
     current = repository.get_by_id(create_funding_model(organization_model, "Grant").pk)
     assert current is not None
 
-    with django_assert_num_queries(1):
-        repository.update_obj(replace(current, name="Renamed"))
+    with django_assert_num_queries(2 + SAVEPOINT_QUERIES):
+        repository.update_obj(replace(current, name="Renamed"), ("name",))
 
 
 def test_update_of_missing_funding_is_not_found(
     repository: FundingRepository, make_funding: Callable[..., Funding]
 ) -> None:
     with pytest.raises(FundingNotFoundError):
-        repository.update_obj(make_funding(id=999_999, organization_id=None))
+        repository.update_obj(make_funding(id=999_999, organization_id=None), ("name",))
 
     assert FundingModel.objects.count() == 0
+
+
+def test_parallel_updates_of_different_fields_are_both_kept(
+    repository: FundingRepository, organization_model: Organization, create_funding_model: CreateFunding
+) -> None:
+    read_before = repository.get_by_id(create_funding_model(organization_model, "Grant").pk)
+    assert read_before is not None
+
+    repository.update_obj(replace(read_before, description="New"), ("description",))
+    updated = repository.update_obj(replace(read_before, name="Renamed"), ("name",))
+
+    assert (updated.name, updated.description) == ("Renamed", "New")
+
+
+@pytest.mark.parametrize("many", [False, True])
+def test_end_date_before_a_start_date_changed_in_the_meantime_is_invalid(
+    repository: FundingRepository,
+    organization_model: Organization,
+    create_funding_model: CreateFunding,
+    many: bool,
+) -> None:
+    stored = create_funding_model(organization_model, "Grant", start_date=date(2026, 1, 1))
+    read_before = repository.get_by_id(stored.pk)
+    assert read_before is not None
+    FundingModel.objects.filter(pk=stored.pk).update(start_date=date(2026, 9, 1))
+    changed = replace(read_before, end_date=date(2026, 6, 30))
+
+    with pytest.raises(InvalidFundingDatesError):
+        if many:
+            repository.update_many((changed,), ("end_date",))
+        else:
+            repository.update_obj(changed, ("end_date",))
+
+    stored.refresh_from_db()
+    assert stored.end_date is None
 
 
 def test_updates_many_fundings_in_one_call(
@@ -276,7 +318,7 @@ def test_reads_and_updates_many_fundings_in_one_query_each(
 
     with django_assert_num_queries(1):
         fundings = repository.get_by_ids(ids)
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(1 + SAVEPOINT_QUERIES):
         repository.update_many(
             tuple(replace(funding, funder="Ministry") for funding in fundings), ("funder",)
         )
