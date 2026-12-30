@@ -149,16 +149,26 @@ from app.organization.core.application.get_group_list_use_case import GetGroupLi
 from app.organization.core.application.get_organization_member_list_use_case import (
     GetOrganizationMemberListUseCase,
 )
+from app.organization.core.application.get_organization_member_use_case import (
+    GetOrganizationMemberUseCase,
+)
 from app.organization.core.application.get_organization_use_case import GetOrganizationUseCase
+from app.organization.core.application.get_own_member_profile_use_case import GetOwnMemberProfileUseCase
 from app.organization.core.application.remove_members_from_group_use_case import (
     RemoveMembersFromGroupUseCase,
 )
 from app.organization.core.application.update_group_use_case import UpdateGroupUseCase
+from app.organization.core.application.update_member_profile_use_case import (
+    UpdateMemberProfileUseCase,
+)
 from app.organization.core.application.update_organization_settings_use_case import (
     UpdateOrganizationSettingsUseCase,
 )
 from app.organization.core.application.update_organization_use_case import (
     UpdateOrganizationUseCase,
+)
+from app.organization.core.application.update_own_member_profile_use_case import (
+    UpdateOwnMemberProfileUseCase,
 )
 from app.organization.core.ports.api.add_members_to_group_port import AddMembersToGroupPort
 from app.organization.core.ports.api.add_organization_member_port import (
@@ -173,14 +183,20 @@ from app.organization.core.ports.api.get_group_list_port import GetGroupListPort
 from app.organization.core.ports.api.get_organization_member_list_port import (
     GetOrganizationMemberListPort,
 )
+from app.organization.core.ports.api.get_organization_member_port import GetOrganizationMemberPort
 from app.organization.core.ports.api.get_organization_port import GetOrganizationPort
+from app.organization.core.ports.api.get_own_member_profile_port import GetOwnMemberProfilePort
 from app.organization.core.ports.api.remove_members_from_group_port import (
     RemoveMembersFromGroupPort,
 )
 from app.organization.core.ports.api.update_group_port import UpdateGroupPort
+from app.organization.core.ports.api.update_member_profile_port import UpdateMemberProfilePort
 from app.organization.core.ports.api.update_organization_port import UpdateOrganizationPort
 from app.organization.core.ports.api.update_organization_settings_port import (
     UpdateOrganizationSettingsPort,
+)
+from app.organization.core.ports.api.update_own_member_profile_port import (
+    UpdateOwnMemberProfilePort,
 )
 from app.organization.core.ports.spi.db.repositories.member_group_port import MemberGroupPort
 from app.organization.core.ports.spi.db.repositories.organization_member_port import (
@@ -246,6 +262,10 @@ class DependenciesContainer:
     get_organization_project_list: GetOrganizationProjectListPort
     create_project: CreateProjectPort
     get_organization_member_list: GetOrganizationMemberListPort
+    get_organization_member: GetOrganizationMemberPort
+    update_member_profile: UpdateMemberProfilePort
+    update_own_member_profile: UpdateOwnMemberProfilePort
+    get_own_member_profile: GetOwnMemberProfilePort
     get_comment_list: GetCommentListPort
     create_comment: CreateCommentPort
     update_comment: UpdateCommentPort
@@ -349,6 +369,22 @@ class DependenciesContainer:
         )
         self.get_organization_member_list = GetOrganizationMemberListUseCase(
             organization_repository=self.repositories[OrganizationPort],
+            member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.get_organization_member = GetOrganizationMemberUseCase(
+            member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.update_member_profile = UpdateMemberProfileUseCase(
+            member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.update_own_member_profile = UpdateOwnMemberProfileUseCase(
+            member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.get_own_member_profile = GetOwnMemberProfileUseCase(
             member_repository=self.repositories[OrganizationMemberPort],
             authorizer=self.authorizer,
         )

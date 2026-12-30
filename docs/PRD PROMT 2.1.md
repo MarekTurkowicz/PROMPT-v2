@@ -206,6 +206,9 @@ Kody są stałą listą w kodzie (`PermissionEnum`, `access/core/domain/enums/pe
 wbudowana jest zestawem tych kodów. `PermissionEnum` zawiera dziś tylko kody używane przez istniejące przypadki użycia
 (`org.create`, `org.settings`, `member.manage`); pozostałe kody z tabeli dochodzą razem z przypadkami użycia.
 `org.create` jest sprawdzany poza kontekstem organizacji, więc na razie ma go tylko superuser.
+Każdy aktywny członek ma w swojej organizacji, niezależnie od ról, uprawnienia bazowe: odczyt i zmianę własnego
+profilu służbowego (`organization.get_own_member_profile`, `organization.update_own_member_profile`; lista
+`MEMBER_BASELINE_PERMISSIONS` w `access/core/domain/constants.py`).
 
 | Obszar      | Kody                                                                                                                                                           |
 |-------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -220,6 +223,7 @@ wbudowana jest zestawem tych kodów. `PermissionEnum` zawiera dziś tylko kody u
 | Funkcja                                                          | Obserwator | Użytkownik | PM | Dyr. projektu | Dyr. organizacji | Admin organizacji |
 |------------------------------------------------------------------|------------|------------|----|---------------|------------------|-------------------|
 | Podgląd projektów, zadań, dashboardów (w zakresie dostępu)       | ✔         | ✔         | ✔ | ✔            | ✔               | ✔                |
+| Własny profil służbowy (e-mail, telefon, stanowisko, avatar)     | ✔         | ✔         | ✔ | ✔            | ✔               | ✔                |
 | Własne zadania, czas pracy, checklisty, komentarze               |            | ✔         | ✔ | ✔            | ✔               | ✔                |
 | Tworzenie i edycja zadań, przypisywanie, planowanie na osi czasu |            |            | ✔ | ✔            | ✔               | ✔                |
 | Etapy, statusy projektu, grupy projektowe, dodawanie osób        |            |            | ✔ | ✔            | ✔               | ✔                |
@@ -270,6 +274,8 @@ Mapa ekranów odpowiada szkieletowi frontendu (artifact). Nazwy tras są robocze
 - **Grupy** (Administracja → Grupy) – drzewo. Kliknięcie grupy pokazuje jej podgrupy i osoby. Filtrowanie i wyszukiwanie
   jak na liście członków.
 - Statusy członkostwa, zaproszenia, blokady i ochrona ostatniego administratora – bez zmian względem FR-ORG-03…09.
+- **Profil służbowy:** każdy aktywny członek zmienia swój profil w organizacji (e-mail służbowy, telefon, stanowisko,
+  avatar); profil innych osób zmienia administrator. Imię i nazwisko należą do konta i zmienia się je w profilu konta.
 
 ### 4.2 Projekty
 

@@ -341,6 +341,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 </ul>
 <h3 id="34-katalog-uprawnień">3.4 Katalog uprawnień</h3>
 <p>Kody są stałą listą w kodzie (<code>Permission</code>), nie tabelą. Każda rola wbudowana jest zestawem tych kodów.</p>
+<p>Każdy aktywny członek ma w swojej organizacji, niezależnie od ról, uprawnienia bazowe: odczyt i zmianę własnego profilu służbowego (<code>organization.get_own_member_profile</code>, <code>organization.update_own_member_profile</code>; lista <code>MEMBER_BASELINE_PERMISSIONS</code> w <code>access/core/domain/constants.py</code>).</p>
 <div class="tw"><table><thead><tr>
 <th>Obszar</th>
 <th>Kody</th>
@@ -378,6 +379,15 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 </tr>
 </thead><tbody><tr>
 <td>Podgląd projektów, zadań, dashboardów (w zakresie dostępu)</td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+<td align="center">✔</td>
+</tr>
+<tr>
+<td>Własny profil służbowy (e-mail, telefon, stanowisko, avatar)</td>
 <td align="center">✔</td>
 <td align="center">✔</td>
 <td align="center">✔</td>
@@ -528,6 +538,7 @@ blockquote { margin: 0 0 14px; padding: 8px 16px; border-left: 3px solid var(--a
 <li><strong>Gdzie jest osoba:</strong> wybranie osoby z wyszukiwarki rozwija jej grupy, role i projekty.</li>
 <li><strong>Grupy</strong> (Administracja → Grupy) – drzewo. Kliknięcie grupy pokazuje jej podgrupy i osoby. Filtrowanie i wyszukiwanie jak na liście członków.</li>
 <li>Statusy członkostwa, zaproszenia, blokady i ochrona ostatniego administratora – bez zmian względem FR-ORG-03…09.</li>
+<li><strong>Profil służbowy:</strong> każdy aktywny członek zmienia swój profil w organizacji (e-mail służbowy, telefon, stanowisko, avatar); profil innych osób zmienia administrator. Imię i nazwisko należą do konta i zmienia się je w profilu konta.</li>
 </ul>
 <h3 id="42-projekty">4.2 Projekty</h3>
 <ul>
