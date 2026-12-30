@@ -6,6 +6,9 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from app.organization.core.domain.exceptions import (
     InvalidOrganizationSettingsStateError,
 )
+from app.organization.core.domain.value_objects.organization_contacts import (
+    OrganizationContacts,
+)
 
 
 @dataclass(frozen=True)
@@ -13,6 +16,7 @@ class OrganizationSettings:
     timezone: str | None
     currency: str | None
     priority_levels: Sequence[str] | None
+    contacts: OrganizationContacts = OrganizationContacts()
 
     def __post_init__(self) -> None:
         levels = self.priority_levels

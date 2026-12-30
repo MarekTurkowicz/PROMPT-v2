@@ -43,6 +43,7 @@ class UpdateOrganizationSettingsUseCase(UpdateOrganizationSettingsPort):
                     if is_not_unset(command.priority_levels)
                     else current.priority_levels
                 ),
+                contacts=command.contacts if is_not_unset(command.contacts) else current.contacts,
             ),
         )
         return self._repository.update_obj(updated)

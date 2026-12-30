@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from typing import Any
 
 from app.organization.adapter.outbound.relational_db.models.organization import (
@@ -8,6 +9,10 @@ from app.organization.core.domain.entities.organization import (
 )
 from app.organization.core.domain.exceptions import (
     InvalidOrganizationSettingsDataError,
+)
+from app.organization.core.domain.value_objects.organization_contacts import (
+    ContactPerson,
+    OrganizationContacts,
 )
 from app.organization.core.domain.value_objects.organization_settings import (
     OrganizationSettings,
@@ -67,7 +72,26 @@ class OrganizationMapper(BaseMapper[OrganizationModel, OrganizationEntity]):
             timezone=str(timezone) if timezone else None,
             currency=str(currency) if currency else None,
             priority_levels=levels,
+            contacts=OrganizationMapper._contacts_to_entity(raw),
         )
+
+    @staticmethod
+    def _contacts_to_entity(raw: dict[str, Any]) -> OrganizationContacts:
+        contacts = raw.get("contacts") or {}
+        if not isinstance(contacts, dict):
+            raise InvalidOrganizationSettingsDataError(raw, "contacts are in incorrect format")
+
+        slots: dict[str, ContactPerson] = {}
+        for slot in ("main", "billing", "technical"):
+            person = contacts.get(slot)
+            if person is None:
+                continue
+            if not isinstance(person, dict) or not all(
+                isinstance(value, str | None) for value in person.values()
+            ):
+                raise InvalidOrganizationSettingsDataError(raw, "contacts are in incorrect format")
+            slots[slot] = ContactPerson(person.get("name"), person.get("email"), person.get("phone"))
+        return OrganizationContacts(**slots)
 
     # TODO typowanie
     @staticmethod
@@ -76,4 +100,5 @@ class OrganizationMapper(BaseMapper[OrganizationModel, OrganizationEntity]):
             "timezone": settings.timezone,
             "currency": settings.currency,
             "priority_levels": settings.priority_levels,
+            "contacts": asdict(settings.contacts),
         }
