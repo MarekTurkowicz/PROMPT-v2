@@ -71,6 +71,10 @@ On start the backend applies migrations and creates the default admin account fr
 | Backend API | http://localhost:8000/api/ |
 | Admin panel | http://localhost:8000/admin/ |
 
+### Scheduled jobs
+
+The `scheduler` service runs the jobs listed in [`backend/crontab`](./backend/crontab): on the first day of every month at 03:00 UTC, `delete_old_activity` removes activity log entries past the retention period. The run and the number of deleted entries show up in `docker compose logs scheduler`. A run missed while the stack was down is not repeated; start it by hand with `docker compose exec backend python manage.py delete_old_activity`. Rebuild (`docker compose up --build`) after editing the crontab.
+
 ### Tests
 
 ```bash

@@ -57,4 +57,6 @@ def _item_payload(item: Project) -> dict[str, object]:
         "status": item.status.value,
         "start_date": None if item.start_date is None else item.start_date.isoformat(),
         "end_date": None if item.end_date is None else item.end_date.isoformat(),
+        "created_at": item.created_at,
+        "updated_at": item.updated_at,
     }

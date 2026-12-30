@@ -17,6 +17,8 @@ from app.organization.core.ports.spi.db.repositories.organization_member_port im
 )
 from app.shared.core.domain.entity_list_page import EntityListPage
 
+_PROFILE_FIELDS = ("email", "phone", "job_title", "avatar_url")
+
 
 class OrganizationMemberRepository(OrganizationMemberPort):
     def exists(self, organization_id: int, user_id: int) -> bool:
@@ -67,13 +69,33 @@ class OrganizationMemberRepository(OrganizationMemberPort):
             Lower("user__last_name"), Lower("user__first_name"), "id"
         )
         total = queryset.count()
-        items = tuple(
-            MemberListItem(
-                member=OrganizationMemberMapper.to_entity(model),
-                first_name=model.user.first_name,
-                last_name=model.user.last_name,
-                account_email=model.user.email,
-            )
-            for model in queryset[offset : offset + limit]
-        )
+        items = tuple(_list_item(model) for model in queryset[offset : offset + limit])
         return EntityListPage(items=items, total=total)
+
+    def get_by_ids(self, organization_id: int, member_ids: frozenset[int]) -> list[OrganizationMemberEntity]:
+        models = OrganizationMemberModel.objects.filter(organization_id=organization_id, pk__in=member_ids)
+        return [OrganizationMemberMapper.to_entity(model) for model in models]
+
+    def get_member_item(self, organization_id: int, member_id: int) -> MemberListItem | None:
+        model = (
+            OrganizationMemberModel.objects.select_related("user")
+            .filter(organization_id=organization_id, pk=member_id)
+            .first()
+        )
+        return None if model is None else _list_item(model)
+
+    def update_profile(self, member_entity: OrganizationMemberEntity, fields: frozenset[str]) -> None:
+        if member_entity.id is None:
+            raise ValueError("Only a saved member has a profile to update.")
+        OrganizationMemberModel.objects.filter(
+            pk=member_entity.id, organization_id=member_entity.organization_id
+        ).update(**{field: getattr(member_entity, field) for field in _PROFILE_FIELDS if field in fields})
+
+
+def _list_item(model: OrganizationMemberModel) -> MemberListItem:
+    return MemberListItem(
+        member=OrganizationMemberMapper.to_entity(model),
+        first_name=model.user.first_name,
+        last_name=model.user.last_name,
+        account_email=model.user.email,
+    )

@@ -129,7 +129,7 @@ services:
         condition: service_healthy
     ports:
       - "8000:8000"
-    environment:
+    environment: &backend-environment
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
@@ -142,6 +142,9 @@ services:
       SECRET_KEY: ${SECRET_KEY}
       DEBUG: ${DEBUG}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS}
+      MEDIA_ROOT: /media
+    volumes:
+      - media_data:/media
     networks:
       - my-network
     healthcheck:
@@ -150,6 +153,22 @@ services:
       timeout: 5s
       retries: 10
       start_period: 20s
+
+  # Periodic jobs from backend/crontab (times in UTC)
+  scheduler:
+    command: sh -c "crontab /app/crontab && exec crond -f -l 8 -L /dev/stdout"
+    build:
+      context: ./backend
+      dockerfile: ./Dockerfile
+    container_name: promt_scheduler
+    init: true
+    restart: on-failure
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *backend-environment
+    networks:
+      - my-network
 
   playwright:
     build:
@@ -179,3 +198,4 @@ volumes:
   postgres_data:
   ordb_data:
   mongo_data:
+  media_data:

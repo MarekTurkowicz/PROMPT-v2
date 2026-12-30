@@ -6,7 +6,7 @@ from app.notification.core.domain.entities.notification import Notification
 from app.notification.core.domain.notification_list import NotificationListItem
 from app.organization.core.domain.entities.organization_member import OrganizationMember
 from app.organization.core.domain.enums.member_status import MemberStatus
-from app.organization.core.domain.member_list import MemberListItem
+from app.organization.tests.fakes import OrganizationMemberRepositoryFake
 from app.shared.core.domain.entity_list_page import EntityListPage
 
 ORGANIZATION_ID = 7
@@ -74,32 +74,9 @@ class InMemoryNotificationRepository:
         return matching
 
 
-class FakeMemberRepository:
+class FakeMemberRepository(OrganizationMemberRepositoryFake):
     def __init__(self, members: dict[int, int], status: MemberStatus = MemberStatus.ACTIVE) -> None:
-        self.members = members
-        self.status = status
-
-    def exists(self, organization_id: int, user_id: int) -> bool:
-        return user_id in self.members
-
-    def get_by_id(self, member_id: int) -> OrganizationMember | None:
-        raise AssertionError
-
-    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
-        member_id = self.members.get(user_id)
-        if member_id is None:
-            return None
-        return OrganizationMember(member_id, user_id, organization_id, self.status)
-
-    def get_member_page_for_organization(
-        self,
-        organization_id: int,
-        search: str | None,
-        status: MemberStatus | None,
-        limit: int,
-        offset: int,
-    ) -> EntityListPage[MemberListItem]:
-        raise AssertionError
-
-    def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
-        return member_entity
+        super().__init__(
+            OrganizationMember(member_id, user_id, ORGANIZATION_ID, status)
+            for user_id, member_id in members.items()
+        )

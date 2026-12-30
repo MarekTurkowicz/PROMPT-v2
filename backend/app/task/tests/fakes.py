@@ -30,7 +30,7 @@ class OrganizationRepositoryFake:
     def create_obj(self, organization_entity: Organization) -> Organization:
         raise AssertionError
 
-    def update_obj(self, organization_entity: Organization) -> Organization:
+    def update_obj(self, organization_entity: Organization, fields: frozenset[str]) -> Organization:
         raise AssertionError
 
 
