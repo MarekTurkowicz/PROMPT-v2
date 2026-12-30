@@ -73,6 +73,14 @@ class Task(models.Model):
         related_name="tasks",
     )
 
+    created_by = models.ForeignKey(
+        "app.OrganizationMember",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="tasks_created",
+    )
+
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
     # TODO Przymyśleć priorytety - enum nie może być w tym miejscu skoro ma być to ustawiane w settingsach

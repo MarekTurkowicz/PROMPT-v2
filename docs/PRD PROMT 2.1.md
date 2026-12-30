@@ -335,6 +335,13 @@ identyczny na trzech bazach dla tego samego zbioru danych.
 - **Usunięcie statusu domyślnego:** okienko ostrzega, że to status domyślny, i proponuje następny: pierwszy aktywny
   z kategorii „do zrobienia”. Po potwierdzeniu nowy status staje się domyślny, a stary
   jest usuwany. Gdy nie ma czym go zastąpić, nie da się go usunąć, więc organizacja nie zostaje bez statusu domyślnego.
+- Podzadanie należy do tego samego projektu co zadanie nadrzędne; można je przenieść pod inne zadanie, ale nie pod nie
+  samo ani pod jego podzadanie.
+- Zakończenie zadania z otwartymi podzadaniami jest dozwolone, ale z ostrzeżeniem, ile ich jest.
+- Usunięcie zadania usuwa też jego podzadania, z ostrzeżeniem, ile ich jest. Zadania z zarejestrowanym czasem (własnym
+  albo w podzadaniu) nie można usunąć, tylko anulować; jego czas dalej liczy się w raportach.
+- W projekcie zamkniętym, anulowanym lub zarchiwizowanym zadania są tylko do odczytu.
+- Zadanie zapamiętuje, kto je utworzył (Z11).
 - Usunięcie zadania utworzonego z szablonu finansowania wymaga uzasadnienia (P9).
 
 ### 4.5 Kanban

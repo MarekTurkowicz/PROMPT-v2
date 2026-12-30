@@ -13,6 +13,10 @@ class ProjectRepository(ProjectPort):
     def exists_in_organization(self, project_id: int, organization_id: int) -> bool:
         return ProjectModel.objects.filter(pk=project_id, organization_id=organization_id).exists()
 
+    def get_by_id(self, project_id: int) -> ProjectEntity | None:
+        model = ProjectModel.objects.filter(pk=project_id).first()
+        return None if model is None else ProjectMapper.to_entity(model)
+
     def get_project_page_for_organization(
         self,
         organization_id: int,
