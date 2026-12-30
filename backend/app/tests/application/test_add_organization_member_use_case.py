@@ -45,7 +45,7 @@ class FakeOrganizationRepository:
     def create_obj(self, organization_entity: Organization) -> Organization:
         return organization_entity
 
-    def update_obj(self, organization_entity: Organization) -> Organization:
+    def update_obj(self, organization_entity: Organization, fields: frozenset[str]) -> Organization:
         return organization_entity
 
     def get_by_id(self, organization_id: int) -> Organization | None:

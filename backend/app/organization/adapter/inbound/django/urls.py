@@ -1,5 +1,8 @@
 from django.urls import path
 
+from app.organization.adapter.inbound.django.organization_details_view import (
+    OrganizationDetailsView,
+)
 from app.organization.adapter.inbound.django.organization_group_members_view import (
     OrganizationGroupMembersView,
 )
@@ -62,5 +65,13 @@ urlpatterns = [
             remove_members_from_group=container.remove_members_from_group,
         ),
         name="organization-group-members",
+    ),
+    path(
+        "<int:organization_id>/",
+        OrganizationDetailsView.as_view(
+            get_organization=container.get_organization,
+            update_organization=container.update_organization,
+        ),
+        name="get-organization-details",
     ),
 ]

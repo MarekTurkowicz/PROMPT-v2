@@ -37,3 +37,5 @@ class PermissionEnum(StrEnum):
     DELETE_GROUP = "organization.delete_group"
     ADD_GROUP_MEMBER = "organization.add_group_member"
     REMOVE_GROUP_MEMBER = "organization.remove_group_member"
+    GET_ORGANIZATION = "organization.get_organization"
+    UPDATE_ORGANIZATION = "organization.update_organization"

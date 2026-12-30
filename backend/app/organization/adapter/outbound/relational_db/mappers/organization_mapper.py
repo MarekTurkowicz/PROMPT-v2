@@ -61,12 +61,20 @@ class OrganizationMapper(BaseMapper[OrganizationModel, OrganizationEntity]):
         if levels is not None and not isinstance(levels, (list, tuple)):
             raise InvalidOrganizationSettingsDataError(raw, "priority_levels are in incorrect format")
 
+        days = raw.get("working_days")
+        if days is not None and (
+            not isinstance(days, (list, tuple))
+            or any(isinstance(day, bool) or not isinstance(day, int) for day in days)
+        ):
+            raise InvalidOrganizationSettingsDataError(raw, "working_days are in incorrect format")
+
         timezone = raw.get("timezone")
         currency = raw.get("currency")
         return OrganizationSettings(
             timezone=str(timezone) if timezone else None,
             currency=str(currency) if currency else None,
             priority_levels=levels,
+            working_days=days,
         )
 
     # TODO typowanie
@@ -76,4 +84,5 @@ class OrganizationMapper(BaseMapper[OrganizationModel, OrganizationEntity]):
             "timezone": settings.timezone,
             "currency": settings.currency,
             "priority_levels": settings.priority_levels,
+            "working_days": None if settings.working_days is None else list(settings.working_days),
         }
