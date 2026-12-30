@@ -44,6 +44,18 @@ from app.annotation.core.ports.api.delete_comment_port import DeleteCommentPort
 from app.annotation.core.ports.api.get_comment_list_port import GetCommentListPort
 from app.annotation.core.ports.api.update_comment_port import UpdateCommentPort
 from app.annotation.core.ports.spi.db.repositories.comment_port import CommentPort
+from app.finance.adapter.outbound.relational_db.repositories.funding_repository import (
+    FundingRepository,
+)
+from app.finance.core.application.create_funding_use_case import CreateFundingUseCase
+from app.finance.core.application.get_organization_funding_list_use_case import (
+    GetOrganizationFundingListUseCase,
+)
+from app.finance.core.ports.api.create_funding_port import CreateFundingPort
+from app.finance.core.ports.api.get_organization_funding_list_port import (
+    GetOrganizationFundingListPort,
+)
+from app.finance.core.ports.spi.db.repositories.funding_port import FundingPort
 from app.notification.adapter.outbound.relational_db.repositories.notification_repository import (
     NotificationRepository,
 )
@@ -137,6 +149,7 @@ RELATIONAL_DB_REPOSITORIES: dict[type, type] = {
     ActivityLogPort: ActivityLogRepository,
     ProjectPort: ProjectRepository,
     CommentPort: CommentRepository,
+    FundingPort: FundingRepository,
 }
 
 
@@ -161,6 +174,8 @@ class DependenciesContainer:
     create_comment: CreateCommentPort
     update_comment: UpdateCommentPort
     delete_comment: DeleteCommentPort
+    get_organization_funding_list: GetOrganizationFundingListPort
+    create_funding: CreateFundingPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -261,6 +276,16 @@ class DependenciesContainer:
         self.delete_comment = DeleteCommentUseCase(
             comment_repository=self.repositories[CommentPort],
             member_repository=self.repositories[OrganizationMemberPort],
+            authorizer=self.authorizer,
+        )
+        self.get_organization_funding_list = GetOrganizationFundingListUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            funding_repository=self.repositories[FundingPort],
+            authorizer=self.authorizer,
+        )
+        self.create_funding = CreateFundingUseCase(
+            organization_repository=self.repositories[OrganizationPort],
+            funding_repository=self.repositories[FundingPort],
             authorizer=self.authorizer,
         )
 
