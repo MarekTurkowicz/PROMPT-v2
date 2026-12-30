@@ -106,8 +106,9 @@ class FundingRepositoryFake:
         self.created = funding_entity
         return replace(funding_entity, id=8)
 
-    def update_obj(self, funding_entity: Funding) -> Funding:
+    def update_obj(self, funding_entity: Funding, fields: tuple[str, ...]) -> Funding:
         self.updated = funding_entity
+        self.updated_fields.append(fields)
         return funding_entity
 
     def update_many(self, funding_entities: tuple[Funding, ...], fields: tuple[str, ...]) -> None:
@@ -450,6 +451,7 @@ def test_updates_only_sent_fields() -> None:
 
     assert updated == replace(current, name="New name", amount_total=Decimal("45000.00"), end_date=None)
     assert fundings.updated == updated
+    assert fundings.updated_fields == [("name", "amount_total", "end_date")]
 
 
 def test_update_can_change_type_and_clear_dates() -> None:

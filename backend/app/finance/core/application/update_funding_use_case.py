@@ -32,4 +32,4 @@ class UpdateFundingUseCase(UpdateFundingPort):
         }
         # replace() builds a new entity, so its rules check the merged values, e.g. new end vs old start.
         updated = replace(funding, **changes)
-        return self._funding_repository.update_obj(updated)
+        return self._funding_repository.update_obj(updated, tuple(changes))

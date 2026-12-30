@@ -13,7 +13,11 @@ from app.finance.adapter.outbound.relational_db.repositories.funding_repository 
 )
 from app.finance.core.domain.entities.funding import Funding as FundingEntity
 from app.finance.core.domain.enums.funding_type import FundingType
-from app.finance.core.domain.exceptions import FundingInUseError, FundingNotFoundError
+from app.finance.core.domain.exceptions import (
+    FundingInUseError,
+    FundingNotFoundError,
+    InvalidFundingDatesError,
+)
 from app.organization.adapter.outbound.relational_db.models.organization import Organization
 from app.organization.adapter.outbound.relational_db.models.organization_member import (
     OrganizationMember,
@@ -162,7 +166,8 @@ def test_updates_funding_and_keeps_created_at() -> None:
     assert current is not None
 
     updated = repository.update_obj(
-        replace(current, name="Renamed", amount_total=Decimal("2000.00"), end_date=None)
+        replace(current, name="Renamed", amount_total=Decimal("2000.00"), end_date=None),
+        ("name", "amount_total", "end_date"),
     )
 
     stored.refresh_from_db()
@@ -187,7 +192,7 @@ def test_update_of_missing_funding_is_not_found() -> None:
     )
 
     with pytest.raises(FundingNotFoundError):
-        FundingRepository().update_obj(entity)
+        FundingRepository().update_obj(entity, ("name",))
     assert Funding.objects.count() == 0
 
 
@@ -276,3 +281,36 @@ def test_updates_many_fundings_in_one_call() -> None:
     assert (first.funder, second.funder, kept.funder) == ("Ministry", "Ministry", "Old")
     assert first.reporting_deadline == date(2027, 1, 31)
     assert first.name == "A"
+
+
+@pytest.mark.django_db
+def test_parallel_updates_of_different_fields_are_both_kept() -> None:
+    stored = create_funding(None, "Grant")
+    repository = FundingRepository()
+    read_before = repository.get_by_id(stored.pk)
+    assert read_before is not None
+
+    repository.update_obj(replace(read_before, description="New"), ("description",))
+    updated = repository.update_obj(replace(read_before, name="Renamed"), ("name",))
+
+    assert (updated.name, updated.description) == ("Renamed", "New")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("many", [False, True])
+def test_end_date_before_a_start_date_changed_in_the_meantime_is_invalid(many: bool) -> None:
+    stored = create_funding(None, "Grant", start_date=date(2026, 1, 1))
+    repository = FundingRepository()
+    read_before = repository.get_by_id(stored.pk)
+    assert read_before is not None
+    Funding.objects.filter(pk=stored.pk).update(start_date=date(2026, 9, 1))
+    changed = replace(read_before, end_date=date(2026, 6, 30))
+
+    with pytest.raises(InvalidFundingDatesError):
+        if many:
+            repository.update_many((changed,), ("end_date",))
+        else:
+            repository.update_obj(changed, ("end_date",))
+
+    stored.refresh_from_db()
+    assert stored.end_date is None
