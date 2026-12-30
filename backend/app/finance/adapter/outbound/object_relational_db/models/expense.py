@@ -1,5 +1,5 @@
 from app.finance.core.domain.enums.expense_type import ExpenseType
-from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Table
+from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Index, Table
 
 EXPENSE_TYPE = EnumType.from_enum("expense_type_t", ExpenseType)
 
@@ -34,4 +34,11 @@ CREATE TABLE expense (
     CONSTRAINT expense_attachment_ids_unique CHECK (attachment_ids_unique(attachments))
 )
 """,
+)
+
+EXPENSE_INDEXES = (
+    Index("expense_project_funding_id_ix", "expense", "project_funding_id"),
+    Index("expense_task_id_ix", "expense", "task_id"),
+    Index("expense_created_by_id_ix", "expense", "created_by_id"),
+    Index("expense_project_ix", "expense", "project_id, spent_on_date"),
 )

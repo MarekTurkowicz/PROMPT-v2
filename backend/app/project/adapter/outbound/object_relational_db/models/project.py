@@ -1,5 +1,5 @@
 from app.project.core.domain.enums.project_status import ProjectStatus
-from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Table
+from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Index, Table
 
 PROJECT_STATUS = EnumType.from_enum("project_status_t", ProjectStatus)
 
@@ -23,4 +23,9 @@ CREATE TABLE project (
     CONSTRAINT project_dates_ok CHECK (start_date IS NULL OR end_date IS NULL OR end_date >= start_date)
 )
 """,
+)
+
+PROJECT_INDEXES = (
+    Index("project_organization_id_ix", "project", "organization_id"),
+    Index("project_owner_id_ix", "project", "owner_id"),
 )

@@ -1,4 +1,4 @@
-from app.shared.adapter.outbound.object_relational_db.objects import Statement, Table
+from app.shared.adapter.outbound.object_relational_db.objects import Index, Statement, Table
 
 PROJECT_FUNDING = Table(
     name="project_funding",
@@ -40,3 +40,5 @@ CREATE UNIQUE INDEX project_funding_one_primary ON project_funding (project_id)
     WHERE is_primary AND detached_at IS NULL
 """,
 )
+
+PROJECT_FUNDING_INDEXES = (Index("project_funding_funding_id_ix", "project_funding", "funding_id"),)

@@ -1,4 +1,4 @@
-from app.shared.adapter.outbound.object_relational_db.objects import Domain, Statement, Table
+from app.shared.adapter.outbound.object_relational_db.objects import Domain, Index, Statement, Table
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
 from app.task.core.domain.value_objects.priority import Priority
 
@@ -54,4 +54,15 @@ TASK_TEMPLATE_ONCE_PER_PROJECT_FUNDING = Statement(
 CREATE UNIQUE INDEX task_template_once_per_project_funding ON task (project_funding_id, template_id)
     WHERE project_funding_id IS NOT NULL AND template_id IS NOT NULL
 """,
+)
+
+TASK_INDEXES = (
+    Index("task_project_funding_id_ix", "task", "project_funding_id"),
+    Index("task_milestone_id_ix", "task", "milestone_id"),
+    Index("task_parent_id_ix", "task", "parent_id"),
+    Index("task_template_id_ix", "task", "template_id"),
+    Index("task_status_id_ix", "task", "status_id"),
+    Index("task_group_id_ix", "task", "group_id"),
+    Index("task_project_status_ix", "task", "project_id, status_id, priority DESC"),
+    Index("task_due_ix", "task", "due_date"),
 )

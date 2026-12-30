@@ -79,7 +79,26 @@ class Table(Statement):
     pass
 
 
-SchemaObject = EnumType | Domain | Statement
+@dataclass(frozen=True, slots=True)
+class Index:
+    """Non-unique index; unique ones come with the table or are partial unique Statements."""
+
+    name: str
+    table: str
+    columns: str
+    method: str = "btree"
+    where: str | None = None
+
+    @property
+    def depends_on(self) -> tuple[str, ...]:
+        return (self.table,)
+
+    def create_sql(self) -> str:
+        where = f" WHERE {self.where}" if self.where else ""
+        return f"CREATE INDEX {self.name} ON {self.table} USING {self.method} ({self.columns}){where};"
+
+
+SchemaObject = EnumType | Domain | Statement | Index
 
 
 def missing_dependencies(objects: Sequence[SchemaObject]) -> list[tuple[str, str]]:

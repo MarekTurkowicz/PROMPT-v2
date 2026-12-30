@@ -1,4 +1,4 @@
-from app.shared.adapter.outbound.object_relational_db.objects import Table
+from app.shared.adapter.outbound.object_relational_db.objects import Index, Table
 
 MEMBER_GROUP = Table(
     name="member_group",
@@ -15,3 +15,5 @@ CREATE TABLE member_group (
 )
 """,
 )
+
+MEMBER_GROUP_INDEXES = (Index("member_group_parent_id_ix", "member_group", "parent_id"),)

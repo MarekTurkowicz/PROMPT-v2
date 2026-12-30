@@ -1,5 +1,5 @@
 from app.project.core.domain.enums.milestone_status import MilestoneStatus
-from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Table
+from app.shared.adapter.outbound.object_relational_db.objects import EnumType, Index, Table
 
 MILESTONE_STATUS = EnumType.from_enum("milestone_status_t", MilestoneStatus)
 
@@ -19,3 +19,5 @@ CREATE TABLE milestone (
 )
 """,
 )
+
+MILESTONE_INDEXES = (Index("milestone_project_ix", "milestone", "project_id, position"),)

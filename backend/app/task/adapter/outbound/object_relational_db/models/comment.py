@@ -1,5 +1,5 @@
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
-from app.shared.adapter.outbound.object_relational_db.objects import Domain, Table
+from app.shared.adapter.outbound.object_relational_db.objects import Domain, Index, Table
 
 NONEMPTY_TEXT = Domain.from_value_object("nonempty_text_d", "text", CommentContent)
 
@@ -21,4 +21,11 @@ CREATE TABLE comment (
     CONSTRAINT comment_attachment_ids_unique CHECK (attachment_ids_unique(attachments))
 )
 """,
+)
+
+COMMENT_INDEXES = (
+    Index("comment_author_id_ix", "comment", "author_id"),
+    Index("comment_parent_id_ix", "comment", "parent_id"),
+    Index("comment_task_ix", "comment", "task_id, created_at"),
+    Index("comment_project_ix", "comment", "project_id, created_at"),
 )

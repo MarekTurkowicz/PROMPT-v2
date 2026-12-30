@@ -1,4 +1,5 @@
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from decimal import Decimal
 
 import psycopg2
@@ -57,21 +58,27 @@ INSERT INTO notification (id, activity_id, recipient_id, content)
 """
 
 
-@pytest.fixture(scope="module")
-def db() -> Iterator[connection]:
-    # Needs the prompt_ordb container (or OR_DB_*); like the MongoDB tests, no skip without a database.
+@contextmanager
+def temporary_database(name: str) -> Iterator[connection]:
     admin = connect("postgres")
     admin.autocommit = True
     with admin.cursor() as cur:
-        cur.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
-        cur.execute(f"CREATE DATABASE {TEST_DB}")
-    conn = connect(TEST_DB)
-    assert apply_migrations(conn, MIGRATIONS) == [1]
+        cur.execute(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+        cur.execute(f"CREATE DATABASE {name}")
+    conn = connect(name)
     yield conn
     conn.close()
     with admin.cursor() as cur:
-        cur.execute(f"DROP DATABASE {TEST_DB} WITH (FORCE)")
+        cur.execute(f"DROP DATABASE {name} WITH (FORCE)")
     admin.close()
+
+
+@pytest.fixture(scope="module")
+def db() -> Iterator[connection]:
+    # Needs the prompt_ordb container (or OR_DB_*); like the MongoDB tests, no skip without a database.
+    with temporary_database(TEST_DB) as conn:
+        assert apply_migrations(conn, MIGRATIONS) == [1, 2]
+        yield conn
 
 
 @pytest.fixture
@@ -125,6 +132,13 @@ def test_email_value_object_writes_what_login_email_accepts(cur: cursor) -> None
 
 def test_second_run_applies_nothing(db: connection) -> None:
     assert apply_migrations(db, MIGRATIONS) == []
+
+
+def test_database_at_version_1_gets_the_indexes_once() -> None:
+    with temporary_database(TEST_DB + "_upgrade") as conn:
+        assert apply_migrations(conn, {1: MIGRATIONS[1]}) == [1]
+        assert apply_migrations(conn, MIGRATIONS) == [2]
+        assert apply_migrations(conn, MIGRATIONS) == []
 
 
 @pytest.mark.parametrize("enum", [o for o in SCHEMA_OBJECTS if isinstance(o, EnumType)], ids=lambda e: e.name)

@@ -1,4 +1,4 @@
-from app.shared.adapter.outbound.object_relational_db.objects import Table
+from app.shared.adapter.outbound.object_relational_db.objects import Index, Table
 
 ROLE = Table(
     name="role",
@@ -13,3 +13,5 @@ CREATE TABLE role (
 )
 """,
 )
+
+ROLE_INDEXES = (Index("role_permissions_gin", "role", "permissions", method="gin"),)
