@@ -242,8 +242,6 @@ def test_indexes_on_optional_fields_skip_missing_values_with_range_filters() -> 
         "comments:organization_id,project_id,created_at": {"project_id": {"$gte": 0}},
         "expenses:organization_id,funding_id,spent_on_date": {"funding_id": {"$gte": 0}},
         "activity_logs:organization_id,project_id,created_at": {"project_id": {"$gte": 0}},
-        "notifications:recipient_user_id,activity_id": {"activity_id": {"$gte": 0}},
-        "notifications:recipient_user_id,dedup_key": {"dedup_key": {"$gte": ""}},
     }
 
 
@@ -276,7 +274,22 @@ def test_unique_task_index_starts_with_organization_shard_key() -> None:
 def test_unique_notification_indexes_start_with_recipient_shard_key() -> None:
     unique_indexes = [index.document for index in NOTIFICATIONS.indexes if index.document.get("unique")]
 
-    assert all(next(iter(index["key"])) == "recipient_user_id" for index in unique_indexes)
+    assert all(next(iter(index["key"])) == "recipient_member_id" for index in unique_indexes)
+
+
+def test_notification_follows_the_relational_model() -> None:
+    properties = NOTIFICATIONS.schema["properties"]
+    required = NOTIFICATIONS.schema["required"]
+
+    assert set(properties) == {
+        "_id",
+        "recipient_member_id",
+        "activity_id",
+        "content",
+        "read_at",
+        "created_at",
+    }
+    assert {"recipient_member_id", "activity_id", "content"} <= set(required)
 
 
 def walk(schema: object) -> Iterator[dict[str, object]]:
