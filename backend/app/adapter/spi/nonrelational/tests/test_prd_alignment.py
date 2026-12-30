@@ -161,6 +161,11 @@ def test_notifications_expire_after_180_days() -> None:
     assert ttl == [{"key": {"created_at": 1}, "name": "created_at_1", "expireAfterSeconds": 15552000}]
 
 
+def test_activity_log_retention_is_left_to_the_cleanup_command() -> None:
+    assert all("expireAfterSeconds" not in index.document for index in ACTIVITY_LOGS.indexes)
+    assert "expires_at" not in ACTIVITY_LOGS.schema["properties"]
+
+
 # Remaining PRD and relational model rules
 
 

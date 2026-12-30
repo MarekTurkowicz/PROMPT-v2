@@ -101,12 +101,12 @@
                     <mxGeometry height="88" width="440" x="50" y="1028" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs" parent="1" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;fillColor=#FFFFFF;strokeColor=#C5CED5;" value="" vertex="1">
-                    <mxGeometry height="155" width="460" x="570" y="970" as="geometry"/>
+                    <mxGeometry height="99" width="460" x="570" y="970" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs.head" parent="1" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;fillColor=#F0DFDE;strokeColor=#C5CED5;align=left;spacingLeft=16;fontSize=19;fontStyle=1;" value="activity_logs" vertex="1">
                     <mxGeometry height="48" width="460" x="570" y="970" as="geometry"/>
                 </mxCell>
-                <mxCell id="activity_logs.summary" parent="1" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacing=6;fontSize=15;fontColor=#172B3A;fontStyle=0;" value="entity_type · entity_id · changes&lt;br&gt;expires_at — opcjonalna retencja" vertex="1">
+                <mxCell id="activity_logs.summary" parent="1" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacing=6;fontSize=15;fontColor=#172B3A;fontStyle=0;" value="entity_type · entity_id · changes&lt;br&gt;retencja: delete_old_activity" vertex="1">
                     <mxGeometry height="88" width="440" x="580" y="1028" as="geometry"/>
                 </mxCell>
                 <mxCell id="notifications" parent="1" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;fillColor=#FFFFFF;strokeColor=#C5CED5;" value="" vertex="1">
@@ -1404,44 +1404,38 @@
                 <mxCell id="activity_logs:activity_logs.created_at" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=13;fontColor=#172B3A;fontStyle=0;" value="created_at : date" vertex="1">
                     <mxGeometry height="25" width="718" x="12" y="366" as="geometry"/>
                 </mxCell>
-                <mxCell id="activity_logs:activity_logs.expires_at" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=13;fontColor=#172B3A;fontStyle=0;" value="expires_at : date? · created_at + okres retencji; brak = bez wygasania" vertex="1">
-                    <mxGeometry height="25" width="718" x="12" y="394" as="geometry"/>
-                </mxCell>
                 <mxCell id="activity_logs:bg-11" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;fillColor=#F1F4F6;strokeColor=none;" value="" vertex="1">
-                    <mxGeometry height="27" width="738" x="1" y="419" as="geometry"/>
+                    <mxGeometry height="27" width="738" x="1" y="391" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs:index-head" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=11;fontColor=#526473;fontStyle=1;" value="INDEKSY DODATKOWE" vertex="1">
-                    <mxGeometry height="24" width="718" x="12" y="422" as="geometry"/>
+                    <mxGeometry height="24" width="718" x="12" y="394" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs:idx-0" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=12;fontColor=#172B3A;fontStyle=0;" value="{organization_id: 1, entity_type: 1, entity_id: 1, created_at: -1}" vertex="1">
-                    <mxGeometry height="25" width="718" x="12" y="449" as="geometry"/>
+                    <mxGeometry height="25" width="718" x="12" y="421" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs:idx-1" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=12;fontColor=#172B3A;fontStyle=0;" value="{organization_id: 1, created_at: -1}" vertex="1">
-                    <mxGeometry height="25" width="718" x="12" y="477" as="geometry"/>
+                    <mxGeometry height="25" width="718" x="12" y="449" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs:idx-2" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=12;fontColor=#172B3A;fontStyle=0;" value="{organization_id: 1, project_id: 1, created_at: -1} · filtr: project_id ≥ 0" vertex="1">
-                    <mxGeometry height="25" width="718" x="12" y="505" as="geometry"/>
-                </mxCell>
-                <mxCell id="activity_logs:idx-3" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=12;fontColor=#172B3A;fontStyle=0;" value="{expires_at: 1} · TTL 0 s" vertex="1">
-                    <mxGeometry height="25" width="718" x="12" y="533" as="geometry"/>
+                    <mxGeometry height="25" width="718" x="12" y="477" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs:bg-16" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;fillColor=#F1F4F6;strokeColor=none;" value="" vertex="1">
-                    <mxGeometry height="27" width="738" x="1" y="558" as="geometry"/>
+                    <mxGeometry height="27" width="738" x="1" y="502" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs:rule-head" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=11;fontColor=#526473;fontStyle=1;" value="WALIDACJA W BAZIE" vertex="1">
-                    <mxGeometry height="24" width="718" x="12" y="561" as="geometry"/>
+                    <mxGeometry height="24" width="718" x="12" y="505" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs:rule-0" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=13;fontColor=#172B3A;fontStyle=0;" value="entity_type i action należą do ustalonych słowników. changes przechowuje różnice i ewentualne uzasadnienie operacji." vertex="1">
-                    <mxGeometry height="43" width="718" x="12" y="588" as="geometry"/>
+                    <mxGeometry height="43" width="718" x="12" y="532" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs:bg-18" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;fillColor=#F1F4F6;strokeColor=none;" value="" vertex="1">
-                    <mxGeometry height="27" width="738" x="1" y="631" as="geometry"/>
+                    <mxGeometry height="27" width="738" x="1" y="575" as="geometry"/>
                 </mxCell>
                 <mxCell id="activity_logs:domain-head" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=11;fontColor=#526473;fontStyle=1;" value="REGUŁY APLIKACJI — PROJEKT" vertex="1">
-                    <mxGeometry height="24" width="718" x="12" y="634" as="geometry"/>
+                    <mxGeometry height="24" width="718" x="12" y="578" as="geometry"/>
                 </mxCell>
-                <mxCell id="activity_logs:domain" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=13;fontColor=#172B3A;fontStyle=0;" value="Aplikacja dopisuje zdarzenia, a nie edytuje ich treści. Zdarzenie i zmiana biznesowa są zapisywane w jednej transakcji MongoDB. TTL może później usunąć log." vertex="1">
-                    <mxGeometry height="43" width="718" x="12" y="661" as="geometry"/>
+                <mxCell id="activity_logs:domain" parent="activity_logs" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacing=0;spacingRight=4;fontSize=13;fontColor=#172B3A;fontStyle=0;" value="Aplikacja dopisuje zdarzenia, a nie edytuje ich treści. Zdarzenie i zmiana biznesowa są zapisywane w jednej transakcji MongoDB. Wpisy starsze niż 6 miesięcy usuwa polecenie delete_old_activity, tak samo jak w PostgreSQL (bez TTL)." vertex="1">
+                    <mxGeometry height="43" width="718" x="12" y="605" as="geometry"/>
                 </mxCell>
                 <mxCell id="notifications" parent="1" style="html=1;whiteSpace=wrap;rounded=0;shadow=0;fontFamily=Arial;fontColor=#172B3A;fontSize=13;fillColor=#FFFFFF;strokeColor=#C5CED5;container=1;collapsible=0;" value="" vertex="1">
                     <mxGeometry height="624" width="740" x="820" y="1168" as="geometry"/>

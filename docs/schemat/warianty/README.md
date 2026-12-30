@@ -96,6 +96,7 @@ Celowe różnice:
   w dokumentach i trzyma kopie (`organization_id`, `status_category`, `display_name`,
   odwołania w `time_entries` i `expenses`, `ancestor_ids`);
 - kwota to `{value, currency}`, a odbiorca powiadomienia to `recipient_user_id` (PRD 2.1 §6.2, §7.2);
-- TTL usuwa powiadomienia po 180 dniach i wpisy historii z `expires_at`; w PostgreSQL retencję
-  wykonuje osobne polecenie.
+- TTL usuwa powiadomienia po 180 dniach; w PostgreSQL retencję wykonuje osobne polecenie.
+  Historii nie usuwa TTL: w każdej bazie robi to to samo polecenie `delete_old_activity`
+  (wpisy starsze niż 6 miesięcy).
 Inicjalizacja schematu nie wdraża serwisów, repozytoriów, UoW ani przełączania `DATA_BACKEND`.
