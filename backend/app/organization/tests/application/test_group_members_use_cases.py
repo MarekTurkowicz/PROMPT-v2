@@ -20,6 +20,7 @@ from app.organization.core.ports.api.commands.add_members_to_group_command impor
 from app.organization.core.ports.api.commands.remove_members_from_group_command import (
     RemoveMembersFromGroupCommand,
 )
+from app.organization.tests.fakes import AccessRepositoryFake, OrganizationMemberRepositoryFake
 from app.organization.tests.group_fakes import MemberGroupRepositoryFake
 from app.shared.core.ports.api.actor import Actor
 
@@ -28,34 +29,14 @@ ALL = frozenset({PermissionEnum.ADD_GROUP_MEMBER, PermissionEnum.REMOVE_GROUP_ME
 GROUP_PERMISSIONS = frozenset({PermissionEnum.GET_GROUP_LIST})
 
 
-class MemberRepositoryFake:
-    def __init__(self, members: list[OrganizationMember]) -> None:
-        self.members = members
-
-    def exists(self, organization_id: int, user_id: int) -> bool:
-        raise AssertionError
-
-    def get_by_id(self, member_id: int) -> OrganizationMember | None:
-        raise AssertionError
-
-    def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
-        raise AssertionError
-
-    def get_by_ids(self, organization_id: int, member_ids: frozenset[int]) -> list[OrganizationMember]:
-        return [m for m in self.members if m.organization_id == organization_id and m.id in member_ids]
-
-
-class AccessRepositoryFake:
-    def __init__(self, permissions: frozenset[PermissionEnum]) -> None:
-        self.permissions = permissions
-
-    def get_organization_access(self, user_id: int, organization_id: int) -> OrganizationAccess:
-        return OrganizationAccess(is_active_member=True, permissions=self.permissions)
-
-
 class GroupAccessFake:
     def get_group_permissions(self, organization_id: int, group_id: int) -> frozenset[PermissionEnum]:
         return GROUP_PERMISSIONS
+
+
+def _authorizer(permissions: frozenset[PermissionEnum]) -> Authorizer:
+    access = OrganizationAccess(is_active_member=True, permissions=permissions)
+    return Authorizer(AccessRepositoryFake(access))
 
 
 def _member(member_id: int, status: MemberStatus, organization_id: int = 4) -> OrganizationMember:
@@ -90,9 +71,9 @@ def _add(
     groups = _groups()
     use_case = AddMembersToGroupUseCase(
         groups,
-        MemberRepositoryFake(MEMBERS),
+        OrganizationMemberRepositoryFake(MEMBERS),
         GroupAccessFake(),
-        Authorizer(AccessRepositoryFake(permissions)),
+        _authorizer(permissions),
     )
     return use_case.execute(ACTOR, AddMembersToGroupCommand(4, group_id, member_ids)), groups
 
@@ -133,7 +114,7 @@ def test_adding_without_permission_denies_access() -> None:
 
 def test_removes_the_given_members_and_reports_the_others() -> None:
     groups = _groups()
-    use_case = RemoveMembersFromGroupUseCase(groups, Authorizer(AccessRepositoryFake(ALL)))
+    use_case = RemoveMembersFromGroupUseCase(groups, _authorizer(ALL))
     result = use_case.execute(ACTOR, RemoveMembersFromGroupCommand(4, 2, (15, 99, 15)))
     assert result.removed_member_ids == (15,)
     assert result.skipped == (SkippedGroupMember(99, GroupMemberSkipReason.NOT_IN_GROUP),)
@@ -145,9 +126,9 @@ def test_a_member_added_by_a_concurrent_request_is_reported_as_already_in_group(
     groups.added_elsewhere = {12}
     use_case = AddMembersToGroupUseCase(
         groups,
-        MemberRepositoryFake(MEMBERS),
+        OrganizationMemberRepositoryFake(MEMBERS),
         GroupAccessFake(),
-        Authorizer(AccessRepositoryFake(ALL | GROUP_PERMISSIONS)),
+        _authorizer(ALL | GROUP_PERMISSIONS),
     )
     result = use_case.execute(ACTOR, AddMembersToGroupCommand(4, 2, (11, 12)))
     assert result.added_member_ids == (11,)
@@ -155,6 +136,6 @@ def test_a_member_added_by_a_concurrent_request_is_reported_as_already_in_group(
 
 
 def test_removing_from_a_missing_group_is_not_found() -> None:
-    use_case = RemoveMembersFromGroupUseCase(_groups(), Authorizer(AccessRepositoryFake(ALL)))
+    use_case = RemoveMembersFromGroupUseCase(_groups(), _authorizer(ALL))
     with pytest.raises(GroupNotFoundError):
         use_case.execute(ACTOR, RemoveMembersFromGroupCommand(4, 5, (15,)))
