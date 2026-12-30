@@ -14,6 +14,7 @@ from app.task.core.ports.api.queries.get_organization_task_list_query import (
 class GetOrganizationTaskListDeserializer(serializers.Serializer[GetOrganizationTaskListQuery]):
     project_id = serializers.IntegerField(required=False, min_value=1)
     overdue = serializers.BooleanField(required=False)
+    without_status = serializers.BooleanField(required=False, default=False)
     limit = serializers.IntegerField(
         required=False,
         min_value=PAGE_SIZE_MIN,
@@ -28,6 +29,7 @@ class GetOrganizationTaskListDeserializer(serializers.Serializer[GetOrganization
             organization_id=organization_id,
             project_id=data.get("project_id"),
             overdue=data.get("overdue"),
+            without_status=data["without_status"],
             limit=data["limit"],
             offset=data["offset"],
         )

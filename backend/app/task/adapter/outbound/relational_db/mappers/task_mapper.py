@@ -13,6 +13,7 @@ class TaskMapper(BaseMapper[TaskModel, TaskEntity]):
             id=model.pk,
             project_id=model.project_id,
             status_id=model.status_id,
+            status_category=StatusCategory(model.status_category),
             title=model.title,
             priority=Priority(model.priority),
             description=model.description,
@@ -26,7 +27,7 @@ class TaskMapper(BaseMapper[TaskModel, TaskEntity]):
             est_hours=None if model.est_hours is None else EstimatedHours(model.est_hours),
             created_at=model.created_at,
             updated_at=model.updated_at,
-            status_category=StatusCategory(model.status.category),
+            previous_status_name=model.previous_status_name,
         )
 
     @staticmethod
@@ -34,6 +35,8 @@ class TaskMapper(BaseMapper[TaskModel, TaskEntity]):
         model = TaskModel(
             project_id=entity.project_id,
             status_id=entity.status_id,
+            status_category=entity.status_category.value,
+            previous_status_name=entity.previous_status_name,
             title=entity.title,
             priority=entity.priority.value,
             description=entity.description,
