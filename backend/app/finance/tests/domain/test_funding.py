@@ -13,6 +13,7 @@ from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.domain.enums.funding_type import FundingType
 from app.finance.core.domain.exceptions import (
     InvalidFundingAgreementNumberError,
+    InvalidFundingAmountError,
     InvalidFundingDatesError,
     InvalidFundingFunderError,
     InvalidFundingNameError,
@@ -108,6 +109,28 @@ def test_rejects_amount_not_greater_than_zero(amount: Decimal) -> None:
     with pytest.raises(InvalidMoneyAmountError) as error:
         make_funding(amount_total=amount)
     assert error.value.code == "shared.invalid_money_amount"
+
+
+@pytest.mark.parametrize(
+    "amount",
+    [Decimal("1.234"), Decimal("1000000000000"), Decimal("1E+12"), Decimal("1E+30"), Decimal("9" * 40)],
+)
+def test_rejects_amount_beyond_the_stored_precision(amount: Decimal) -> None:
+    with pytest.raises(InvalidFundingAmountError) as error:
+        make_funding(amount_total=amount)
+    assert error.value.code == "finance.invalid_funding_amount"
+
+
+@pytest.mark.parametrize(
+    ("amount", "stored"),
+    [
+        (Decimal("100"), "100.00"),
+        (Decimal("1.230"), "1.23"),
+        (Decimal("999999999999.99"), "999999999999.99"),
+    ],
+)
+def test_keeps_amount_with_two_decimal_places(amount: Decimal, stored: str) -> None:
+    assert str(make_funding(amount_total=amount).amount_total) == stored
 
 
 @pytest.mark.parametrize("currency", ["pln", "PL", "PLNX", ""])

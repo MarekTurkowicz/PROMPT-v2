@@ -1,4 +1,5 @@
-from app.shared.core.domain.exceptions import InvalidValueError
+from app.shared.core.domain.error_kind import ErrorKind
+from app.shared.core.domain.exceptions import DomainError, InvalidValueError
 
 
 class InvalidDueDaysError(InvalidValueError):
@@ -36,8 +37,31 @@ class InvalidFundingAgreementNumberError(InvalidValueError):
         super().__init__("agreement number", value, msg)
 
 
+class InvalidFundingAmountError(InvalidValueError):
+    code = "finance.invalid_funding_amount"
+
+    def __init__(self, value: object, msg: str) -> None:
+        super().__init__("amount total", value, msg)
+
+
 class InvalidFundingDatesError(InvalidValueError):
     code = "finance.invalid_funding_dates"
 
     def __init__(self, value: object, msg: str) -> None:
         super().__init__("dates", value, msg)
+
+
+class FundingNotFoundError(DomainError):
+    kind = ErrorKind.NOT_FOUND
+    code = "finance.funding_not_found"
+
+    def __init__(self, funding_id: int) -> None:
+        super().__init__(f"Funding {funding_id} does not exist.", funding_id=funding_id)
+
+
+class FundingInUseError(DomainError):
+    kind = ErrorKind.CONFLICT
+    code = "finance.funding_in_use"
+
+    def __init__(self) -> None:
+        super().__init__("A funding is or was attached to a project and cannot be deleted.")

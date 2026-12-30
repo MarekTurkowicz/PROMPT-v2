@@ -65,13 +65,21 @@ from app.finance.adapter.outbound.relational_db.repositories.funding_repository 
     FundingRepository,
 )
 from app.finance.core.application.create_funding_use_case import CreateFundingUseCase
+from app.finance.core.application.delete_fundings_use_case import DeleteFundingsUseCase
+from app.finance.core.application.get_funding_use_case import GetFundingUseCase
 from app.finance.core.application.get_organization_funding_list_use_case import (
     GetOrganizationFundingListUseCase,
 )
+from app.finance.core.application.update_funding_use_case import UpdateFundingUseCase
+from app.finance.core.application.update_fundings_use_case import UpdateFundingsUseCase
 from app.finance.core.ports.api.create_funding_port import CreateFundingPort
+from app.finance.core.ports.api.delete_fundings_port import DeleteFundingsPort
+from app.finance.core.ports.api.get_funding_port import GetFundingPort
 from app.finance.core.ports.api.get_organization_funding_list_port import (
     GetOrganizationFundingListPort,
 )
+from app.finance.core.ports.api.update_funding_port import UpdateFundingPort
+from app.finance.core.ports.api.update_fundings_port import UpdateFundingsPort
 from app.finance.core.ports.spi.db.repositories.funding_port import FundingPort
 from app.notification.adapter.outbound.relational_db.repositories.notification_repository import (
     NotificationRepository,
@@ -200,6 +208,10 @@ class DependenciesContainer:
     download_attachment: DownloadAttachmentPort
     delete_attachment: DeleteAttachmentPort
     file_storage: FileStoragePort
+    get_funding: GetFundingPort
+    update_funding: UpdateFundingPort
+    update_fundings: UpdateFundingsPort
+    delete_fundings: DeleteFundingsPort
     repositories: dict[type, Any]
 
     def __init__(self) -> None:
@@ -345,6 +357,22 @@ class DependenciesContainer:
             attachment_repository=self.repositories[AttachmentPort],
             member_repository=self.repositories[OrganizationMemberPort],
             file_storage=self.file_storage,
+            authorizer=self.authorizer,
+        )
+        self.get_funding = GetFundingUseCase(
+            funding_repository=self.repositories[FundingPort],
+            authorizer=self.authorizer,
+        )
+        self.update_funding = UpdateFundingUseCase(
+            funding_repository=self.repositories[FundingPort],
+            authorizer=self.authorizer,
+        )
+        self.update_fundings = UpdateFundingsUseCase(
+            funding_repository=self.repositories[FundingPort],
+            authorizer=self.authorizer,
+        )
+        self.delete_fundings = DeleteFundingsUseCase(
+            funding_repository=self.repositories[FundingPort],
             authorizer=self.authorizer,
         )
 

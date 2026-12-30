@@ -22,3 +22,7 @@ class PermissionEnum(StrEnum):
     DOWNLOAD_ATTACHMENT = "annotation.download_attachment"
     DELETE_ATTACHMENT = "annotation.delete_attachment"
     MODERATE_ATTACHMENTS = "annotation.moderate_attachments"
+    GET_FUNDING = "finance.get_funding"
+    UPDATE_FUNDING = "finance.update_funding"
+    UPDATE_FUNDINGS = "finance.update_fundings"
+    DELETE_FUNDINGS = "finance.delete_fundings"
