@@ -48,4 +48,4 @@ class UpdateOrganizationSettingsUseCase(UpdateOrganizationSettingsPort):
                 ),
             ),
         )
-        return self._repository.update_obj(updated)
+        return self._repository.update_obj(updated, frozenset({"settings"}))

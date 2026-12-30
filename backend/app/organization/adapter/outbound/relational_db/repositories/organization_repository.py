@@ -47,10 +47,13 @@ class OrganizationRepository(OrganizationPort):
         _save_with_unique_tax_id(model, force_insert=True)
         return OrganizationMapper.to_entity(model)
 
-    def update_obj(self, organization_entity: OrganizationEntity) -> OrganizationEntity:
+    def update_obj(
+        self, organization_entity: OrganizationEntity, fields: frozenset[str]
+    ) -> OrganizationEntity:
         model = OrganizationMapper.to_model(organization_entity)
-        _save_with_unique_tax_id(model, force_update=True)
-        return OrganizationMapper.to_entity(model)
+        # Only the changed columns, so a parallel edit of the other ones is not undone.
+        _save_with_unique_tax_id(model, update_fields=[*fields, "modified_at"])
+        return OrganizationMapper.to_entity(OrganizationModel.objects.get(pk=model.pk))
 
     # def delete_by_id(self, obj_id: int) -> bool:
     #     deleted_count, _ = OrganizationModel.objects.filter(id=obj_id).delete()
@@ -59,16 +62,16 @@ class OrganizationRepository(OrganizationPort):
 
 # The check in the use case can lose a race with another request; the database constraint is the last guard.
 def _save_with_unique_tax_id(
-    model: OrganizationModel, force_insert: bool = False, force_update: bool = False
+    model: OrganizationModel, force_insert: bool = False, update_fields: list[str] | None = None
 ) -> None:
     try:
         with transaction.atomic():
-            model.save(force_insert=force_insert, force_update=force_update)
+            model.save(force_insert=force_insert, update_fields=update_fields)
     except IntegrityError as error:
         if TAX_ID_UNIQUE_CONSTRAINT in str(error) and model.tax_id is not None:
             raise TaxIdDuplicationError(model.tax_id) from error
         raise
     except DatabaseError as error:
-        if force_update and not OrganizationModel.objects.filter(pk=model.pk).exists():
+        if update_fields is not None and not OrganizationModel.objects.filter(pk=model.pk).exists():
             raise OrganizationNotFoundError(model.pk) from error
         raise

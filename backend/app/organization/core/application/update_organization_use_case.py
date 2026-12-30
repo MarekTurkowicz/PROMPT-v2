@@ -48,4 +48,6 @@ class UpdateOrganizationUseCase(UpdateOrganizationPort):
             name=command.name if is_not_unset(command.name) else organization.name,
             tax_id=tax_id,
         )
-        return self._repository.update_obj(updated)
+        changed = {"name": command.name, "tax_id": command.tax_id}
+        fields = frozenset(field for field, value in changed.items() if is_not_unset(value))
+        return self._repository.update_obj(updated, fields)

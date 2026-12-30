@@ -46,7 +46,7 @@ def test_update_with_a_taken_tax_id_is_a_duplicate() -> None:
     repository.create_obj(_organization("Acme", TAX_ID))
     other = repository.create_obj(_organization("Other", None))
     with pytest.raises(TaxIdDuplicationError):
-        repository.update_obj(replace(other, tax_id=OrganizationTaxId(TAX_ID)))
+        repository.update_obj(replace(other, tax_id=OrganizationTaxId(TAX_ID)), frozenset({"tax_id"}))
 
 
 @pytest.mark.django_db
@@ -61,4 +61,17 @@ def test_create_with_a_taken_tax_id_is_a_duplicate() -> None:
 def test_update_of_a_missing_organization_is_not_found() -> None:
     organization = replace(_organization("Acme", None), id=999_999)
     with pytest.raises(OrganizationNotFoundError):
-        OrganizationRepository().update_obj(organization)
+        OrganizationRepository().update_obj(organization, frozenset({"name"}))
+
+
+@pytest.mark.django_db
+def test_parallel_updates_of_the_name_and_the_settings_are_both_kept() -> None:
+    repository = OrganizationRepository()
+    read_before = repository.create_obj(_organization("Acme", TAX_ID))
+    settings = replace(read_before.settings, working_days=(1, 2))
+
+    repository.update_obj(replace(read_before, settings=settings), frozenset({"settings"}))
+    updated = repository.update_obj(replace(read_before, name="Acme Labs"), frozenset({"name"}))
+
+    assert updated.name == "Acme Labs"
+    assert updated.settings.working_days == (1, 2)

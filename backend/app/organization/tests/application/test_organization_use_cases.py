@@ -44,6 +44,7 @@ class OrganizationRepositoryFake:
         self.organization = organization
         self.taken_tax_ids = taken_tax_ids or set()
         self.updated: Organization | None = None
+        self.updated_fields: frozenset[str] = frozenset()
 
     def get_all_ids(self) -> list[int]:
         raise AssertionError
@@ -60,8 +61,9 @@ class OrganizationRepositoryFake:
     def create_obj(self, organization_entity: Organization) -> Organization:
         raise AssertionError
 
-    def update_obj(self, organization_entity: Organization) -> Organization:
+    def update_obj(self, organization_entity: Organization, fields: frozenset[str]) -> Organization:
         self.updated = organization_entity
+        self.updated_fields = fields
         return organization_entity
 
 
@@ -130,6 +132,7 @@ def test_update_renames_and_keeps_the_tax_id() -> None:
     assert updated.tax_id == OrganizationTaxId(TAX_ID)
     assert updated.settings == _organization().settings
     assert repository.updated == updated
+    assert repository.updated_fields == {"name"}
 
 
 def test_update_changes_the_tax_id() -> None:
@@ -140,9 +143,10 @@ def test_update_changes_the_tax_id() -> None:
 
 
 def test_update_clears_the_tax_id() -> None:
-    use_case, _ = _update_use_case(_organization())
+    use_case, repository = _update_use_case(_organization())
     updated = use_case.execute(ACTOR, UpdateOrganizationCommand(organization_id=4, tax_id=None))
     assert updated.tax_id is None
+    assert repository.updated_fields == {"tax_id"}
 
 
 def test_update_with_its_own_tax_id_is_not_a_duplicate() -> None:
