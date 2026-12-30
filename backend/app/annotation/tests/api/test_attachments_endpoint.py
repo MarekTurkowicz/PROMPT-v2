@@ -149,6 +149,14 @@ def test_rejects_a_too_large_request_before_reading_it(uploader: OrganizationMem
     assert post(100) == status.HTTP_403_FORBIDDEN
 
 
+def test_rejects_a_content_length_that_is_not_a_number(client: APIClient, task: Task) -> None:
+    file = SimpleUploadedFile("a.pdf", b"x")
+
+    response = client.post(_list_url(task), {"file": file}, format="multipart", CONTENT_LENGTH="abc")
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
 def test_rejects_a_request_without_a_file(client: APIClient, task: Task) -> None:
     response = client.post(_list_url(task), {}, format="multipart")
     assert response.status_code == status.HTTP_400_BAD_REQUEST

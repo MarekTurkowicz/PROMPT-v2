@@ -1,5 +1,5 @@
 from rest_framework import status
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, ParseError
 from rest_framework.parsers import MultiPartParser
 from rest_framework.request import Request
 from rest_framework.views import APIView
@@ -21,6 +21,10 @@ class UploadView(APIView):
 
     def initial(self, request: Request, *args: object, **kwargs: object) -> None:
         # Has to run before the authentication: its CSRF check already reads the whole body.
-        if int(request.META.get("CONTENT_LENGTH") or 0) > MAX_UPLOAD_REQUEST_SIZE:
+        try:
+            request_size = int(request.META.get("CONTENT_LENGTH") or 0)
+        except ValueError as error:
+            raise ParseError("The Content-Length header must be a number.") from error
+        if request_size > MAX_UPLOAD_REQUEST_SIZE:
             raise UploadTooLarge()
         super().initial(request, *args, **kwargs)
