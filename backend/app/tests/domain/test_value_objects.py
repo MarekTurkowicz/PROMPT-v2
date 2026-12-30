@@ -1,14 +1,16 @@
 from decimal import Decimal
 
 import pytest
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 
-from app.access.core.domain.value_objects.email import Email
 from app.annotation.core.domain.constants import COMMENT_CONTENT_MAX_LENGTH
 from app.annotation.core.domain.value_objects.comment_content import CommentContent
 from app.annotation.core.domain.value_objects.file_size import FileSize
 from app.finance.core.domain.value_objects.due_days import DueDays
 from app.project.core.domain.value_objects.color import Color
-from app.shared.core.domain.exceptions import InvalidValueError
+from app.shared.core.domain.exceptions import InvalidEmailError, InvalidValueError
+from app.shared.core.domain.value_objects.email import Email
 from app.shared.core.domain.value_objects.money import Currency, Money
 from app.shared.core.domain.value_objects.position import Position
 from app.task.core.domain.value_objects.estimated_hours import EstimatedHours
@@ -89,5 +91,67 @@ def test_money_needs_a_positive_amount() -> None:
     assert Money(Decimal("10.50"), Currency("PLN")).amount == Decimal("10.50")
 
 
-def test_email_is_lowercased() -> None:
-    assert Email("Jan.Kowalski@Example.PL").value == "jan.kowalski@example.pl"
+def test_email_is_stripped_and_lowercased() -> None:
+    assert Email(" Jan@X.pl ").value == "jan@x.pl"
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "jan@x.pl",
+        "Jan.Kowalski@Example.PL",
+        "jan+tag@sub.example.co.uk",
+        "o'brien@example.com",
+        "a_b-c%d@ex-ample.org",
+        "123@123.pl",
+        "jan@żółć.pl",
+        "jan@xn--kda4b0koi.pl",
+        "jan@example.xn--p1ai",
+        f"{'a' * 64}@{'b' * 63}.pl",
+        "",
+        "jan",
+        "jan@",
+        "@x.pl",
+        "jan@x",
+        "jan@@x.pl",
+        "jan@x@y.pl",
+        "jan kowalski@x.pl",
+        "jan@x .pl",
+        ".jan@x.pl",
+        "jan.@x.pl",
+        "jan..kowalski@x.pl",
+        "jan@.x.pl",
+        "jan@x..pl",
+        "jan@-x.pl",
+        "jan@x-.pl",
+        "jan@x_y.pl",
+        "jan@x.p",
+        "jan@x.p1",
+        "jan@x.123",
+        "jan,kowalski@x.pl",
+        "<jan@x.pl>",
+        "żaneta@x.pl",
+        f"jan@{'b' * 64}.pl",
+    ],
+)
+def test_email_accepts_the_same_addresses_as_django(address: str) -> None:
+    try:
+        validate_email(address)
+        django_accepts = True
+    except ValidationError:
+        django_accepts = False
+    try:
+        Email(address)
+        domain_accepts = True
+    except InvalidEmailError:
+        domain_accepts = False
+    assert domain_accepts == django_accepts
+
+
+def test_email_longer_than_the_limit_is_rejected() -> None:
+    domain = f"{'b' * 63}.{'c' * 63}.{'d' * 63}.pl"
+    local = "a" * (Email.MAX_LENGTH - len(domain) - 1)
+    assert len(Email(f"{local}@{domain}").value) == Email.MAX_LENGTH
+    with pytest.raises(InvalidEmailError) as error:
+        Email(f"a{local}@{domain}")
+    assert error.value.code == "shared.invalid_email"

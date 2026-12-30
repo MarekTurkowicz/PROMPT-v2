@@ -25,6 +25,7 @@ from app.organization.core.ports.api.commands.add_organization_member_command im
     AddOrganizationMemberCommand,
 )
 from app.shared.core.domain.entity_list_page import EntityListPage
+from app.shared.core.domain.value_objects.email import Email
 from app.shared.core.ports.api.actor import Actor
 
 ORGANIZATION_ID = 7
@@ -86,8 +87,8 @@ class FakeMemberRepository:
 
 
 class FakeUserRepository:
-    def get_id_by_email(self, email: str) -> int | None:
-        return INVITED_USER_ID if email == INVITED_EMAIL else None
+    def get_id_by_email(self, email: Email) -> int | None:
+        return INVITED_USER_ID if email.value == INVITED_EMAIL else None
 
 
 class FakeActivityLogRepository:

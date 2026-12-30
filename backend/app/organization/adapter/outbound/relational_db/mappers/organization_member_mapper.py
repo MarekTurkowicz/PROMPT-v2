@@ -5,6 +5,7 @@ from app.organization.core.domain.entities.organization_member import (
     OrganizationMember as OrganizationMemberEntity,
 )
 from app.organization.core.domain.enums.member_status import MemberStatus
+from app.shared.core.domain.value_objects.email import Email
 from app.shared.core.ports.spi.db.base_mapper import BaseMapper
 
 
@@ -16,7 +17,7 @@ class OrganizationMemberMapper(BaseMapper[OrganizationMemberModel, OrganizationM
             organization_id=model.organization_id,
             user_id=model.user_id,
             status=MemberStatus(model.status),
-            email=model.email,
+            email=Email(model.email) if model.email else None,
             phone=model.phone,
             job_title=model.job_title,
             avatar_url=model.avatar_url,
@@ -29,7 +30,7 @@ class OrganizationMemberMapper(BaseMapper[OrganizationMemberModel, OrganizationM
             organization_id=entity.organization_id,
             user_id=entity.user_id,
             status=entity.status.value,
-            email=entity.email,
+            email=entity.email.value if entity.email else None,
             phone=entity.phone,
             job_title=entity.job_title,
             avatar_url=entity.avatar_url,

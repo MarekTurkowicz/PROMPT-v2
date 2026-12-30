@@ -3,12 +3,12 @@ from datetime import datetime
 
 from app.organization.core.domain.constants import (
     MEMBER_AVATAR_URL_MAX_LENGTH,
-    MEMBER_EMAIL_MAX_LENGTH,
     MEMBER_JOB_TITLE_MAX_LENGTH,
     MEMBER_PHONE_MAX_LENGTH,
 )
 from app.organization.core.domain.enums.member_status import MemberStatus
 from app.organization.core.domain.exceptions import InvalidMemberProfileError
+from app.shared.core.domain.value_objects.email import Email
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,7 +17,7 @@ class OrganizationMember:
     user_id: int
     organization_id: int
     status: MemberStatus
-    email: str | None = None
+    email: Email | None = None
     phone: str | None = None
     job_title: str | None = None
     avatar_url: str | None = None
@@ -25,7 +25,6 @@ class OrganizationMember:
 
     def __post_init__(self) -> None:
         for field_name, max_length in (
-            ("email", MEMBER_EMAIL_MAX_LENGTH),
             ("phone", MEMBER_PHONE_MAX_LENGTH),
             ("job_title", MEMBER_JOB_TITLE_MAX_LENGTH),
             ("avatar_url", MEMBER_AVATAR_URL_MAX_LENGTH),

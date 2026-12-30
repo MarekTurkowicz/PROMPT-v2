@@ -342,6 +342,7 @@ Example, `POST /api/organization/<id>/members/`:
 | Situation | HTTP status | `code` | `params` |
 |---|---|---|---|
 | A field is missing or has a wrong format | 400 | none, the field name is the key | none |
+| The e-mail passes the deserializer but not the `Email` value object (for example, longer than 254 characters) | 400 | `shared.invalid_email` | `field`, `value`, `msg` |
 | No session | 401 | none | none |
 | The actor is a member without the permission | 403 | `access.access_denied` | `permission`, `organization_id` |
 | The actor is not an active member | 403 | `access.inactive_membership` | `organization_id` |

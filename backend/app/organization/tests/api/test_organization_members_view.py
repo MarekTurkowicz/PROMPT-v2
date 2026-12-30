@@ -16,6 +16,7 @@ from app.organization.core.ports.api.queries.get_organization_member_list_query 
 )
 from app.shared.core.domain.constants import PAGE_SIZE_DEFAULT, SEARCH_MAX_LENGTH
 from app.shared.core.domain.entity_list_page import EntityListPage
+from app.shared.core.domain.value_objects.email import Email
 from app.shared.core.ports.api.actor import Actor
 
 URL = "/api/organization/4/members/"
@@ -33,7 +34,7 @@ ITEM = MemberListItem(
         user_id=9,
         organization_id=4,
         status=MemberStatus.ACTIVE,
-        email="jan@acme.pl",
+        email=Email("jan@acme.pl"),
         job_title="Analityk",
         joined_at=datetime(2026, 3, 1, tzinfo=UTC),
     ),
