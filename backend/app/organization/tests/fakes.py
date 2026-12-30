@@ -66,6 +66,9 @@ class OrganizationMemberRepositoryFake:
         self.members.append(created)
         return created
 
+    def get_by_ids(self, organization_id: int, member_ids: frozenset[int]) -> list[OrganizationMember]:
+        return [m for m in self.members if m.organization_id == organization_id and m.id in member_ids]
+
     def get_member_page_for_organization(
         self,
         organization_id: int,

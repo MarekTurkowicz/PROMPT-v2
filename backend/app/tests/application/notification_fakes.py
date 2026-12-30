@@ -91,6 +91,9 @@ class FakeMemberRepository:
             return None
         return OrganizationMember(member_id, user_id, organization_id, self.status)
 
+    def get_by_ids(self, organization_id: int, member_ids: frozenset[int]) -> list[OrganizationMember]:
+        raise AssertionError
+
     def get_member_page_for_organization(
         self,
         organization_id: int,
