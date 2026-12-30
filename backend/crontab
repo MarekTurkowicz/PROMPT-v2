@@ -1,0 +1,1 @@
+0 3 1 * * cd /app && /app/.venv/bin/python manage.py delete_old_activity > /proc/1/fd/1 2>&1
