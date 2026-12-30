@@ -1,6 +1,7 @@
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.application.requires_permission import requires_permission
 from app.access.core.domain.enums.permission_enum import PermissionEnum
+from app.finance.core.domain.constants import DEFAULT_CURRENCY
 from app.finance.core.domain.entities.funding import Funding
 from app.finance.core.ports.api.commands.create_funding_command import CreateFundingCommand
 from app.finance.core.ports.api.create_funding_port import CreateFundingPort
@@ -25,8 +26,13 @@ class CreateFundingUseCase(CreateFundingPort):
 
     @requires_permission(PermissionEnum.CREATE_FUNDING)
     def execute(self, actor: Actor, command: CreateFundingCommand) -> Funding:
-        if self._organization_repository.get_by_id(command.organization_id) is None:
+        organization = self._organization_repository.get_by_id(command.organization_id)
+        if organization is None:
             raise OrganizationNotFoundError(command.organization_id)
+
+        currency = command.currency
+        if currency is None:
+            currency = organization.settings.currency or DEFAULT_CURRENCY
 
         funding = Funding(
             id=None,
@@ -34,7 +40,7 @@ class CreateFundingUseCase(CreateFundingPort):
             type=command.type,
             name=command.name,
             amount_total=command.amount_total,
-            currency=command.currency,
+            currency=currency,
             funder=command.funder,
             program=command.program,
             agreement_number=command.agreement_number,

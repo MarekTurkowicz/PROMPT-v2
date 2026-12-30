@@ -3,6 +3,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from app.finance.core.domain.constants import (
+    DEFAULT_CURRENCY,
     FUNDING_AGREEMENT_NUMBER_MAX_LENGTH,
     FUNDING_FUNDER_MAX_LENGTH,
     FUNDING_NAME_MAX_LENGTH,
@@ -26,7 +27,7 @@ class Funding:
     type: FundingType
     name: str
     amount_total: Decimal
-    currency: str = "PLN"
+    currency: str = DEFAULT_CURRENCY
     funder: str = ""
     program: str = ""
     agreement_number: str = ""

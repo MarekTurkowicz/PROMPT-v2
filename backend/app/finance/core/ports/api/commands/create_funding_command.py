@@ -11,7 +11,7 @@ class CreateFundingCommand:
     name: str
     amount_total: Decimal
     type: FundingType = FundingType.INTERNAL
-    currency: str = "PLN"
+    currency: str | None = None
     funder: str = ""
     program: str = ""
     agreement_number: str = ""

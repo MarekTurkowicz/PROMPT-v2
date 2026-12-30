@@ -228,6 +228,27 @@ def test_create_uses_model_defaults() -> None:
     assert fundings.created.currency == "PLN"
 
 
+@pytest.mark.parametrize(
+    ("requested", "organization_currency", "expected"),
+    [(None, "EUR", "EUR"), ("USD", "EUR", "USD"), (None, None, "PLN")],
+)
+def test_create_takes_missing_currency_from_the_organization(
+    requested: str | None, organization_currency: str | None, expected: str
+) -> None:
+    organization = replace(_organization(), settings=OrganizationSettings(None, organization_currency, None))
+    use_case, fundings = _create_use_case(organization, _access(PermissionEnum.CREATE_FUNDING))
+
+    use_case.execute(
+        Actor(user_id=1, is_superuser=False),
+        CreateFundingCommand(
+            organization_id=4, name="Grant", amount_total=Decimal("100"), currency=requested
+        ),
+    )
+
+    assert fundings.created is not None
+    assert fundings.created.currency == expected
+
+
 def test_create_in_missing_organization_is_not_found() -> None:
     use_case, fundings = _create_use_case(None, _access(PermissionEnum.CREATE_FUNDING))
 

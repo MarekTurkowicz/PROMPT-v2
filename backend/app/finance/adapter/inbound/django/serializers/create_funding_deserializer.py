@@ -13,7 +13,7 @@ class CreateFundingDeserializer(serializers.Serializer[CreateFundingCommand]):
         default=FundingType.INTERNAL.value,
     )
     amount_total = serializers.DecimalField(max_digits=14, decimal_places=2)
-    currency = serializers.CharField(required=False, default="PLN")
+    currency = serializers.CharField(required=False)
     funder = serializers.CharField(required=False, allow_blank=True, default="")
     program = serializers.CharField(required=False, allow_blank=True, default="")
     agreement_number = serializers.CharField(required=False, allow_blank=True, default="")
@@ -29,7 +29,7 @@ class CreateFundingDeserializer(serializers.Serializer[CreateFundingCommand]):
             name=data["name"],
             type=FundingType(data["type"]),
             amount_total=data["amount_total"],
-            currency=data["currency"],
+            currency=data.get("currency"),
             funder=data["funder"],
             program=data["program"],
             agreement_number=data["agreement_number"],
