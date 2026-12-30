@@ -7,6 +7,7 @@ import pytest
 from app.access.core.application.authorizer import Authorizer
 from app.access.core.domain.enums.permission_enum import PermissionEnum
 from app.access.core.domain.exceptions import AccessDeniedError, InactiveMembershipError
+from app.organization.tests.fakes import OrganizationMemberRepositoryFake
 from app.project.core.domain.enums.project_status import ProjectStatus
 from app.project.core.domain.enums.status_category import StatusCategory
 from app.project.core.domain.exceptions import ProjectNotFoundError, ProjectReadOnlyError
@@ -29,13 +30,12 @@ from app.task.core.ports.api.commands.update_task_command import UpdateTaskComma
 from app.task.core.ports.api.queries.get_task_details_query import GetTaskDetailsQuery
 from app.task.tests.conftest import MEMBER_ID, ORGANIZATION_ID, PROJECT_ID
 from app.task.tests.fakes import (
-    MemberRepositoryFake,
     ProjectRepositoryFake,
     TaskRepositoryFake,
     TaskStatusRepositoryFake,
 )
 
-SUPERUSER = Actor(user_id=9, is_superuser=True)
+SUPERUSER = Actor(user_id=1, is_superuser=True)
 READ_ONLY = [ProjectStatus.CLOSED, ProjectStatus.CANCELLED, ProjectStatus.ARCHIVED]
 
 
@@ -44,7 +44,7 @@ def create(
     task_repository: TaskRepositoryFake,
     status_repository: TaskStatusRepositoryFake,
     project_repository: ProjectRepositoryFake,
-    member_repository: MemberRepositoryFake,
+    member_repository: OrganizationMemberRepositoryFake,
     authorizer: Authorizer,
 ) -> CreateTaskUseCase:
     return CreateTaskUseCase(
@@ -159,8 +159,10 @@ def test_rejects_invalid_new_task(
         create.execute(SUPERUSER, command)
 
 
-def test_author_must_be_a_member(create: CreateTaskUseCase, member_repository: MemberRepositoryFake) -> None:
-    member_repository.member = None
+def test_author_must_be_a_member(
+    create: CreateTaskUseCase, member_repository: OrganizationMemberRepositoryFake
+) -> None:
+    member_repository.members = []
 
     with pytest.raises(InactiveMembershipError):
         create.execute(SUPERUSER, CreateTaskCommand(ORGANIZATION_ID, PROJECT_ID, "Report"))

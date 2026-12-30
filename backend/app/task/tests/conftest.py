@@ -21,6 +21,7 @@ from app.organization.core.domain.entities.organization import Organization as O
 from app.organization.core.domain.entities.organization_member import OrganizationMember as MemberEntity
 from app.organization.core.domain.enums.member_status import MemberStatus
 from app.organization.core.domain.value_objects.organization_settings import OrganizationSettings
+from app.organization.tests.fakes import OrganizationMemberRepositoryFake
 from app.project.core.domain.entities.project import Project as ProjectEntity
 from app.project.core.domain.enums.project_status import ProjectStatus
 from app.project.core.domain.enums.status_category import StatusCategory
@@ -32,7 +33,6 @@ from app.task.core.domain.entities.task_status import TaskStatus as TaskStatusEn
 from app.task.core.domain.value_objects.priority import Priority
 from app.task.tests.fakes import (
     AccessRepositoryFake,
-    MemberRepositoryFake,
     OrganizationRepositoryFake,
     ProjectRepositoryFake,
     TaskRepositoryFake,
@@ -129,9 +129,9 @@ def project_repository(project_status: ProjectStatus) -> ProjectRepositoryFake:
 
 
 @pytest.fixture
-def member_repository() -> MemberRepositoryFake:
-    return MemberRepositoryFake(
-        MemberEntity(id=MEMBER_ID, user_id=1, organization_id=ORGANIZATION_ID, status=MemberStatus.ACTIVE)
+def member_repository() -> OrganizationMemberRepositoryFake:
+    return OrganizationMemberRepositoryFake(
+        [MemberEntity(id=MEMBER_ID, user_id=1, organization_id=ORGANIZATION_ID, status=MemberStatus.ACTIVE)]
     )
 
 

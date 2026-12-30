@@ -3,9 +3,6 @@ from datetime import date
 
 from app.access.core.domain.entities.organization_access import OrganizationAccess
 from app.organization.core.domain.entities.organization import Organization
-from app.organization.core.domain.entities.organization_member import OrganizationMember
-from app.organization.core.domain.enums.member_status import MemberStatus
-from app.organization.core.domain.member_list import MemberListItem
 from app.project.core.domain.entities.project import Project
 from app.shared.core.domain.entity_list_page import EntityListPage
 from app.shared.core.domain.value_objects.position import Position
@@ -98,33 +95,6 @@ class ProjectRepositoryFake:
         raise AssertionError
 
     def create_obj(self, project_entity: Project) -> Project:
-        raise AssertionError
-
-
-class MemberRepositoryFake:
-    def __init__(self, member: OrganizationMember | None) -> None:
-        self.member = member
-
-    def exists(self, organization_id: int, user_id: int) -> bool:
-        raise AssertionError
-
-    def get_by_id(self, member_id: int) -> OrganizationMember | None:
-        raise AssertionError
-
-    def get_member_by_user_id(self, organization_id: int, user_id: int) -> OrganizationMember | None:
-        return self.member
-
-    def create_obj(self, member_entity: OrganizationMember) -> OrganizationMember:
-        raise AssertionError
-
-    def get_member_page_for_organization(
-        self,
-        organization_id: int,
-        search: str | None,
-        status: MemberStatus | None,
-        limit: int,
-        offset: int,
-    ) -> EntityListPage[MemberListItem]:
         raise AssertionError
 
 
