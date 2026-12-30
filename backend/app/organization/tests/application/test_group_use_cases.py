@@ -25,6 +25,7 @@ from app.organization.core.ports.api.commands.create_group_command import Create
 from app.organization.core.ports.api.commands.delete_group_command import DeleteGroupCommand
 from app.organization.core.ports.api.commands.update_group_command import UpdateGroupCommand
 from app.organization.core.ports.api.queries.get_group_list_query import GetGroupListQuery
+from app.organization.tests.fakes import AccessRepositoryFake, OrganizationRepositoryFake
 from app.organization.tests.group_fakes import MemberGroupRepositoryFake
 from app.shared.core.ports.api.actor import Actor
 
@@ -42,35 +43,6 @@ ORGANIZATION = Organization(
 )
 
 
-class OrganizationRepositoryFake:
-    def __init__(self, organization: Organization | None) -> None:
-        self.organization = organization
-
-    def get_all_ids(self) -> list[int]:
-        raise AssertionError
-
-    def exists_by_tax_id(self, tax_id: str) -> bool:
-        raise AssertionError
-
-    def get_by_id(self, organization_id: int) -> Organization | None:
-        organization = self.organization
-        return organization if organization is not None and organization.id == organization_id else None
-
-    def create_obj(self, organization_entity: Organization) -> Organization:
-        raise AssertionError
-
-    def update_obj(self, organization_entity: Organization) -> Organization:
-        raise AssertionError
-
-
-class AccessRepositoryFake:
-    def __init__(self, permissions: frozenset[PermissionEnum]) -> None:
-        self.permissions = permissions
-
-    def get_organization_access(self, user_id: int, organization_id: int) -> OrganizationAccess:
-        return OrganizationAccess(is_active_member=True, permissions=self.permissions)
-
-
 def _tree() -> MemberGroupRepositoryFake:
     # 1 Dział IT -> 2 Zespół A -> 3 Podzespół; 4 Księgowość; 5 belongs to another organization
     return MemberGroupRepositoryFake(
@@ -85,7 +57,9 @@ def _tree() -> MemberGroupRepositoryFake:
 
 
 def _authorizer(permissions: frozenset[PermissionEnum] = ALL) -> Authorizer:
-    return Authorizer(AccessRepositoryFake(permissions))
+    return Authorizer(
+        AccessRepositoryFake(OrganizationAccess(is_active_member=True, permissions=permissions))
+    )
 
 
 def test_list_returns_the_organization_groups_by_name() -> None:
