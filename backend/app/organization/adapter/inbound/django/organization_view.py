@@ -3,6 +3,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from app.organization.adapter.inbound.django.organization_response import organization_payload
 from app.organization.adapter.inbound.django.serializers.create_organization_deserializer import (
     CreateOrganizationDeserializer,
 )
@@ -20,12 +21,4 @@ class OrganizationView(APIView):
         serializer.is_valid(raise_exception=True)
         command = serializer.create_command()
         organization = self.create_organization.execute(get_actor(request), command)
-        # TODO Response można jeszcze jakoś uprościć
-        return Response(
-            {
-                "id": organization.id,
-                "name": organization.name,
-                "tax_id": organization.tax_id,
-            },
-            status=status.HTTP_201_CREATED,
-        )
+        return Response(organization_payload(organization), status=status.HTTP_201_CREATED)
